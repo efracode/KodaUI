@@ -358,6 +358,9 @@
   min-width: 0;
   transition: background 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
 }
+.dock-search-wrap:focus-within {
+  box-shadow: inset 0 0 0 1px var(--accent-edge), 0 0 0 2px var(--accent-soft);
+}
 :host([data-theme="light"]) .dock-search-wrap {
   border: 1px solid var(--hairline);
   box-shadow: inset 0 1px 2px oklch(0.22 0.015 250 / 0.04);
@@ -377,6 +380,8 @@
   font-size: 12px;
   color: var(--ink-primary);
 }
+.dock-search-input:focus-visible { outline: none; }
+.dock-search-input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; display: none; }
 .dock-search-input::placeholder { color: var(--ink-muted); }
 .dock-search-clear {
   width: 20px;

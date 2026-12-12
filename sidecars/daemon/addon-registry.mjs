@@ -1,17 +1,17 @@
-// EFRA HARNESS Addon Registry (sidecars/daemon/addon-registry.mjs)
-// Zero npm deps; repo-locked HTTPS + SHA-256 + atomic install; gated by OBSIDIAN_PRISM_ADDONS_LAB=1.
+// Obsidian Prism 可插拔按需扩展底座 (sidecars/daemon/addon-registry.mjs)
 
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { resolveTrustedWindowsGeminiRootJunction as resWinJunc } from '../../src/utils/fs-safe.cjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const DEFAULT_ROOT_DIR = path.resolve(__dirname, '..', '..');
 
-export const GITHUB_REPO = 'efracode/EFRA-HARNESS';
+export const GITHUB_REPO = 'RMvdesi/obsidian-prism';
 export const ADDONS_LAB_ENV_VAR = 'OBSIDIAN_PRISM_ADDONS_LAB';
 export const ADDONS_DIR_ENV_VAR = 'AG_PRISM_ADDONS_DIR';
 
@@ -137,7 +137,8 @@ export function hasRedlineSegment(targetPath) {
 function expandAllowedRoots({ homeDir = os.homedir(), tmpDir = os.tmpdir(), extraAllowedRoots = [] } = {}) {
   const rawRoots = [];
   if (typeof homeDir === 'string' && homeDir.trim()) {
-    rawRoots.push(path.join(path.resolve(homeDir), '.gemini'));
+    const g = path.join(path.resolve(homeDir), '.gemini');
+    rawRoots.push(g, ...['config', 'antigravity', 'antigravity-cli'].map((s) => resWinJunc(path.join(g, s), { homeDir })).filter(Boolean));
   }
   if (typeof tmpDir === 'string' && tmpDir.trim()) {
     rawRoots.push(path.resolve(tmpDir));
@@ -219,7 +220,8 @@ export function hasSymlinkInChain(targetPath, stopRoot, lstatSyncFn = fs.lstatSy
 }
 
 export function getDefaultAddonsDir(homeDir = os.homedir()) {
-  return path.join(path.resolve(homeDir), '.gemini', 'antigravity', 'sidecar_data', 'obsidian-prism', 'addons');
+  const agy = path.join(path.resolve(homeDir), '.gemini', 'antigravity');
+  return path.join(resWinJunc(agy, { homeDir }) || agy, 'sidecar_data', 'obsidian-prism', 'addons');
 }
 
 /**
@@ -324,12 +326,11 @@ export function resolveSafeAddonsDir({
  * 严格校验下载 URL 是否满足白名单安全红线：
  * - 仅允许 https:，严禁任何端口（含显式 :443）与 userInfo
  * - Host 严格限定在 TRUSTED_ADDON_HOSTS 6 个域名之内
- * - github.com / raw.githubusercontent.com 路径必须以 /efracode/EFRA-HARNESS/ 开头
- * - api.github.com 路径必须以 /repos/efracode/EFRA-HARNESS/ 开头
+ * - github.com / raw.githubusercontent.com 路径必须以 /RMvdesi/obsidian-prism/ 开头
+ * - api.github.com 路径必须以 /repos/RMvdesi/obsidian-prism/ 开头
  * - 拒绝路径穿越（.. / \ / %2e / %5c / %00）
  */
-export function isTrustedAddonUrl(rawUrl, opts = null) {
-  const allowRedirectCdn = Boolean(opts && opts.allowRedirectCdn);
+export function isTrustedAddonUrl(rawUrl) {
   if (typeof rawUrl !== 'string') return false;
   const trimmed = rawUrl.trim();
   if (!trimmed || trimmed.length > 4096) return false;
@@ -363,9 +364,7 @@ export function isTrustedAddonUrl(rawUrl, opts = null) {
   if (normPathname.split('/').some((seg) => seg === '..' || seg === '.')) return false;
 
   const requiredPrefix = REPO_LOCKED_HOST_PREFIXES[host];
-  if (!requiredPrefix) {
-    if (!allowRedirectCdn) return false;
-  } else {
+  if (requiredPrefix) {
     const lowerPath = normPathname.toLowerCase();
     if (!lowerPath.startsWith(requiredPrefix)) return false;
     if (lowerPath.length <= requiredPrefix.length) return false;
@@ -886,7 +885,7 @@ export class AddonRegistry {
     if (typeof this.fetchFn !== 'function') {
       throw new Error('fetch_unavailable');
     }
-    if (!isTrustedAddonUrl(rawUrl, { allowRedirectCdn: redirectCount > 0 })) {
+    if (!isTrustedAddonUrl(rawUrl)) {
       throw new Error(redirectCount > 0 ? 'untrusted_redirect_url' : 'untrusted_addon_url');
     }
     const signal =
@@ -919,7 +918,7 @@ export class AddonRegistry {
       } catch {
         throw new Error('untrusted_redirect_url');
       }
-      if (!isTrustedAddonUrl(nextUrl, { allowRedirectCdn: true })) {
+      if (!isTrustedAddonUrl(nextUrl)) {
         throw new Error('untrusted_redirect_url');
       }
       const nextHeaders = { ...(opts.headers || {}) };

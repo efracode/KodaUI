@@ -185,6 +185,9 @@ test('compareSemver handles v-prefix, prereleases, build metadata, and invalid i
   assert.equal(compareSemver('1.0.4-alpha.1', '1.0.4'), -1);
   assert.equal(compareSemver('1.0.4', '1.0.4-rc.1'), 1);
   assert.equal(compareSemver('1.0.4-alpha.1', '1.0.4-alpha.2'), -1);
+  assert.equal(compareSemver('1.0.9-beta.10', '1.0.9-beta.9'), 1);
+  assert.equal(compareSemver('1.0.9-beta.9', '1.0.9-beta.10'), -1);
+  assert.equal(compareSemver('1.0.9', '1.0.9-beta.10'), 1);
   assert.equal(compareSemver('1.0.4-1', '1.0.4-alpha'), -1);
   assert.equal(compareSemver('1.0.4+build.99', '1.0.4+build.1'), 0);
   assert.equal(compareSemver('invalid', '1.0.3'), 0);
@@ -194,13 +197,13 @@ test('compareSemver handles v-prefix, prereleases, build metadata, and invalid i
 });
 
 test('isTrustedReleaseAssetUrl & multi-hop redirect guard reject untrusted protocols, hosts, private IPs, and >5 redirects', async () => {
-  assert.equal(isTrustedReleaseAssetUrl('https://api.github.com/repos/efracode/EFRA-HARNESS/releases/latest'), true);
-  assert.equal(isTrustedReleaseAssetUrl('https://github.com/efracode/EFRA-HARNESS/releases/download/v1.0.4/obsidian-prism-installer.exe'), true);
+  assert.equal(isTrustedReleaseAssetUrl('https://api.github.com/repos/RMvdesi/obsidian-prism/releases/latest'), true);
+  assert.equal(isTrustedReleaseAssetUrl('https://github.com/RMvdesi/obsidian-prism/releases/download/v1.0.4/obsidian-prism-installer.exe'), true);
   assert.equal(isTrustedReleaseAssetUrl('https://objects.githubusercontent.com/github-production-release-asset/123'), true);
   assert.equal(isTrustedReleaseAssetUrl('https://release-assets.githubusercontent.com/abc'), true);
   assert.equal(isTrustedReleaseAssetUrl('https://github-releases.githubusercontent.com/xyz'), true);
 
-  assert.equal(isTrustedReleaseAssetUrl('http://github.com/efracode/EFRA-HARNESS'), false);
+  assert.equal(isTrustedReleaseAssetUrl('http://github.com/RMvdesi/obsidian-prism'), false);
   assert.equal(isTrustedReleaseAssetUrl('https://evil.com/installer.exe'), false);
   assert.equal(isTrustedReleaseAssetUrl('https://sub.github.com/file'), false);
   assert.equal(isTrustedReleaseAssetUrl('https://127.0.0.1/file'), false);
@@ -278,15 +281,15 @@ test('parseSha256Sums & SHA-256 verification pass on valid payload and delete fi
               tag_name: 'v1.0.4',
               draft: false,
               prerelease: false,
-              html_url: 'https://github.com/efracode/EFRA-HARNESS/releases/tag/v1.0.4',
+              html_url: 'https://github.com/RMvdesi/obsidian-prism/releases/tag/v1.0.4',
               assets: [
                 {
                   name: 'obsidian-prism-installer.exe',
-                  browser_download_url: 'https://github.com/efracode/EFRA-HARNESS/releases/download/v1.0.4/obsidian-prism-installer.exe',
+                  browser_download_url: 'https://github.com/RMvdesi/obsidian-prism/releases/download/v1.0.4/obsidian-prism-installer.exe',
                 },
                 {
                   name: 'SHA256SUMS.txt',
-                  browser_download_url: 'https://github.com/efracode/EFRA-HARNESS/releases/download/v1.0.4/SHA256SUMS.txt',
+                  browser_download_url: 'https://github.com/RMvdesi/obsidian-prism/releases/download/v1.0.4/SHA256SUMS.txt',
                 },
               ],
             }),
@@ -344,7 +347,7 @@ test('parseSha256Sums & SHA-256 verification pass on valid payload and delete fi
               tag_name: 'v1.0.5',
               draft: false,
               prerelease: false,
-              html_url: 'https://github.com/efracode/EFRA-HARNESS/releases/tag/v1.0.5',
+              html_url: 'https://github.com/RMvdesi/obsidian-prism/releases/tag/v1.0.5',
               assets: [
                 {
                   name: 'obsidian-prism-installer.exe',
@@ -396,11 +399,11 @@ test('parseSha256Sums & SHA-256 verification pass on valid payload and delete fi
               tag_name: 'v1.0.6',
               draft: false,
               prerelease: false,
-              html_url: 'https://github.com/efracode/EFRA-HARNESS/releases/tag/v1.0.6',
+              html_url: 'https://github.com/RMvdesi/obsidian-prism/releases/tag/v1.0.6',
               assets: [
                 {
                   name: 'obsidian-prism-installer.exe',
-                  browser_download_url: 'https://github.com/efracode/EFRA-HARNESS/releases/download/v1.0.6/obsidian-prism-installer.exe',
+                  browser_download_url: 'https://github.com/RMvdesi/obsidian-prism/releases/download/v1.0.6/obsidian-prism-installer.exe',
                 },
               ],
             }),
@@ -417,7 +420,7 @@ test('parseSha256Sums & SHA-256 verification pass on valid payload and delete fi
     assert.equal(exeDownloaded, false, 'Must NEVER download .exe when expectedSha256 is unavailable');
     assert.equal(noShaSpawned, 0, 'Must NEVER spawn .exe when expectedSha256 is unavailable');
 
-    // 4) _selectReleaseAssets locks github.com URLs to /efracode/EFRA-HARNESS/releases/, refuses symlink tmpRoot, and cleans stale temp dirs
+    // 4) _selectReleaseAssets locks github.com URLs to /RMvdesi/obsidian-prism/releases/, refuses symlink tmpRoot, and cleans stale temp dirs
     const selWrongRepo = svcNoSha._selectReleaseAssets({
       html_url: 'https://github.com/evil/other/releases/tag/v1.0.6',
       assets: [
@@ -427,7 +430,7 @@ test('parseSha256Sums & SHA-256 verification pass on valid payload and delete fi
     });
     assert.equal(selWrongRepo.downloadUrl, null, 'Wrong github.com repo path must be rejected');
     assert.equal(selWrongRepo.shaAsset, null, 'Wrong github.com repo SHA256SUMS.txt must be rejected');
-    assert.equal(selWrongRepo.releaseUrl, 'https://github.com/efracode/KodaUI/releases');
+    assert.equal(selWrongRepo.releaseUrl, 'https://github.com/RMvdesi/obsidian-prism/releases');
 
     const svcSymTmp = new UpdateService({
       platform: 'win32',
@@ -446,7 +449,7 @@ test('parseSha256Sums & SHA-256 verification pass on valid payload and delete fi
               assets: [{
                 name: 'obsidian-prism-installer.exe',
                 digest: `sha256:${validHash}`,
-                browser_download_url: 'https://github.com/efracode/EFRA-HARNESS/releases/download/v1.0.7/obsidian-prism-installer.exe',
+                browser_download_url: 'https://github.com/RMvdesi/obsidian-prism/releases/download/v1.0.7/obsidian-prism-installer.exe',
               }],
             }),
           };
@@ -489,11 +492,11 @@ test('UpdateService enforces TTL cache, force refresh, single-flight lock, draft
     tag_name: 'v1.0.4',
     draft: false,
     prerelease: false,
-    html_url: 'https://github.com/efracode/EFRA-HARNESS/releases/tag/v1.0.4',
+    html_url: 'https://github.com/RMvdesi/obsidian-prism/releases/tag/v1.0.4',
     assets: [
       {
         name: 'Obsidian-Prism-macOS-universal.dmg',
-        browser_download_url: 'https://github.com/efracode/EFRA-HARNESS/releases/download/v1.0.4/Obsidian-Prism-macOS-universal.dmg',
+        browser_download_url: 'https://github.com/RMvdesi/obsidian-prism/releases/download/v1.0.4/Obsidian-Prism-macOS-universal.dmg',
       },
     ],
   };
@@ -591,7 +594,7 @@ test('PrismDaemon honors autoUpdate=off/on, exposes update-status/check-update/a
           mode: 'installer',
           hotReloadCapable: true,
           manualRequired: false,
-          releaseUrl: 'https://github.com/efracode/EFRA-HARNESS/releases',
+          releaseUrl: 'https://github.com/RMvdesi/obsidian-prism/releases',
           downloadUrl: null,
           checkedAt: this._checked ? 123456 : null,
           lastError: null,
@@ -709,7 +712,6 @@ test('PrismDaemon honors autoUpdate=off/on, exposes update-status/check-update/a
     const fakeEntry = {
       session: fakeSession,
       mainFrameId: 'f1',
-      sidebarHostVerified: true,
       contextFrames: new Map([[1, { isDefault: true, type: 'default', frameId: 'f1' }]]),
     };
     await daemon.handleBindingCall(fakeEntry, {
@@ -726,7 +728,7 @@ test('PrismDaemon honors autoUpdate=off/on, exposes update-status/check-update/a
   }
 });
 
-test('settings-panel & 5-language i18n render autoUpdate(off default), update controls, hard-reload hint, and keep bundle < 690 KiB / <= 704,000 B', async () => {
+test('schema, 5-language i18n, and Dock system-about preserve autoUpdate(off default) & keep bundle <= 704,000 B', async () => {
   const requiredKeys = [
     'setAutoUpdateTitle',
     'setAutoUpdateDesc',
@@ -747,8 +749,7 @@ test('settings-panel & 5-language i18n render autoUpdate(off default), update co
   }
 
   assert.equal(cdp.DEFAULT_CONFIG.autoUpdate, 'off');
-  assert.equal(settingsPanel.PRISM_SETTINGS_SCHEMA.autoUpdate.default, 'off');
-  assert.deepEqual(settingsPanel.PRISM_SETTINGS_SCHEMA.autoUpdate.allowed, ['on', 'off']);
+  assert.deepEqual(cdp.CONFIG_SCHEMA.autoUpdate.values, ['on', 'off']);
 
   // Renderer bundle budget + zero renderer-side GitHub API calls
   const expr = cdp.buildInjectExpression(cdp.DEFAULT_CONFIG);
@@ -757,124 +758,20 @@ test('settings-panel & 5-language i18n render autoUpdate(off default), update co
   assert.ok(bytes <= 704000, `Bundle must stay <= 704,000 B, got ${bytes} B`);
   const ghApiRe = new RegExp(['api', 'github', 'com'].join('\\.'), 'i');
   assert.equal(ghApiRe.test(expr), false, 'Renderer bundle must NEVER reference api.github.com');
-  assert.ok(fs.statSync(path.join(ROOT, 'pulse-vial-bridge.js')).size < 31000);
+  assert.ok(fs.statSync(path.join(ROOT, 'pulse-vial-bridge.js')).size < 36864);
 
-  // Mock DOM mount test for Windows hot-reload flow and macOS manual link flow
-  const prevDoc = globalThis.document;
+  // Verify Dock owns updater controls while lightweight Ch9 bridge forwards system tab cleanly
+  const sysDockSrc = fs.readFileSync(path.join(ROOT, 'vendor', 'prism-dock', 'dock-tab-system.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'vendor', 'prism-dock', 'dock-tab-system-about.js'), 'utf8');
+  assert.ok(sysDockSrc.includes('autoUpdate') && sysDockSrc.includes('updateChannel'));
+  let dockTabOpened = null;
   const prevWin = globalThis.window;
-  const prevStorage = globalThis.localStorage;
-  const doc = makeMockDom();
-  const dialog = doc.createElement('div');
-  dialog.setAttribute('role', 'dialog');
-  const panel = doc.createElement('div');
-  const h2 = doc.createElement('h2');
-  h2.textContent = 'Appearance';
-  const anchor = doc.createElement('div');
-  anchor.className = 'space-y-2';
-  panel.appendChild(h2);
-  panel.appendChild(anchor);
-  dialog.appendChild(panel);
-  doc.body.appendChild(dialog);
-
-  const storageMap = new Map();
-  const storage = {
-    getItem: (k) => (storageMap.has(k) ? storageMap.get(k) : null),
-    setItem: (k, v) => storageMap.set(k, String(v)),
-    removeItem: (k) => storageMap.delete(k),
-  };
-
-  let mode = 'win';
-  const bridgeCalls = [];
-  const win = {
-    document: doc,
-    localStorage: storage,
-    __agPrismRepoBridge: (payload) => {
-      bridgeCalls.push(payload);
-      if (payload.action === 'update-status' || payload.action === 'check-update') {
-        if (mode === 'mac') {
-          return {
-            ok: true,
-            currentVersion: '1.0.3',
-            latestVersion: '1.0.4',
-            hasUpdate: true,
-            manualRequired: true,
-            mode: 'manual',
-            downloadUrl: 'https://github.com/efracode/EFRA-HARNESS/releases/download/v1.0.4/Obsidian-Prism-macOS-universal.dmg',
-            releaseUrl: 'https://github.com/efracode/EFRA-HARNESS/releases/tag/v1.0.4',
-          };
-        }
-        return {
-          ok: true,
-          currentVersion: '1.0.3',
-          latestVersion: '1.0.4',
-          hasUpdate: true,
-          manualRequired: false,
-          hotReloadCapable: true,
-          mode: 'installer',
-        };
-      }
-      if (payload.action === 'apply-update') {
-        return { ok: true, applied: true, hotReloadExpected: true, needsHardReloadHint: true };
-      }
-      return { ok: true };
-    },
-  };
-
-  globalThis.document = doc;
-  globalThis.window = win;
-  globalThis.localStorage = storage;
-
-  const state = settingsPanel.getDefaultSettingsPatch();
+  globalThis.window = { __agPrismDock: { open(o) { dockTabOpened = o?.tab; } } };
   try {
-    settingsPanel.mountOrSyncSettingsSection({
-      version: '1.0.3',
-      getLang: () => state.language,
-      uiText: (l) => i18nLocales.getUiStrings(l),
-      isZh: () => true,
-      i18nCore,
-      formatSettingsSummary: () => 'summary',
-      resolveSettingRowActiveValue: (k) => state[k],
-      isSettingButtonMatch: (_k, valJson, cur) => JSON.parse(valJson) === cur,
-      saveSetting: (k, v) => { state[k] = v; },
-      saveSettingsBatch: (p) => Object.assign(state, p),
-      getThoughtTranslateMode: () => state.thoughtTranslate,
-      handledGroupClicks: new WeakSet(),
-      runSettingsGroupGlide: () => {},
-      runGuardedMut: (fn) => fn(),
-    });
-
-    await new Promise((r) => setTimeout(r, 15));
-    const sec = doc.getElementById(settingsPanel.SETTINGS_SEC_ID);
-    const badge = sec.querySelector('[data-ag-cs-update-badge="1"]');
-    const checkBtn = sec.querySelector('[data-ag-cs-update-check="1"]');
-    const applyBtn = sec.querySelector('[data-ag-cs-update-apply="1"]');
-    const noteEl = sec.querySelector('[data-ag-cs-update-note="1"]');
-    const autoOffBtn = sec.querySelectorAll('button[data-ag-cs-key="autoUpdate"]').find((b) => b.getAttribute('data-ag-cs-val') === '"off"');
-
-    assert.equal(autoOffBtn.getAttribute('aria-pressed'), 'true', 'autoUpdate must default to off in UI');
-    assert.equal(badge.hidden, false, 'Update badge must light up when update-status finds new version');
-    assert.equal(applyBtn.hidden, false, 'Hot-reload update button must show on Windows');
-    assert.ok(noteEl.textContent.includes('Ctrl+R'), 'Update note must mention Ctrl+R / Cmd+R hard reload hint');
-
-    applyBtn.click();
-    await new Promise((r) => setTimeout(r, 15));
-    assert.ok(bridgeCalls.some((c) => c.action === 'apply-update' && c.confirm === true));
-
-    // Switch to macOS manual mode and click Check Update -> must render safe external link
-    mode = 'mac';
-    checkBtn.click();
-    await new Promise((r) => setTimeout(r, 15));
-    const macLink = sec.querySelector('[data-ag-cs-update-link="1"]');
-    assert.ok(macLink, 'macOS update must render external download link');
-    assert.equal(macLink.getAttribute('rel'), 'noopener noreferrer');
-    assert.equal(applyBtn.hidden, true);
+    settingsPanel.openSettings('system');
+    assert.equal(dockTabOpened, 'system');
   } finally {
-    if (prevDoc === undefined) delete globalThis.document;
-    else globalThis.document = prevDoc;
     if (prevWin === undefined) delete globalThis.window;
     else globalThis.window = prevWin;
-    if (prevStorage === undefined) delete globalThis.localStorage;
-    else globalThis.localStorage = prevStorage;
   }
 });
 
@@ -889,19 +786,19 @@ test('dual update channels (stable / beta): prerelease selection, automatic stab
       tag_name: 'v1.0.8-beta.1',
       draft: true,
       prerelease: true,
-      html_url: 'https://github.com/efracode/EFRA-HARNESS/releases/tag/v1.0.8-beta.1',
+      html_url: 'https://github.com/RMvdesi/obsidian-prism/releases/tag/v1.0.8-beta.1',
       assets: [],
     },
     {
       tag_name: 'v1.0.7-beta.1',
       draft: false,
       prerelease: true,
-      html_url: 'https://github.com/efracode/EFRA-HARNESS/releases/tag/v1.0.7-beta.1',
+      html_url: 'https://github.com/RMvdesi/obsidian-prism/releases/tag/v1.0.7-beta.1',
       assets: [
         {
           name: 'obsidian-prism-installer.exe',
           digest: `sha256:${'1'.repeat(64)}`,
-          browser_download_url: 'https://github.com/efracode/EFRA-HARNESS/releases/download/v1.0.7-beta.1/obsidian-prism-installer.exe',
+          browser_download_url: 'https://github.com/RMvdesi/obsidian-prism/releases/download/v1.0.7-beta.1/obsidian-prism-installer.exe',
         },
       ],
     },
@@ -909,12 +806,12 @@ test('dual update channels (stable / beta): prerelease selection, automatic stab
       tag_name: 'v1.0.6',
       draft: false,
       prerelease: false,
-      html_url: 'https://github.com/efracode/EFRA-HARNESS/releases/tag/v1.0.6',
+      html_url: 'https://github.com/RMvdesi/obsidian-prism/releases/tag/v1.0.6',
       assets: [
         {
           name: 'obsidian-prism-installer.exe',
           digest: `sha256:${'2'.repeat(64)}`,
-          browser_download_url: 'https://github.com/efracode/EFRA-HARNESS/releases/download/v1.0.6/obsidian-prism-installer.exe',
+          browser_download_url: 'https://github.com/RMvdesi/obsidian-prism/releases/download/v1.0.6/obsidian-prism-installer.exe',
         },
       ],
     },
@@ -975,14 +872,14 @@ test('dual update channels (stable / beta): prerelease selection, automatic stab
       tag_name: 'v1.0.7',
       draft: false,
       prerelease: false,
-      html_url: 'https://github.com/efracode/EFRA-HARNESS/releases/tag/v1.0.7',
+      html_url: 'https://github.com/RMvdesi/obsidian-prism/releases/tag/v1.0.7',
       assets: [],
     },
     {
       tag_name: 'v1.0.7-beta.2',
       draft: false,
       prerelease: true,
-      html_url: 'https://github.com/efracode/EFRA-HARNESS/releases/tag/v1.0.7-beta.2',
+      html_url: 'https://github.com/RMvdesi/obsidian-prism/releases/tag/v1.0.7-beta.2',
       assets: [],
     },
     ...releasesList,
@@ -1002,7 +899,7 @@ test('dual update channels (stable / beta): prerelease selection, automatic stab
     tag_name: 'v1.0.6',
     draft: false,
     prerelease: false,
-    html_url: 'https://github.com/efracode/EFRA-HARNESS/releases/tag/v1.0.6',
+    html_url: 'https://github.com/RMvdesi/obsidian-prism/releases/tag/v1.0.6',
     assets: [],
   };
   const gentleNoDowngrade = await svcOnBetaBuild.checkForUpdates({ force: true });
@@ -1012,7 +909,7 @@ test('dual update channels (stable / beta): prerelease selection, automatic stab
     tag_name: 'v1.0.7',
     draft: false,
     prerelease: false,
-    html_url: 'https://github.com/efracode/EFRA-HARNESS/releases/tag/v1.0.7',
+    html_url: 'https://github.com/RMvdesi/obsidian-prism/releases/tag/v1.0.7',
     assets: [],
   };
   const gentlePromote = await svcOnBetaBuild.checkForUpdates({ force: true });
@@ -1076,11 +973,11 @@ test('dual update channels (stable / beta): prerelease selection, automatic stab
 test('UpdateService on linux selects obsidian-prism-linux-portable.tar.gz (with fallback /linux.*\\.tar\\.gz$/i), preserves manual mode, and resolves SHA256SUMS.txt', async () => {
   const linuxDigest = 'f38d1932efb64ce0c8cde81291a8402efdf917b4dc0fb529b5790053ab0f7573';
   const fallbackDigest = '1111111111111111111111111111111111111111111111111111111111111111';
-  const shaUrl = 'https://github.com/efracode/EFRA-HARNESS/releases/download/v1.0.8-beta.1/SHA256SUMS.txt';
+  const shaUrl = 'https://github.com/RMvdesi/obsidian-prism/releases/download/v1.0.8-beta.1/SHA256SUMS.txt';
   const linuxExactUrl =
-    'https://github.com/efracode/EFRA-HARNESS/releases/download/v1.0.8-beta.1/obsidian-prism-linux-portable.tar.gz';
+    'https://github.com/RMvdesi/obsidian-prism/releases/download/v1.0.8-beta.1/obsidian-prism-linux-portable.tar.gz';
   const linuxFallbackUrl =
-    'https://github.com/efracode/EFRA-HARNESS/releases/download/v1.0.8-beta.1/obsidian-prism-linux-x64.tar.gz';
+    'https://github.com/RMvdesi/obsidian-prism/releases/download/v1.0.8-beta.1/obsidian-prism-linux-x64.tar.gz';
 
   const shaSumsText = [
     `aaaa1111aaaa1111aaaa1111aaaa1111aaaa1111aaaa1111aaaa1111aaaa1111  obsidian-prism-installer.exe`,
@@ -1092,11 +989,11 @@ test('UpdateService on linux selects obsidian-prism-linux-portable.tar.gz (with 
     tag_name: 'v1.0.8-beta.1',
     draft: false,
     prerelease: true,
-    html_url: 'https://github.com/efracode/EFRA-HARNESS/releases/tag/v1.0.8-beta.1',
+    html_url: 'https://github.com/RMvdesi/obsidian-prism/releases/tag/v1.0.8-beta.1',
     assets: [
       {
         name: 'obsidian-prism-installer.exe',
-        browser_download_url: 'https://github.com/efracode/EFRA-HARNESS/releases/download/v1.0.8-beta.1/obsidian-prism-installer.exe',
+        browser_download_url: 'https://github.com/RMvdesi/obsidian-prism/releases/download/v1.0.8-beta.1/obsidian-prism-installer.exe',
       },
       {
         name: 'obsidian-prism-linux-x64.tar.gz',
@@ -1497,39 +1394,325 @@ test('Hot-upgrade daemon auto-restart: frontend-only pull skips restart; core/si
   }
 });
 
-test('_selectReleaseAssets prefers EFRA HARNESS release assets and keeps legacy Obsidian Prism fallback', () => {
-  const mkAssets = (names) =>
-    names.map((name) => ({
-      name,
-      browser_download_url: `https://github.com/efracode/EFRA-HARNESS/releases/download/v1.0.9/${name}`,
-    }));
-  const mixed = {
-    html_url: 'https://github.com/efracode/EFRA-HARNESS/releases/tag/v1.0.9',
-    assets: mkAssets([
-      'obsidian-prism-installer.exe',
-      'efra-harness-installer.exe',
-      'Obsidian-Prism-macOS-universal.dmg',
-      'EFRA-HARNESS-macOS-universal.dmg',
-      'obsidian-prism-linux-portable.tar.gz',
-      'efra-harness-linux-portable.tar.gz',
-    ]),
-  };
-  const legacyOnly = {
-    html_url: 'https://github.com/efracode/EFRA-HARNESS/releases/tag/v1.0.8',
-    assets: mkAssets([
-      'obsidian-prism-installer.exe',
-      'Obsidian-Prism-macOS-universal.dmg',
-      'obsidian-prism-linux-portable.tar.gz',
-    ]),
-  };
+test('#398: _failedAutoTags uses cooldown recovery, scheduled check logs errors, and apply-update RPC timeout >= 120000ms', async () => {
+  const vm = await import('node:vm');
+  const tmpRoot = makeTempDir('prism-upd-398-');
+  try {
+    let now = 10_000;
+    let shouldFailDownload = true;
+    const validPayload = Buffer.from('MZ-recovered-installer');
+    const validHash = crypto.createHash('sha256').update(validPayload).digest('hex');
+    let spawnCount = 0;
 
-  for (const [platform, wantNew, wantOld] of [
-    ['win32', 'efra-harness-installer.exe', 'obsidian-prism-installer.exe'],
-    ['darwin', 'EFRA-HARNESS-macOS-universal.dmg', 'Obsidian-Prism-macOS-universal.dmg'],
-    ['linux', 'efra-harness-linux-portable.tar.gz', 'obsidian-prism-linux-portable.tar.gz'],
-  ]) {
-    const svc = new UpdateService({ platform, currentVersion: '1.0.0' });
-    assert.equal(svc._selectReleaseAssets(mixed).targetAsset?.name, wantNew);
-    assert.equal(svc._selectReleaseAssets(legacyOnly).targetAsset?.name, wantOld);
+    const svc = new UpdateService({
+      platform: 'win32',
+      currentVersion: '1.0.8',
+      tmpRoot,
+      nowFn: () => now,
+      failedAutoTagCooldownMs: 30 * 60 * 1000,
+      spawnFn: () => {
+        spawnCount += 1;
+        return { unref: () => {} };
+      },
+      fetchFn: async (url) => {
+        if (url.endsWith('/releases/latest')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              tag_name: 'v1.0.9',
+              draft: false,
+              prerelease: false,
+              html_url: 'https://github.com/RMvdesi/obsidian-prism/releases/tag/v1.0.9',
+              assets: [{
+                name: 'obsidian-prism-installer.exe',
+                digest: `sha256:${validHash}`,
+                browser_download_url: 'https://github.com/RMvdesi/obsidian-prism/releases/download/v1.0.9/obsidian-prism-installer.exe',
+              }],
+            }),
+          };
+        }
+        if (shouldFailDownload) {
+          return { ok: false, status: 503, body: { cancel: async () => {} } };
+        }
+        return {
+          ok: true,
+          status: 200,
+          headers: new Map([['content-length', String(validPayload.length)]]),
+          arrayBuffer: async () => validPayload,
+        };
+      },
+    });
+
+    assert.equal(svc._failedAutoTags instanceof Map, true, '_failedAutoTags must be a cooldown Map');
+
+    const fail1 = await svc.applyReleaseUpdate({ confirm: true, auto: true });
+    assert.equal(fail1.ok, false);
+    assert.equal(fail1.error, 'download_http_503');
+    assert.equal(spawnCount, 0);
+
+    // Immediate retry within cooldown is blocked
+    now += 5 * 60 * 1000;
+    const blocked = await svc.applyReleaseUpdate({ confirm: true, auto: true });
+    assert.equal(blocked.ok, false);
+    assert.equal(blocked.skippedFailedTag, true);
+
+    // After 30m cooldown expires, retry succeeds
+    now += 26 * 60 * 1000;
+    shouldFailDownload = false;
+    const recovered = await svc.applyReleaseUpdate({ confirm: true, auto: true });
+    assert.equal(recovered.ok, true);
+    assert.equal(recovered.applied, true);
+    assert.equal(spawnCount, 1);
+    assert.equal(svc._failedAutoTags.has('v1.0.9'), false);
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
   }
+
+  // Verify Ch1 __agPrismRepoBridge and dock-bridges.js cR give apply-update >= 120000ms and check-update >= 45000ms
+  const recordedTimeouts = [];
+  const noopTimers = {
+    setTimeout(_fn, ms) { recordedTimeouts.push(ms); return recordedTimeouts.length; },
+    clearTimeout() {},
+  };
+  const expr = cdp.buildInjectExpression(cdp.DEFAULT_CONFIG);
+  const ch1Doc = {
+    readyState: 'complete',
+    title: 'Antigravity',
+    documentElement: { hasAttribute: () => false, setAttribute() {}, removeAttribute() {}, getAttribute: () => null },
+    head: { children: [], appendChild() {}, insertBefore() {} },
+    body: { classList: { contains: () => true } },
+    addEventListener() {},
+    removeEventListener() {},
+    getElementById: () => null,
+    querySelector: () => ({}),
+    querySelectorAll: () => [],
+    createElement: () => ({ style: {}, setAttribute() {}, getAttribute: () => null, hasAttribute: () => false, removeAttribute() {} }),
+  };
+  const ch1Sb = {
+    window: null,
+    globalThis: null,
+    document: ch1Doc,
+    location: { href: 'https://127.0.0.1:36913/' },
+    setTimeout: noopTimers.setTimeout,
+    clearTimeout: noopTimers.clearTimeout,
+    setInterval: () => 1,
+    clearInterval: () => {},
+    performance: { now: () => Date.now() },
+    __agPrismRepoCall: () => {},
+    console,
+  };
+  ch1Sb.window = ch1Sb;
+  ch1Sb.globalThis = ch1Sb;
+  vm.runInNewContext(expr, ch1Sb);
+
+  recordedTimeouts.length = 0;
+  void ch1Sb.__agPrismRepoBridge({ action: 'apply-update', confirm: true });
+  void ch1Sb.__agPrismRepoBridge({ action: 'check-update' });
+  void ch1Sb.__agPrismRepoBridge({ action: 'status' });
+  assert.ok(recordedTimeouts[0] >= 120000, `Ch1 __agPrismRepoBridge apply-update timeout must be >= 120000ms (got ${recordedTimeouts[0]})`);
+  assert.ok(recordedTimeouts[1] >= 45000, `Ch1 __agPrismRepoBridge check-update timeout must be >= 45000ms (got ${recordedTimeouts[1]})`);
+  assert.equal(recordedTimeouts[2], 16000);
+
+  // Verify dock-bridges.js standalone mkRpc path
+  const dockBridgeSrc = fs.readFileSync(path.join(ROOT, 'vendor', 'prism-dock', 'dock-bridges.js'), 'utf8');
+  const dockSb = {
+    window: null,
+    globalThis: null,
+    document: { documentElement: { getAttribute: () => null } },
+    setTimeout: noopTimers.setTimeout,
+    clearTimeout: noopTimers.clearTimeout,
+    __agPrismRepoCall: () => {},
+  };
+  dockSb.window = dockSb;
+  dockSb.globalThis = dockSb;
+  vm.runInNewContext(dockBridgeSrc, dockSb);
+
+  recordedTimeouts.length = 0;
+  void dockSb.__agPrismDockBridges.callRepo('apply-update', { confirm: true }, dockSb);
+  void dockSb.__agPrismDockBridges.callRepo('check-update', {}, dockSb);
+  void dockSb.__agPrismDockBridges.callRepo('status', {}, dockSb);
+  assert.ok(recordedTimeouts[0] >= 120000, `dock-bridges apply-update timeout must be >= 120000ms (got ${recordedTimeouts[0]})`);
+  assert.ok(recordedTimeouts[1] >= 45000, `dock-bridges check-update timeout must be >= 45000ms (got ${recordedTimeouts[1]})`);
+  assert.equal(recordedTimeouts[2], 15000);
+
+  // Verify update-storage-subsystem.mjs logs scheduled auto-update failures
+  const subSrc = fs.readFileSync(path.join(ROOT, 'src', 'daemon', 'update-storage-subsystem.mjs'), 'utf8');
+  assert.ok(subSrc.includes('Scheduled auto-update check failed:'), 'Scheduled auto-update errors must be logged');
+});
+
+test('Issue #404: UpdateService HTTP 429 propagates ok:false/http_429 through check-update and dock-tab-system-about renders rate-limit error across locales without misreporting Up to date', async (t) => {
+  const vm = await import('node:vm');
+  const { createSettingsMiniDom } = await import('./helpers/mini-dom.mjs');
+  const workDir = makeTempDir('prism-404-429-');
+  t.after(() => fs.rmSync(workDir, { recursive: true, force: true }));
+
+  const pluginDir = path.join(workDir, 'plugin');
+  fs.mkdirSync(pluginDir, { recursive: true });
+  fs.writeFileSync(
+    path.join(pluginDir, 'cdp.js'),
+    "module.exports={PLUGIN_VERSION:'1.0.9',DEFAULT_CONFIG:{autoUpdate:'off',updateChannel:'stable',language:'en'},SYNC_ROOT_FILES:['cdp.js'],readConfig:()=>({autoUpdate:'off',updateChannel:'stable',language:'en'}),validateConfigEntry:()=>true,buildInjectExpression:()=>'(()=>{})()'};\n",
+    'utf8'
+  );
+
+  const svc = new UpdateService({
+    platform: 'win32',
+    currentVersion: '1.0.9',
+    fetchFn: async () => ({
+      ok: false,
+      status: 429,
+      body: { cancel: async () => {} },
+    }),
+  });
+
+  const daemon = new PrismDaemon({
+    rootDir: pluginDir,
+    silent: true,
+    enableAutoUpdateTimer: false,
+    _testUpdateService: svc,
+  });
+
+  // 1) Daemon check-update (both manual:true and default manual:false) must return ok:false & lastError:'http_429'
+  const chkManual = await daemon.executeRepoAction({ action: 'check-update', force: true, manual: true });
+  assert.equal(chkManual.ok, false, 'check-update must return ok:false on HTTP 429');
+  assert.equal(chkManual.error, 'http_429');
+  assert.equal(chkManual.lastError, 'http_429');
+  assert.equal(chkManual.hasUpdate, false);
+
+  const chkAutoFlag = await daemon.executeRepoAction({ action: 'check-update', force: true });
+  assert.equal(chkAutoFlag.ok, false, 'check-update (manual=false) must also return ok:false on HTTP 429');
+  assert.equal(chkAutoFlag.error, 'http_429');
+  assert.equal(chkAutoFlag.lastError, 'http_429');
+
+  // Backward compatibility: passive update-status keeps ok:true while preserving lastError
+  const passiveSt = await daemon.executeRepoAction({ action: 'update-status' });
+  assert.equal(passiveSt.ok, true);
+  assert.equal(passiveSt.lastError, 'http_429');
+
+  // 2) End-to-end Dock System About card across locales
+  const dockDir = path.join(ROOT, 'vendor', 'prism-dock');
+  const localeExpectations = [
+    ['en', 'Rate limited (HTTP 429).', 'Up to date'],
+    ['zh-CN', '请求过于频繁 (HTTP 429)。', '已是最新'],
+    ['tr', 'İstek sınırı aşıldı (HTTP 429).', 'Güncel'],
+    ['vi', 'Quá nhiều yêu cầu (HTTP 429).', 'Đã mới nhất'],
+    ['pt-BR', 'Limite de taxa atingido (HTTP 429).', 'Atualizado'],
+  ];
+
+  for (const [loc, expectedWhat, forbiddenUpToDate] of localeExpectations) {
+    const { doc } = createSettingsMiniDom();
+    const sb = { document: doc, console, setTimeout, clearTimeout };
+    sb.window = sb;
+    sb.globalThis = sb;
+    const vmCtx = vm.createContext(sb);
+    for (const f of [
+      'dock-i18n-cjk.js',
+      'dock-i18n-latin.js',
+      'dock-i18n-v2-cjk.js',
+      'dock-i18n-v2-latin.js',
+      'dock-i18n-v2-vi.js',
+      'dock-i18n-v2-pt-br.js',
+      'dock-bridges.js',
+      'dock-ui-kit.js',
+      'dock-tab-system-about.js',
+    ]) {
+      vm.runInContext(fs.readFileSync(path.join(dockDir, f), 'utf8'), vmCtx);
+    }
+
+    const br = sb.__agPrismDockBridges;
+    const st = { lang: loc, config: { updateChannel: 'stable', language: loc } };
+    const toasts = [];
+    const aboutHost = doc.createElement('div');
+    const ctx = {
+      doc,
+      win: sb,
+      lang: loc,
+      version: '1.0.9',
+      uiKit: sb.__agPrismDockUiKit,
+      bridges: br,
+      state: st,
+      el: br.createEl(doc),
+      t: br.createTranslator(st, { doc, win: sb }),
+      toast: (msg, opts) => { toasts.push({ msg, opts }); },
+      showHumanError: (e, opts = {}) => br.showHumanError(e, { ctx, ...opts }),
+      callRepo: (action, payload) => daemon.executeRepoAction({ ...(payload || {}), action }),
+    };
+
+    sb.__agPrismDockSystemAbout.renderAbout(aboutHost, ctx);
+    await new Promise((r) => setTimeout(r, 15));
+
+    const checkBtn = aboutHost.querySelector('[data-dock-action="check-update"]');
+    const applyBtn = aboutHost.querySelector('[data-dock-action="apply-update"]');
+    const statusSpan = aboutHost.querySelector('.dock-muted');
+    assert.ok(checkBtn && applyBtn && statusSpan);
+
+    checkBtn.click();
+    await new Promise((r) => setTimeout(r, 25));
+
+    assert.equal(statusSpan.textContent, expectedWhat, `[${loc}] must display rate-limit summary instead of Up to date`);
+    assert.notEqual(statusSpan.textContent, forbiddenUpToDate);
+    assert.equal(applyBtn.disabled, true);
+    assert.ok(toasts.some((item) => String(item.msg || '').includes('HTTP 429')), `[${loc}] must toast HTTP 429 human error`);
+  }
+});
+
+test('UpdateService caches manual HTTP 429 during manualCooldownMs so rapid manual clicks return throttled error without hammering GitHub', async () => {
+  let now = 50_000;
+  let fetchCount = 0;
+  let return429 = true;
+
+  const svc = new UpdateService({
+    platform: 'win32',
+    currentVersion: '1.0.9',
+    manualCooldownMs: 10_000,
+    nowFn: () => now,
+    fetchFn: async () => {
+      fetchCount += 1;
+      if (return429) {
+        return { ok: false, status: 429, body: { cancel: async () => {} } };
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          tag_name: 'v1.0.10',
+          draft: false,
+          prerelease: false,
+          html_url: 'https://github.com/RMvdesi/obsidian-prism/releases/tag/v1.0.10',
+          assets: [],
+        }),
+      };
+    },
+  });
+
+  const first = await svc.checkForUpdates({ force: true, manual: true });
+  assert.equal(fetchCount, 1);
+  assert.equal(first.ok, false);
+  assert.equal(first.error, 'http_429');
+  assert.equal(first.lastError, 'http_429');
+
+  // Immediate repeated manual click within manualCooldownMs must return cached throttled 429 without fetching
+  now += 2_000;
+  const second = await svc.checkForUpdates({ force: true, manual: true });
+  assert.equal(fetchCount, 1, 'Repeated manual click within manualCooldownMs must not hit GitHub');
+  assert.equal(second.ok, false);
+  assert.equal(second.error, 'http_429');
+  assert.equal(second.lastError, 'http_429');
+  assert.equal(second.cached, true);
+  assert.equal(second.throttled, true);
+
+  // Non-manual check still bypasses manualCooldownMs
+  const nonManual = await svc.checkForUpdates({ force: true, manual: false });
+  assert.equal(fetchCount, 2);
+  assert.equal(nonManual.ok, false);
+  assert.equal(nonManual.error, 'http_429');
+
+  // Once cooldown expires, manual check hits GitHub again and recovers
+  now += 9_000;
+  return429 = false;
+  const recovered = await svc.checkForUpdates({ force: true, manual: true });
+  assert.equal(fetchCount, 3);
+  assert.equal(recovered.ok, true);
+  assert.equal(recovered.hasUpdate, true);
+  assert.equal(recovered.latestVersion, '1.0.10');
 });

@@ -1,14 +1,7 @@
 #!/usr/bin/env node
-// EFRA HARNESS 守护进程兼容入口壳（薄 Facade：保持 plugin.json 启动路径、CLI 行为与全部 named exports 100% 兼容）
-import module from 'node:module';
-import os from 'node:os';
-import path from 'node:path';
+// Obsidian Prism 守护进程兼容入口壳（薄 Facade：保持 CLI 行为、runDaemonCli 与全部 named exports 100% 兼容）
 import { fileURLToPath } from 'node:url';
 
-import {
-  resolveDefaultCompileCacheDir,
-  shouldEnableDaemonCompileCache,
-} from '../../src/daemon/compile-cache-guard.mjs';
 import {
   sanitizeSecretText,
   sanitizeLogLine,
@@ -61,24 +54,6 @@ import {
 } from '../../src/daemon/index.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
-
-// 仅在长期驻留守护进程主入口启用 compile-cache，避免短命 CLI 与单测进程不断制造碎片文件
-try {
-  if (
-    typeof module.enableCompileCache === 'function' &&
-    shouldEnableDaemonCompileCache({
-      argv: process.argv,
-      execArgv: process.execArgv,
-      env: process.env,
-      isMain: isMainEntryBase(process.argv[1], __filename),
-    })
-  ) {
-    const compileCacheDir =
-      resolveDefaultCompileCacheDir(os.homedir()) ||
-      path.join(os.homedir(), '.gemini', 'antigravity', 'sidecar_data', 'obsidian-prism', 'compile-cache');
-    module.enableCompileCache(compileCacheDir);
-  }
-} catch {}
 
 /**
  * 保留默认参数为本入口文件路径，兼容历史 CLI 与单测调用。
@@ -134,6 +109,7 @@ export {
   computeConfigFingerprint,
   extractSignificantTargetUrl,
   evaluateTargetInfoChange,
+  runDaemonCli,
 };
 
 if (isMainEntry(process.argv[1], __filename)) {

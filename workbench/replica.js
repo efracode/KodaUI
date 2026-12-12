@@ -2,7 +2,7 @@
    Antigravity v2.34+ 1:1 Host Mirror Controller (workbench/replica.js)
    - Hydrates 17 authentic Antigravity SVG icons from local .gitignore mirror
    - Renders exact native Tailwind DOM classes consumed by /api/host-mirror/native.css
-   - Toggles Native Antigravity <-> Live Compiled EFRA CUSTOM UI via <script> tags
+   - Toggles Native Antigravity <-> Live Compiled Obsidian Prism via <script> tags
    ========================================================================== */
 (function () {
   'use strict';
@@ -399,7 +399,7 @@
 
   const LONG_SAMPLE_CODE = Array.from({ length: 56 }, (_, i) => {
     const ln = String(i + 1).padStart(2, '0');
-    if (i === 0) return `// EFRA CUSTOM UI — Host Tonal & Cascade Sync Sample (56 lines -> triggers real Fold button)`;
+    if (i === 0) return `// Obsidian Prism — Host Tonal & Cascade Sync Sample (56 lines -> triggers real Fold button)`;
     if (i === 1) return `export function syncCascadeTonalBridge(root, cascadeId, palette) {`;
     if (i === 2) return `  const tonalVars = ['--ag-cs-tonal-0', '--ag-cs-tonal-1', '--ag-cs-tonal-2', '--ag-cs-tonal-3', '--ag-cs-tonal-4'];`;
     if (i === 54) return `  return { cascadeId, palette, synced: tonalVars.length, idleFps: 0 };`;
@@ -1232,7 +1232,7 @@
       body.innerHTML = `
         <div class="p-6">
           <h2 class="m-0 mb-1 text-lg font-semibold text-foreground">外观</h2>
-          <p class="m-0 text-xs text-muted-foreground">开启「EFRA 实时注入」后，真实的 EFRA CUSTOM UI 可折叠设置中心会自动挂载到下方。</p>
+          <p class="m-0 text-xs text-muted-foreground">开启「Prism 实时注入」后，真实的 Obsidian Prism 可折叠设置中心会自动挂载到下方。</p>
           <div class="space-y-2 mt-4">
             <div class="divide-y divide-border rounded-xl border border-card-border bg-card overflow-hidden">
               <div class="py-2 px-3.5 flex items-center justify-between gap-3">
@@ -1244,10 +1244,10 @@
               </div>
               <div class="py-2 px-3.5 flex items-center justify-between gap-3">
                 <div>
-                  <div class="text-sm font-medium text-foreground">EFRA 实时注入开关</div>
-                  <div class="text-xs text-muted-foreground">一键无损切换原装 Antigravity 与实时编译的 EFRA CUSTOM UI</div>
+                  <div class="text-sm font-medium text-foreground">Prism 实时注入开关</div>
+                  <div class="text-xs text-muted-foreground">一键无损切换原装 Antigravity 与实时编译的 Obsidian Prism</div>
                 </div>
-                <button type="button" class="px-3 py-1.5 rounded-lg border border-border bg-secondary text-foreground text-xs cursor-pointer" data-sim-action="set-prism" data-val="${sim.prismOn ? '0' : '1'}">${sim.prismOn ? '切回原生本体' : '开启 EFRA 注入'}</button>
+                <button type="button" class="px-3 py-1.5 rounded-lg border border-border bg-secondary text-foreground text-xs cursor-pointer" data-sim-action="set-prism" data-val="${sim.prismOn ? '0' : '1'}">${sim.prismOn ? '切回原生本体' : '开启 Prism 注入'}</button>
               </div>
             </div>
           </div>
@@ -1262,10 +1262,10 @@
           <div class="grid grid-cols-2 gap-3">
             <div class="agy-plugin-card p-3 rounded-xl border border-card-border bg-card flex flex-col gap-1.5" data-testid="plugin-card">
               <div class="flex items-center justify-between">
-                <strong class="text-sm text-foreground">EFRA CUSTOM UI</strong>
+                <strong class="text-sm text-foreground">Obsidian Prism</strong>
                 <span class="text-xs text-primary">${sim.prismOn ? 'Injected' : 'Native Off'}</span>
               </div>
-              <span class="text-xs text-muted-foreground">EFRA HARNESS 光学与 0fps 休眠美化引擎</span>
+              <span class="text-xs text-muted-foreground">黑曜棱镜光学与 0fps 休眠美化引擎</span>
             </div>
             <div class="agy-bento-card p-3 rounded-xl border border-card-border bg-card flex flex-col gap-1.5" data-testid="mcp-server-card">
               <div class="flex items-center justify-between">
@@ -1426,12 +1426,12 @@
     if (btnTheme) btnTheme.textContent = sim.hostTheme === 'light' ? 'Light' : 'Dark';
     if (btnDrawer) btnDrawer.setAttribute('data-active', String(sim.drawerOpen));
     if (drawer) drawer.hidden = !sim.drawerOpen;
-    if (ovBadge) ovBadge.textContent = sim.prismOn ? 'EFRA Live' : 'Native';
+    if (ovBadge) ovBadge.textContent = sim.prismOn ? 'Prism Live' : 'Native';
 
     if (status) {
       const mirrorTag = sim.mirrorLive ? '真身CSS' : '兜底CSS';
       status.textContent = sim.prismOn
-        ? `当前态：EFRA CUSTOM UI 实时注入 (${mirrorTag}) · ${sim.prismCfg.palette}/${sim.hostTheme}`
+        ? `当前态：Obsidian Prism 实时注入 (${mirrorTag}) · ${sim.prismCfg.palette}/${sim.hostTheme}`
         : `当前态：原生 Antigravity 1:1 镜像 (${mirrorTag} · ${sim.hostTheme})`;
     }
 

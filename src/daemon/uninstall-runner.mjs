@@ -1,4 +1,4 @@
-// EFRA HARNESS 脱离式插件卸载执行器（独立模块，替代内联 node -e 脚本，满足零杀软红线）
+// Obsidian Prism 脱离式插件卸载执行器（独立模块，替代内联 node -e 脚本，满足零杀软红线）
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';

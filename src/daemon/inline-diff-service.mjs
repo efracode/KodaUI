@@ -1,4 +1,4 @@
-// EFRA HARNESS 受限只读行内 Diff 服务（Git 子进程安全隔离、LRU 缓存与信号量并发控制，Tier 1）
+// Obsidian Prism 受限只读行内 Diff 服务（Git 子进程安全隔离、LRU 缓存与信号量并发控制，Tier 1）
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -24,6 +24,7 @@ import {
   resolveInlineDiffCandidatePath,
   parseInlineUnifiedDiff,
 } from './inline-diff-filter.mjs';
+import { buildStructuredLinesFromProjected } from './inline-diff-lcs.mjs';
 
 const INLINE_DIFF_CACHE_MAX = 128;
 const INLINE_DIFF_MAX_CONCURRENCY = 3;
@@ -34,7 +35,6 @@ const INLINE_DIFF_GIT_STATUS_MAX_BUFFER = 256 * 1024;
 const INLINE_DIFF_MAX_GIT_CONFIG_BYTES = 64 * 1024;
 const INLINE_DIFF_UNSAFE_GIT_CONFIG_FILTER_RE = /^[ \t]*\[filter\s+/im;
 const INLINE_DIFF_UNSAFE_GIT_CONFIG_FSMONITOR_RE = /\bfsmonitor\s*=/i;
-const INLINE_DIFF_UNSAFE_GIT_CONFIG_INCLUDE_RE = /^[ \t]*\[include(?:If)?(?:\s+|\])/im;
 
 const inlineDiffLruCache = new Map();
 const inlineDiffInFlight = new Map();
@@ -377,8 +377,7 @@ function hasUnsafeGitConfig(gitDir, commonGitDir = null, { noCache = false } = {
     if (typeof content !== 'string') return true;
     const unsafe =
       INLINE_DIFF_UNSAFE_GIT_CONFIG_FILTER_RE.test(content) ||
-      INLINE_DIFF_UNSAFE_GIT_CONFIG_FSMONITOR_RE.test(content) ||
-      INLINE_DIFF_UNSAFE_GIT_CONFIG_INCLUDE_RE.test(content);
+      INLINE_DIFF_UNSAFE_GIT_CONFIG_FSMONITOR_RE.test(content);
     if (!noCache && cfgKey) setBoundedTtlEntry(gitConfigSafeCache, cfgKey, { at: now, sig, unsafe });
     if (unsafe) return true;
   }
@@ -502,65 +501,58 @@ async function runWithInlineDiffSemaphore(taskFn) {
 }
 
 function projectInlineDiffEntry(rawEntry, { maxDiffLines, maxSnapshotLines, maxLineChars, hintAdd, hintDel, hintIsCreated, expand = false }) {
-  if (!rawEntry || !rawEntry.ok) {
-    return rawEntry || { ok: false, error: 'read_failed' };
-  }
+  if (!rawEntry || !rawEntry.ok) return rawEntry || { ok: false, error: 'read_failed' };
   if (rawEntry.kind === 'binary') {
-    return { ok: true, mode: 'binary', fileName: rawEntry.fileName, additions: 0, deletions: 0, truncated: false, totalLines: 0, lines: [] };
+    return {
+      ok: true, mode: 'binary', fileName: rawEntry.fileName, additions: 0, deletions: 0,
+      truncated: false, totalLines: 0, lines: [], structuredLines: [], stats: { added: 0, removed: 0 }, isNewFile: false,
+    };
   }
   if (rawEntry.kind === 'git-diff') {
     const parsed = parseInlineUnifiedDiff(rawEntry.rawDiff, {
-      maxLines: maxDiffLines,
-      maxLineChars,
+      maxLines: maxDiffLines, maxLineChars,
       hints: hintAdd > 0 || hintDel > 0 ? { additions: hintAdd, deletions: hintDel } : null,
       expand: Boolean(expand),
     });
-    if (parsed.ok === false || parsed.blocked) {
-      return { ok: false, reason: 'blocked', error: 'blocked' };
-    }
+    if (parsed.ok === false || parsed.blocked) return { ok: false, reason: 'blocked', error: 'blocked' };
     if (parsed.isBinary) {
-      return { ok: true, mode: 'binary', fileName: rawEntry.fileName, additions: 0, deletions: 0, truncated: false, totalLines: 0, lines: [] };
+      return {
+        ok: true, mode: 'binary', fileName: rawEntry.fileName, additions: 0, deletions: 0,
+        truncated: false, totalLines: 0, lines: [], structuredLines: [], stats: { added: 0, removed: 0 }, isNewFile: false,
+      };
     }
+    const { structuredLines, stats, isNewFile } = buildStructuredLinesFromProjected(parsed.lines, {
+      mode: 'git-diff', additions: parsed.additions, deletions: parsed.deletions,
+    });
     const projected = {
-      ok: true,
-      mode: 'git-diff',
-      fileName: rawEntry.fileName,
-      additions: parsed.additions,
-      deletions: parsed.deletions,
+      ok: true, mode: 'git-diff', fileName: rawEntry.fileName,
+      additions: parsed.additions, deletions: parsed.deletions,
       truncated: parsed.truncated || Boolean(rawEntry.bufferTruncated),
       focused: Boolean(parsed.focusedByHint),
       totalLines: Number.isFinite(parsed.totalLines) ? parsed.totalLines : parsed.lines.length,
-      lines: parsed.lines,
+      lines: parsed.lines, structuredLines, stats, isNewFile,
     };
     if (parsed.cumulativeDiff) projected.cumulativeDiff = true;
     if (Number.isInteger(parsed.focusHunk) && parsed.focusHunk >= 0) projected.focusHunk = parsed.focusHunk;
     return projected;
   }
   const textLines = rawEntry.rawText.length > 0 ? rawEntry.rawText.split('\n') : [];
-  if (!rawEntry.byteTruncated && textLines.length > 0 && textLines[textLines.length - 1] === '') {
-    textLines.pop();
-  }
+  if (!rawEntry.byteTruncated && textLines.length > 0 && textLines[textLines.length - 1] === '') textLines.pop();
   const lineTruncated = textLines.length > maxSnapshotLines;
   const capped = lineTruncated ? textLines.slice(0, maxSnapshotLines) : textLines;
-  const isNewFile = Boolean(rawEntry.isUntracked || hintIsCreated);
-  const mode = isNewFile ? 'new-file' : 'snapshot';
-  const kind = isNewFile ? 'add' : 'ctx';
-  const sign = isNewFile ? '+' : ' ';
-  const lines = capped.map((line, idx) => ({
-    kind,
-    ln: String(idx + 1),
-    sign,
-    text: truncateInlineDiffLine(line, maxLineChars),
-  }));
+  const isUntrackedOrCreated = Boolean(rawEntry.isUntracked || hintIsCreated);
+  const mode = isUntrackedOrCreated ? 'new-file' : 'snapshot';
+  const kind = isUntrackedOrCreated ? 'add' : 'ctx';
+  const sign = isUntrackedOrCreated ? '+' : ' ';
+  const lines = capped.map((line, idx) => ({ kind, ln: String(idx + 1), sign, text: truncateInlineDiffLine(line, maxLineChars) }));
+  const { structuredLines, stats, isNewFile } = buildStructuredLinesFromProjected(lines, {
+    mode, additions: isUntrackedOrCreated ? lines.length : 0, deletions: 0,
+  });
   return {
-    ok: true,
-    mode,
-    fileName: rawEntry.fileName,
-    additions: isNewFile ? lines.length : 0,
-    deletions: 0,
+    ok: true, mode, fileName: rawEntry.fileName,
+    additions: isUntrackedOrCreated ? lines.length : 0, deletions: 0,
     truncated: Boolean(rawEntry.byteTruncated || lineTruncated),
-    totalLines: textLines.length,
-    lines,
+    totalLines: textLines.length, lines, structuredLines, stats, isNewFile,
   };
 }
 

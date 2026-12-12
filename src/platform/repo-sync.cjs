@@ -1,4 +1,4 @@
-// EFRA HARNESS 仓库运行时热同步与插件原子同步模块（纯 CJS，兼容 Node 22.0+）
+// Obsidian Prism 仓库运行时热同步与插件原子同步模块（纯 CJS，兼容 Node 22.0+）
 // 统一经由 install-manifest.cjs 的 applyManifestAtomicUpgrade 执行同卷 staging + SHA-256 校验 + 回滚保护与用户数据隔离。
 'use strict';
 

@@ -121,16 +121,13 @@ export class QuotaForceRefreshGuard {
         return { action: 'cached', result: slot.result, fetchedAt: slot.fetchedAt, remainingMs, downgraded: true };
       return { action: 'forward', body: withoutQuotaForce(body), remainingMs, downgraded: true };
     }
-    this.slotFor(context, now).lastForceRefreshAt = now;
     return { action: 'forward', body, downgraded: false };
   }
 
   recordSuccess(result, context = '') {
     const fetchedAt = this.now();
     if (isValidQuotaSuccess(result)) {
-      const slot = this.slotFor(context, fetchedAt);
-      const keepActiveStart = Number.isFinite(slot.lastForceRefreshAt) && fetchedAt - slot.lastForceRefreshAt < this.cooldownMs;
-      Object.assign(slot, { result, fetchedAt, lastForceRefreshAt: keepActiveStart ? slot.lastForceRefreshAt : fetchedAt });
+      Object.assign(this.slotFor(context, fetchedAt), { result, fetchedAt, lastForceRefreshAt: fetchedAt });
     }
     return fetchedAt;
   }

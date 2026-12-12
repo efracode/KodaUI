@@ -1,4 +1,4 @@
-// EFRA CUSTOM UI — Bipolar Studio (/studio) 预览引擎与 Google 级微动效编排
+// Obsidian Prism — Bipolar Studio (/studio) 预览引擎与 Google 级微动效编排
 // - 100% 零 innerHTML / outerHTML / document.write（严格遵循 CodeQL 零告警规范）
 // - 全站零 Emoji（单色线性 SVG + 100% 官方原版彩色 Gemini / Antigravity SVG）
 // - 统一全局主题色板（4 主题），Code 工程台 vs Chat 蓝绿极光 / Antigravity 失重棱镜呼吸光
@@ -31,12 +31,6 @@ const GEMINI_CHAT_MODELS = [
   {
     id: 'Gemini 4 Carbon',
     desc: '旗舰深度攻坚 · 胜任最高难度与超长链路复杂任务',
-    efforts: ['Low', 'Medium', 'High'],
-    defaultEffort: 'High',
-  },
-  {
-    id: 'Gemini 4 Argon',
-    desc: '经典高阶主力 · 稳健可靠的高阶专业工作流模型',
     efforts: ['Low', 'Medium', 'High'],
     defaultEffort: 'High',
   },

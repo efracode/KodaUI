@@ -160,7 +160,7 @@ test('workbench app aligns real Antigravity effort tiers (no off/max) and provid
   assert.ok(src.includes('data-thinking-spark="true"'), 'Thinking pill must render living brand spark');
 });
 
-test('workbench v1.0 rebrands to EFRA CUSTOM UI / EFRA HARNESS, supports Dual Light / Dark 4-theme matrix, and displays live GPU telemetry', () => {
+test('workbench v1.0 rebrands to Obsidian Prism, supports Dual Light / Dark 4-theme matrix, and displays live GPU telemetry', () => {
   const appPath = path.resolve(import.meta.dirname, '..', 'workbench', 'app.js');
   const htmlPath = path.resolve(import.meta.dirname, '..', 'workbench', 'index.html');
   const serverPath = path.resolve(import.meta.dirname, '..', 'workbench', 'server.cjs');
@@ -174,13 +174,13 @@ test('workbench v1.0 rebrands to EFRA CUSTOM UI / EFRA HARNESS, supports Dual Li
   const cssSrc = fs.readFileSync(cssPath, 'utf8');
   const shellCssSrc = fs.readFileSync(shellCssPath, 'utf8');
 
-  // 1. EFRA CUSTOM UI v1.0 rebranding & zero hardcoded legacy repo directory name
+  // 1. Obsidian Prism v1.0 rebranding & zero hardcoded legacy repo directory name
   assert.equal(src.includes('M21.751 22.607'), false);
   assert.equal(htmlSrc.includes('M21.751 22.607'), false);
   assert.equal(src.includes('antigravity-prism'), false, 'No hardcoded old folder name in workbench/app.js');
   assert.equal(serverSrc.includes('antigravity-prism'), false, 'No hardcoded old folder name in workbench/server.cjs');
-  assert.ok(htmlSrc.includes('EFRA CUSTOM UI v1.0 · 光学与性能工程台'), 'Topbar & title must upgrade to EFRA CUSTOM UI v1.0');
-  assert.ok(src.includes('EFRA CUSTOM UI · 黑曜极光'));
+  assert.ok(htmlSrc.includes('Obsidian Prism v1.0 · 光学与性能工程台'), 'Topbar & title must upgrade to Obsidian Prism v1.0');
+  assert.ok(src.includes('Obsidian Prism · 黑曜棱镜'));
   assert.ok(src.includes('renderGoogleSparkOrbitSvg'));
 
   // 2. 4-Theme Presets (Dark Obsidian / Dark Warm / Light Daylight Crystal / Light Warm Alabaster) & Quad View
@@ -221,6 +221,7 @@ test('workbench & host runtime enforce GPU compositor optimization, 32% aura hei
   const cssSrc = fs.readFileSync(cssPath, 'utf8');
   const hostCssSrc = fs.readFileSync(hostCssPath, 'utf8');
   const extractedParts = [
+    'animated-icons.js',
     'conv-aura.js',
     'home-studio-panel.js',
     'home-ripple-host.js',
@@ -244,7 +245,7 @@ test('workbench & host runtime enforce GPU compositor optimization, 32% aura hei
   assert.match(hostCssSrc, /\[data-testid="send-button"\] svg\{display:none\s*!important;?\}/);
   assert.ok(hostCssSrc.includes('[data-testid="input-cancel-button"]::before'));
   assert.ok(runtimeSrc.includes('enterIdleSleep()'), 'ui-runtime.js ripple must support 0fps true idle sleep');
-  assert.ok(runtimeSrc.includes('enterAuraSleep()'), 'ui-runtime.js conversation aura must support 0fps true idle sleep');
+  assert.ok(runtimeSrc.includes('enterAuraSleep('), 'ui-runtime.js conversation aura must support 0fps true idle sleep');
   assert.ok(runtimeSrc.includes('CONV_AURA_HEIGHT_RATIO = 0.32'), 'ui-runtime.js must shrink conversation aura canvas to 32% height');
   assert.ok(runtimeSrc.includes('STREAM_BATCH_MS = 52'), 'ui-runtime.js must coalesce stream chunks at 52ms');
   assert.ok(runtimeSrc.includes('ag-prism-thought-raw-toggle'), 'ui-runtime.js must explicitly isolate Thought Translator raw-toggle button');

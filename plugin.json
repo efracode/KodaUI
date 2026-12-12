@@ -1,7 +1,7 @@
 {
-  "name": "koda-ui",
-  "displayName": "Koda UI",
-  "description": "Koda UI — Hacker-Green Optical UI, Terminal Overlay, 512K Telemetry Vial & Effort Harness for Antigravity by EFRA.",
-  "version": "1.0.14",
+  "name": "obsidian-prism",
+  "displayName": "Obsidian Prism",
+  "description": "Optical UI & Motion Suite for Antigravity — unified 4-tier spring choreography, daylight crystal themes, 512K telemetry vial, and effort slider.",
+  "version": "1.1.0-beta.1",
   "logo": "assets/logo.svg"
 }

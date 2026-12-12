@@ -1,0 +1,110 @@
+// Obsidian Prism -- Ch29 Native 2.39.0 Surfaces Skin (vendor/native-skin/native-skin-styles.js)
+// Covers: (1) Full-page Settings, (2) Review Changes, (3) Conversation Permission Cards & Status Banners.
+// Pure ASCII, 0 :has(), 0 short CSS vars, 0 cold-blue overrides, 0 double-frame boxes, 100% --ag-prism-* tokens.
+(function (root) {
+  'use strict';
+  const G = root || (typeof globalThis !== 'undefined' ? globalThis : typeof window !== 'undefined' ? window : null);
+  if (!G) return;
+
+  const STYLE_ID = 'ag-prism-native-skin-css';
+
+  const NATIVE_SKIN_CSS = [
+    'html[data-ag-cs-style]{',
+    '/* 1. Native Full-Page Settings (/settings & /settings-standalone) */',
+    '& [data-testid="settings-sidebar"]{',
+    'background:var(--ag-prism-bg-elevated) !important;border-right:1px solid var(--ag-prism-border-subtle) !important;',
+    'color:var(--ag-prism-text-secondary) !important;}',
+    '& [data-testid^="settings-nav-item-"]{',
+    'border-radius:10px !important;border:1px solid transparent !important;color:var(--ag-prism-text-secondary) !important;',
+    'transition:background-color .14s ease,color .14s ease,border-color .14s ease;',
+    '&:hover{background:var(--ag-prism-bg-hover) !important;color:var(--ag-prism-text-primary) !important;}',
+    '&[aria-current="page"],&[data-active="true"],&[data-selected="true"]{',
+    'background:var(--ag-prism-bg-pill) !important;border-color:var(--ag-prism-border-subtle) !important;',
+    'color:var(--ag-prism-text-primary) !important;box-shadow:inset 0 1px 0 var(--ag-prism-glass-sheen) !important;}}',
+    '& [data-testid="settings-search-input"]{',
+    'border-radius:10px !important;background:var(--ag-prism-bg-card) !important;',
+    'border:1px solid var(--ag-prism-border-default) !important;color:var(--ag-prism-text-primary) !important;',
+    'box-shadow:none !important;',
+    '&::placeholder{color:var(--ag-prism-text-placeholder) !important;}',
+    '&:focus,&:focus-within{border-color:var(--ag-prism-border-strong) !important;outline:0 !important;}}',
+    '& [data-testid="settings-search-results"]{',
+    'border-radius:14px !important;background:var(--ag-prism-bg-popover) !important;',
+    'border:1px solid var(--ag-prism-border-default) !important;box-shadow:var(--ag-prism-shadow-popover) !important;',
+    'color:var(--ag-prism-text-primary) !important;}',
+    '& [data-testid="settings-search-empty"]{color:var(--ag-prism-text-muted) !important;}',
+    '& [data-testid="settings-main-scroller"]{',
+    'background:var(--ag-prism-bg-canvas) !important;color:var(--ag-prism-text-primary) !important;}',
+    '& :is([data-testid="settings-app-version-card"],[data-testid="api-keys-section"],[data-testid^="voice-settings-"]){',
+    'border-radius:14px !important;background:var(--ag-prism-bg-card) !important;',
+    'border:1px solid var(--ag-prism-border-subtle) !important;',
+    'box-shadow:inset 0 1px 0 var(--ag-prism-glass-sheen) !important;',
+    'color:var(--ag-prism-text-primary) !important;',
+    '& input,& select,& textarea{',
+    'border-radius:9px !important;background:var(--ag-prism-bg-elevated) !important;',
+    'border:1px solid var(--ag-prism-border-default) !important;color:var(--ag-prism-text-primary) !important;}}',
+    '/* 2. Right Review Changes Panel */',
+    '& [data-testid="diff-view-mode-trigger"]{',
+    'border-radius:9px !important;background:var(--ag-prism-bg-pill) !important;',
+    'border:1px solid var(--ag-prism-border-subtle) !important;color:var(--ag-prism-text-secondary) !important;',
+    'transition:background-color .14s ease,color .14s ease,border-color .14s ease;',
+    '&:hover,&[aria-expanded="true"]{background:var(--ag-prism-bg-hover) !important;color:var(--ag-prism-text-primary) !important;border-color:var(--ag-prism-border-default) !important;}}',
+    '& [data-testid="diff-view-mode-option"]{',
+    'border-radius:8px !important;color:var(--ag-prism-text-primary) !important;',
+    '&:hover,&[data-highlighted],&[aria-selected="true"]{background:var(--ag-prism-bg-hover) !important;}}',
+    '& [data-testid="diff-gutter-strip"]{',
+    'background:transparent !important;border-right:1px solid var(--ag-prism-border-subtle) !important;',
+    'color:var(--ag-prism-text-muted) !important;}',
+    '& [data-testid="file-diff-accordion-toggle"]{',
+    'border-radius:9px !important;background:transparent !important;color:var(--ag-prism-text-primary) !important;',
+    'border:1px solid transparent !important;transition:background-color .12s ease,border-color .12s ease;',
+    '&:hover{background:var(--ag-prism-bg-hover) !important;border-color:var(--ag-prism-border-subtle) !important;}}',
+    '& [data-testid="vcs-commit-message"]{',
+    'border-radius:10px !important;background:var(--ag-prism-bg-card) !important;',
+    'border:1px solid var(--ag-prism-border-default) !important;color:var(--ag-prism-text-primary) !important;',
+    'box-shadow:none !important;',
+    '&::placeholder{color:var(--ag-prism-text-placeholder) !important;}',
+    '&:focus{border-color:var(--ag-prism-border-strong) !important;outline:0 !important;}}',
+    '& :is([data-testid="vcs-commit-submit"],[data-testid="vcs-primary-action"]){',
+    'border-radius:10px !important;background:var(--ag-prism-bg-pill) !important;',
+    'border:1px solid var(--ag-prism-border-default) !important;color:var(--ag-prism-text-primary) !important;',
+    'box-shadow:inset 0 1px 0 var(--ag-prism-glass-sheen) !important;',
+    'transition:background-color .14s ease,border-color .14s ease;',
+    '&:hover:not(:disabled){background:var(--ag-prism-bg-hover) !important;border-color:var(--ag-prism-border-strong) !important;}',
+    '&:disabled{opacity:.45;}}',
+    '& [data-testid="file-tree-vcs-dot"]{box-shadow:0 0 0 1.5px var(--ag-prism-bg-elevated) !important;}',
+    '/* 3. Conversation Native Permission Cards & Status Banners */',
+    '& :is([data-testid="inline-permission-card"],[data-testid="computer-confirmation-card"],[data-testid="computer-permissions-card"]){',
+    'border-radius:14px !important;background:var(--ag-prism-bg-card) !important;',
+    'border:1px solid var(--ag-prism-border-default) !important;',
+    'border-left:2.5px solid var(--ag-prism-status-warning) !important;',
+    'box-shadow:inset 0 1px 0 var(--ag-prism-glass-sheen),var(--ag-prism-shadow-surface) !important;',
+    'color:var(--ag-prism-text-primary) !important;',
+    '& button{border-radius:9px !important;transition:background-color .14s ease,border-color .14s ease;}}',
+    '& [data-testid="input-box-notification-card"]{',
+    'border-radius:12px !important;background:var(--ag-prism-bg-elevated) !important;',
+    'border:1px solid var(--ag-prism-border-default) !important;',
+    'box-shadow:inset 0 1px 0 var(--ag-prism-glass-sheen) !important;',
+    'color:var(--ag-prism-text-primary) !important;}',
+    '& [data-testid="workspace-trust-modal"]{',
+    'border-radius:16px !important;background:var(--ag-prism-bg-popover) !important;',
+    'backdrop-filter:blur(var(--ag-prism-glass-blur)) saturate(135%) !important;',
+    'border:1px solid var(--ag-prism-border-default) !important;',
+    'box-shadow:inset 0 1px 0 var(--ag-prism-glass-sheen),var(--ag-prism-shadow-popover) !important;',
+    'color:var(--ag-prism-text-primary) !important;}',
+    '& :is([data-testid^="workspace-trust-banner"],[data-testid="fork-banner-deleted-parent"],[data-testid="archived-chat-banner"]){',
+    'border-radius:12px !important;background:var(--ag-prism-bg-card) !important;',
+    'border:1px solid var(--ag-prism-border-subtle) !important;',
+    'box-shadow:inset 0 1px 0 var(--ag-prism-glass-sheen) !important;',
+    'color:var(--ag-prism-text-secondary) !important;}',
+    '&:is([data-ag-cs-perf-mode="performance"],[data-ag-cs-perf-mode="eco"],[data-ag-cs-motion="off"]) [data-testid="workspace-trust-modal"]{backdrop-filter:none !important;}',
+    '}',
+  ].join('\n');
+
+  G.__agPrismNativeSkinCss = NATIVE_SKIN_CSS;
+  G.__agPrismNativeSkinStyleId = STYLE_ID;
+  if (typeof window !== 'undefined' && window && window !== G) {
+    window.__agPrismNativeSkinCss = NATIVE_SKIN_CSS;
+    window.__agPrismNativeSkinStyleId = STYLE_ID;
+  }
+  if (typeof module === 'object' && module.exports) module.exports = { STYLE_ID, NATIVE_SKIN_CSS };
+})(typeof globalThis !== 'undefined' ? globalThis : typeof window !== 'undefined' ? window : this);

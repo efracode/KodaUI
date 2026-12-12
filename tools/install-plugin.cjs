@@ -1,7 +1,7 @@
 "use strict";
 
 /**
- * EFRA CUSTOM UI & EFRA HARNESS 原生自启动插件一键同步安装器 (tools/install-plugin.cjs)
+ * Obsidian Prism 原生自启动插件一键同步安装器 (tools/install-plugin.cjs)
  *
  * 职责：
  * 1. 将 obsidian-prism 完整同步部署至 ~/.gemini/config/plugins/obsidian-prism
@@ -32,7 +32,6 @@ const {
 } = require(path.join(ROOT_DIR, "cdp.js"));
 const im = require(path.join(ROOT_DIR, "src", "platform", "install-manifest.cjs"));
 const repoSync = require(path.join(ROOT_DIR, "src", "platform", "repo-sync.cjs"));
-const winWatcherBootstrap = require(path.join(ROOT_DIR, "src", "platform", "win-watcher-bootstrap.cjs"));
 const { formatInstallSelfCheckSummaryLocalized } = require(path.join(ROOT_DIR, "src", "utils", "install-summary-i18n.cjs"));
 
 function resolveDefaultPluginVersion(sourceDir = ROOT_DIR) {
@@ -40,7 +39,7 @@ function resolveDefaultPluginVersion(sourceDir = ROOT_DIR) {
     const pkg = JSON.parse(fs.readFileSync(path.join(sourceDir || ROOT_DIR, "package.json"), "utf8"));
     if (pkg && typeof pkg.version === "string" && pkg.version.trim()) return pkg.version.trim();
   } catch {}
-  return PLUGIN_VERSION || "1.0.14";
+  return PLUGIN_VERSION || "1.1.0-beta.1";
 }
 
 function isAutomatedTestRuntime() {
@@ -57,7 +56,7 @@ function pathsEqual(a, b, platform = process.platform) {
 }
 
 function getDefaultPluginTargetDir() {
-  return path.join(os.homedir(), ".gemini", "config", "plugins", "koda-ui");
+  return path.join(os.homedir(), ".gemini", "config", "plugins", "obsidian-prism");
 }
 
 function getLegacyTempPluginDir(targetDir = getDefaultPluginTargetDir(), platform = process.platform) {
@@ -118,15 +117,11 @@ function isAllowedTelemetryOverrideDir(candidatePath, hostConfigDir = null) {
     .split(/[\\/]+/)
     .filter(Boolean)
     .map((s) => s.toLowerCase());
-  return segments.includes("telemetry") || segments.includes("koda-ui") || segments.includes("efra-custom-ui") || segments.includes("obsidian-prism");
+  return segments.includes("telemetry") || segments.includes("obsidian-prism");
 }
 
 function resolveTelemetryDir(hostConfigDir, explicitTelemetryDir = null) {
-  if (explicitTelemetryDir) {
-    const raw = String(explicitTelemetryDir).trim();
-    if (!raw || !isAllowedTelemetryOverrideDir(raw, hostConfigDir)) return null;
-    return path.resolve(raw);
-  }
+  if (explicitTelemetryDir) return path.resolve(explicitTelemetryDir);
   if (process.env.AG_PRISM_TELEMETRY_DIR) {
     const envDir = process.env.AG_PRISM_TELEMETRY_DIR.trim();
     if (!envDir || !isAllowedTelemetryOverrideDir(envDir, hostConfigDir)) {
@@ -136,7 +131,7 @@ function resolveTelemetryDir(hostConfigDir, explicitTelemetryDir = null) {
   }
   if (!hostConfigDir) return null;
   const geminiRoot = path.dirname(path.resolve(hostConfigDir));
-  return path.join(geminiRoot, "antigravity", "sidecar_data", "koda-ui", "telemetry");
+  return path.join(geminiRoot, "antigravity", "sidecar_data", "obsidian-prism", "telemetry");
 }
 
 function isAllowedAddonsOverrideDir(candidatePath, hostConfigDir = null) {
@@ -161,7 +156,7 @@ function isAllowedAddonsOverrideDir(candidatePath, hostConfigDir = null) {
     .split(/[\\/]+/)
     .filter(Boolean)
     .map((s) => s.toLowerCase());
-  return segments.includes("addons") || segments.includes("koda-ui") || segments.includes("efra-custom-ui") || segments.includes("obsidian-prism");
+  return segments.includes("addons") || segments.includes("obsidian-prism");
 }
 
 function resolveAddonsDir(hostConfigDir, explicitAddonsDir = null) {
@@ -181,7 +176,7 @@ function resolveAddonsDir(hostConfigDir, explicitAddonsDir = null) {
   }
   if (!hostConfigDir) return null;
   const geminiRoot = path.dirname(path.resolve(hostConfigDir));
-  return path.join(geminiRoot, "antigravity", "sidecar_data", "koda-ui", "addons");
+  return path.join(geminiRoot, "antigravity", "sidecar_data", "obsidian-prism", "addons");
 }
 
 function isValidConfigJsonContent(raw) {
@@ -415,12 +410,11 @@ function syncHostPluginRegistry(configDir, enable) {
         }
       }
       hostObj.plugins = hostObj.plugins && typeof hostObj.plugins === "object" && !Array.isArray(hostObj.plugins) ? hostObj.plugins : {};
-      const prevEntry = hostObj.plugins["koda-ui"] || hostObj.plugins["efra-custom-ui"];
-      hostObj.plugins["koda-ui"] =
+      const prevEntry = hostObj.plugins["obsidian-prism"];
+      hostObj.plugins["obsidian-prism"] =
         prevEntry && typeof prevEntry === "object" && !Array.isArray(prevEntry)
           ? { ...prevEntry, enabled: true }
           : { enabled: true };
-      if (hostObj.plugins["efra-custom-ui"]) delete hostObj.plugins["efra-custom-ui"];
       if (hostObj.plugins["antigravity-prism"]) {
         delete hostObj.plugins["antigravity-prism"];
       }
@@ -438,13 +432,12 @@ function syncHostPluginRegistry(configDir, enable) {
         if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
           let changed = false;
           if (parsed.plugins && typeof parsed.plugins === "object") {
-            if ("koda-ui" in parsed.plugins) { delete parsed.plugins["koda-ui"]; changed = true; }
-            if ("efra-custom-ui" in parsed.plugins) { delete parsed.plugins["efra-custom-ui"]; changed = true; }
+            if ("obsidian-prism" in parsed.plugins) { delete parsed.plugins["obsidian-prism"]; changed = true; }
             if ("antigravity-prism" in parsed.plugins) { delete parsed.plugins["antigravity-prism"]; changed = true; }
           }
-          if (parsed.sidecars && typeof parsed.sidecars === "object") {
-            if ("koda-ui/daemon" in parsed.sidecars) { delete parsed.sidecars["koda-ui/daemon"]; changed = true; }
-            if ("efra-custom-ui/daemon" in parsed.sidecars) { delete parsed.sidecars["efra-custom-ui/daemon"]; changed = true; }
+          if (parsed.sidecars && typeof parsed.sidecars === "object" && "obsidian-prism/daemon" in parsed.sidecars) {
+            delete parsed.sidecars["obsidian-prism/daemon"];
+            changed = true;
           }
           if (changed) {
             atomicWriteFileSync(hostConfigPath, JSON.stringify(parsed, null, 2) + "\n", {
@@ -468,8 +461,8 @@ function syncHostPluginRegistry(configDir, enable) {
 
 const ROOT_FILES_TO_SYNC = SYNC_ROOT_FILES;
 
-const MACOS_LAUNCHER_APP_NAME = "Antigravity EFRA.app";
-const MACOS_LAUNCHER_BUNDLE_ID = "io.github.efra.koda-ui.launcher";
+const MACOS_LAUNCHER_APP_NAME = "Antigravity Prism.app";
+const MACOS_LAUNCHER_BUNDLE_ID = "io.github.rmvdesi.obsidian-prism.launcher";
 const MACOS_LAUNCHER_MARKER_REL = path.join("Contents", "Resources", ".obsidian-prism-launcher");
 
 function escapeXmlText(str) {
@@ -595,7 +588,7 @@ function generateMacosLauncherInfoPlist(version = resolveDefaultPluginVersion())
   <key>CFBundleDevelopmentRegion</key>
   <string>en</string>
   <key>CFBundleDisplayName</key>
-  <string>Antigravity EFRA</string>
+  <string>Antigravity Prism</string>
   <key>CFBundleExecutable</key>
   <string>launch</string>
   <key>CFBundleIconFile</key>
@@ -605,7 +598,7 @@ function generateMacosLauncherInfoPlist(version = resolveDefaultPluginVersion())
   <key>CFBundleInfoDictionaryVersion</key>
   <string>6.0</string>
   <key>CFBundleName</key>
-  <string>Antigravity EFRA</string>
+  <string>Antigravity Prism</string>
   <key>CFBundlePackageType</key>
   <string>APPL</string>
   <key>CFBundleShortVersionString</key>
@@ -632,7 +625,7 @@ function generateMacosLauncherScript(targetApp = "/Applications/Antigravity.app"
     "#!/bin/sh",
     "set -eu",
     "",
-    "# EFRA HARNESS lossless wrapper launcher (never modifies Antigravity.app)",
+    "# Obsidian Prism lossless wrapper launcher (never modifies Antigravity.app)",
     `PREFERRED_APP=${quotedTarget}`,
     "",
     "resolve_target_app() {",
@@ -667,7 +660,7 @@ function generateMacosLauncherScript(targetApp = "/Applications/Antigravity.app"
     "  esac",
     '  /usr/bin/osascript - "$NOT_FOUND_MSG" <<\'APPLESCRIPT\' >/dev/null 2>&1 || true',
     "on run argv",
-    '  display dialog (item 1 of argv) with title "Antigravity EFRA" buttons {"OK"} default button "OK"',
+    '  display dialog (item 1 of argv) with title "Antigravity Prism" buttons {"OK"} default button "OK"',
     "end run",
     "APPLESCRIPT",
     "  exit 1",
@@ -688,7 +681,7 @@ function generateMacosLauncherScript(targetApp = "/Applications/Antigravity.app"
     "      cmd = $0",
     '      sub(/^[[:space:]]*[0-9]+[[:space:]]+/, "", cmd)',
     "      low = tolower(cmd)",
-    '      if (index(low, "--type=") > 0 || index(low, "sidecar_sdk") > 0 || index(low, "main.mjs") > 0 || index(low, "watch.js") > 0) next',
+    '      if (index(low, "--type=") > 0 || index(low, "sidecar_sdk") > 0 || index(low, "boot.mjs") > 0 || index(low, "main.mjs") > 0 || index(low, "watch.js") > 0) next',
     "      pos = index(low, main_pfx)",
     "      if (pos == 0) next",
     "      after = substr(low, pos + length(main_pfx), 1)",
@@ -719,7 +712,7 @@ function generateMacosLauncherScript(targetApp = "/Applications/Antigravity.app"
     "      cmd = $0",
     '      sub(/^[[:space:]]*[0-9]+[[:space:]]+/, "", cmd)',
     "      low = tolower(cmd)",
-    '      if (index(low, "sidecars/daemon/main.mjs") > 0 || index(low, "/daemon/main.mjs") > 0 || index(low, "sidecar_sdk") > 0 || index(low, "obsidian-prism") > 0 || index(low, "antigravity-prism") > 0 || index(low, "agy-claude-style") > 0 || index(low, "/watch.js") > 0) next',
+    '      if (index(low, "sidecars/daemon/boot.mjs") > 0 || index(low, "/daemon/boot.mjs") > 0 || index(low, "sidecars/daemon/main.mjs") > 0 || index(low, "/daemon/main.mjs") > 0 || index(low, "sidecar_sdk") > 0 || index(low, "obsidian-prism") > 0 || index(low, "antigravity-prism") > 0 || index(low, "agy-claude-style") > 0 || index(low, "/watch.js") > 0) next',
     "      if (index(low, macos_pfx) > 0 || index(low, fw_pfx) > 0) print pid",
     "    }",
     "  '",
@@ -755,14 +748,14 @@ function generateMacosLauncherScript(targetApp = "/Applications/Antigravity.app"
     "    *zh*|*ZH*|*cn*|*CN*)",
     '      PROMPT_BTN="立即重启并开启"',
     '      KEEP_BTN="保持现状"',
-    '      PROMPT_TITLE="Antigravity EFRA"',
-    "      PROMPT_MSG=\"$(printf '检测到 Antigravity 当前正在运行，但未开启光学桥接端口（--remote-debugging-port=0）。\\n\\n是否温和重启 Antigravity 以激活 EFRA CUSTOM UI？')\"",
+    '      PROMPT_TITLE="Antigravity Prism"',
+    "      PROMPT_MSG=\"$(printf '检测到 Antigravity 当前正在运行，但未开启光学桥接端口（--remote-debugging-port=0）。\\n\\n是否温和重启 Antigravity 以激活 Obsidian Prism？')\"",
     "      ;;",
     "    *)",
-    '      PROMPT_BTN="Relaunch with EFRA"',
+    '      PROMPT_BTN="Relaunch with Prism"',
     '      KEEP_BTN="Keep Running"',
-    '      PROMPT_TITLE="Antigravity EFRA"',
-    "      PROMPT_MSG=\"$(printf 'Antigravity is currently running without --remote-debugging-port=0.\\n\\nGracefully relaunch Antigravity now to enable EFRA CUSTOM UI?')\"",
+    '      PROMPT_TITLE="Antigravity Prism"',
+    "      PROMPT_MSG=\"$(printf 'Antigravity is currently running without --remote-debugging-port=0.\\n\\nGracefully relaunch Antigravity now to enable Obsidian Prism?')\"",
     "      ;;",
     "  esac",
     '  USER_CHOICE="$(/usr/bin/osascript - "$PROMPT_MSG" "$PROMPT_TITLE" "$KEEP_BTN" "$PROMPT_BTN" <<\'APPLESCRIPT\' 2>/dev/null || true',
@@ -853,7 +846,7 @@ function isManagedMacosLauncherBundle(appPath) {
       if (!plistStat.isSymbolicLink() && plistStat.isFile()) {
         const rawPlist = fs.readFileSync(plistPath, "utf8");
         if (
-          /<key>\s*CFBundleIdentifier\s*<\/key>\s*<string>\s*io\.github\.(?:efra\.(?:koda-ui|efra-custom-ui)|rmvdesi\.obsidian-prism)\.launcher\s*<\/string>/.test(
+          /<key>\s*CFBundleIdentifier\s*<\/key>\s*<string>\s*io\.github\.rmvdesi\.obsidian-prism\.launcher\s*<\/string>/.test(
             rawPlist
           )
         ) {
@@ -920,7 +913,6 @@ function createMacosLosslessLauncher(opts = {}) {
 
   const iconCandidates = [
     opts.iconPath || null,
-    path.join(opts.sourceDir || ROOT_DIR, "EFRA CUSTOM UI.app", "Contents", "Resources", "AppIcon.icns"),
     path.join(opts.sourceDir || ROOT_DIR, "Obsidian Prism.app", "Contents", "Resources", "AppIcon.icns"),
   ].filter(Boolean);
   let iconCopied = false;
@@ -1153,9 +1145,9 @@ function generateLinuxLauncherDesktop({ targetExe = "antigravity", iconPath = "o
     "[Desktop Entry]",
     "Version=1.0",
     "Type=Application",
-    "Name=Antigravity EFRA",
-    "GenericName=Antigravity (EFRA CUSTOM UI)",
-    "Comment=Launch Antigravity with EFRA HARNESS optical bridge (--remote-debugging-port=0)",
+    "Name=Antigravity Prism",
+    "GenericName=Antigravity (Obsidian Prism)",
+    "Comment=Launch Antigravity with Obsidian Prism optical bridge (--remote-debugging-port=0)",
     `Exec=${execToken} --remote-debugging-port=0 %U`,
     `Icon=${safeIcon}`,
     "Terminal=false",
@@ -1575,11 +1567,23 @@ async function installPlugin(opts = {}) {
         atomicWriteFileSync(targetCfg, cfgContent, { encoding: "utf8", mode: 0o600 });
         copiedFiles += 1;
       } else {
-        const exampleCfgStat = assertNotSymbolicLink(srcExampleCfg, "source config.example.json");
-        if (exampleCfgStat && exampleCfgStat.isFile()) {
-          const cfgContent = fs.readFileSync(srcExampleCfg, "utf8");
-          atomicWriteFileSync(targetCfg, cfgContent, { encoding: "utf8", mode: 0o600 });
+        let freshContent = null;
+        try {
+          const { createFreshInstallConfig } = require("../src/config/schema.cjs");
+          if (typeof createFreshInstallConfig === "function") {
+            freshContent = JSON.stringify(createFreshInstallConfig(), null, 2) + "\n";
+          }
+        } catch {}
+        if (freshContent) {
+          atomicWriteFileSync(targetCfg, freshContent, { encoding: "utf8", mode: 0o600 });
           copiedFiles += 1;
+        } else {
+          const exampleCfgStat = assertNotSymbolicLink(srcExampleCfg, "source config.example.json");
+          if (exampleCfgStat && exampleCfgStat.isFile()) {
+            const cfgContent = fs.readFileSync(srcExampleCfg, "utf8");
+            atomicWriteFileSync(targetCfg, cfgContent, { encoding: "utf8", mode: 0o600 });
+            copiedFiles += 1;
+          }
         }
       }
     }
@@ -1739,7 +1743,9 @@ async function installPlugin(opts = {}) {
   let liveCheck = { cdpPort: null, attachedPages: [] };
 
   if (startDaemon) {
-    const daemonScript = path.join(targetDir, "sidecars", "daemon", "main.mjs");
+    const bootDaemonScript = path.join(targetDir, "sidecars", "daemon", "boot.mjs");
+    const legacyDaemonScript = path.join(targetDir, "sidecars", "daemon", "main.mjs");
+    const daemonScript = fs.existsSync(bootDaemonScript) ? bootDaemonScript : legacyDaemonScript;
     const daemonArgs = [daemonScript, "--root", targetDir, "--repo", sourceDir];
     if (cdpPort) daemonArgs.push("--port", String(cdpPort));
 
@@ -1783,15 +1789,6 @@ async function installPlugin(opts = {}) {
         await sleep(250);
       }
     } catch {}
-  }
-
-  if (
-    effectivePlatform === "win32" &&
-    (opts.installWatcher === true || (opts.installWatcher !== false && isDefaultTarget && !isAutomatedTestRuntime()))
-  ) {
-    const wOpts = { sourceRoot: sourceDir, pluginDir: targetDir, watcherDir: opts.watcherDir, version: resolveDefaultPluginVersion(sourceDir), ...(opts._winWatcherOpts || null) };
-    winWatcherBootstrap.buildAndInstallWindowsWatcherSync(wOpts);
-    if (startDaemon) await winWatcherBootstrap.wakeWindowsWatcherOutOfJobAsync(wOpts);
   }
 
   const sidebarStudio = {
@@ -1945,22 +1942,6 @@ async function uninstallPlugin(opts = {}) {
       });
     }
   }
-  if (effectivePlatform === "win32" && (opts.removeWatcher === true || (opts.removeWatcher !== false && isDefaultTarget && !isAutomatedTestRuntime()))) {
-    const wDir = opts.watcherDir ? path.resolve(opts.watcherDir) : winWatcherBootstrap.resolveDefaultWindowsWatcherDir(opts);
-    const marker = path.join(wDir, winWatcherBootstrap.PLUGIN_MANAGED_WATCHER_MARKER);
-    let markerOk = false;
-    try {
-      assertNotSymbolicLink(wDir, "watcher directory");
-      markerOk = !fs.lstatSync(marker).isSymbolicLink() && !fs.existsSync(path.join(wDir, "install-manifest.json"));
-    } catch {}
-    if (markerOk) {
-      winWatcherBootstrap.stopWindowsWatcherInDirSync(wDir, opts._winWatcherOpts || {});
-      for (const fn of ["obsidian-prism-watcher.exe", "manifest.json", "config.json", ".watch.pid", "watch.log", winWatcherBootstrap.PLUGIN_MANAGED_WATCHER_MARKER]) {
-        safeUnlinkNoSymlink(path.join(wDir, fn), fn);
-      }
-      try { if (fs.readdirSync(wDir).length === 0) fs.rmdirSync(wDir); } catch {}
-    }
-  }
 
   const hostConfigDir = resolveHostGeminiConfigDir(opts.targetDir ? targetDir : null, opts.hostConfigDir || null);
   let backedUpConfig = null;
@@ -2011,6 +1992,37 @@ async function uninstallPlugin(opts = {}) {
             }
           }
         }
+        const geminiRoot = path.dirname(path.resolve(hostConfigDir));
+        const sidecarPluginDir = path.join(geminiRoot, "antigravity", "sidecar_data", "obsidian-prism");
+        if (sidecarPluginDir && !isProtectedUserDataPath(sidecarPluginDir) && fs.existsSync(sidecarPluginDir)) {
+          assertNoSymbolicLinkInChain(sidecarPluginDir, geminiRoot, "sidecar_data/obsidian-prism directory");
+          const sidecarStat = assertNotSymbolicLink(sidecarPluginDir, "sidecar_data/obsidian-prism directory");
+          if (sidecarStat && sidecarStat.isDirectory()) {
+            for (const name of ["obsidian-prism-wallpaper.json", "obsidian-prism-we-props.json", ".bundle-cache.json"]) {
+              const fp = path.join(sidecarPluginDir, name);
+              if (safeUnlinkNoSymlink(fp, name)) purgedPaths.push(fp);
+            }
+            for (const entry of fs.readdirSync(sidecarPluginDir, { withFileTypes: true })) {
+              if (entry.isSymbolicLink() || !entry.isFile()) continue;
+              if (/-cache\.json$/i.test(entry.name)) {
+                const fp = path.join(sidecarPluginDir, entry.name);
+                if (safeUnlinkNoSymlink(fp, entry.name)) purgedPaths.push(fp);
+              }
+            }
+            for (const subName of ["dlc", "we-scene-props", ".bundle-cache"]) {
+              const subDir = path.join(sidecarPluginDir, subName);
+              if (isProtectedUserDataPath(subDir) || !fs.existsSync(subDir)) continue;
+              try {
+                assertNoSymbolicLinkInChain(subDir, sidecarPluginDir, `sidecar_data/obsidian-prism/${subName}`);
+                const subStat = assertNotSymbolicLink(subDir, `sidecar_data/obsidian-prism/${subName}`);
+                if (subStat && subStat.isDirectory()) {
+                  fs.rmSync(subDir, { recursive: true, force: true });
+                  purgedPaths.push(subDir);
+                }
+              } catch {}
+            }
+          }
+        }
       } catch {}
     }
 
@@ -2028,7 +2040,6 @@ async function uninstallPlugin(opts = {}) {
       try {
         const pluginDataDir = path.dirname(telemetryDir);
         const sidecarDataDir = path.dirname(pluginDataDir);
-        assertNoSymbolicLinkInChain(telemetryDir, null, "telemetry directory");
         assertNotSymbolicLink(sidecarDataDir, "sidecar_data directory");
         assertNotSymbolicLink(pluginDataDir, "sidecar_data/obsidian-prism directory");
         const telStat = assertNotSymbolicLink(telemetryDir, "telemetry directory");
@@ -2201,7 +2212,6 @@ function parseCliArgs(argv) {
   let launcherDir = null;
   let targetExe = null;
   let lang = null;
-  let installWatcher = undefined;
   const unknownArgs = [];
   for (let i = 0; i < args.length; i++) {
     const a = args[i];
@@ -2216,8 +2226,6 @@ function parseCliArgs(argv) {
     else if (a === "--defer-relaunch-prompt" || a === "--no-relaunch-prompt") deferRelaunchPrompt = true;
     else if (a === "--prompt-relaunch") deferRelaunchPrompt = false;
     else if (a === "--no-shortcuts") noShortcuts = true;
-    else if (a === "--no-watcher") installWatcher = false;
-    else if (a === "--install-watcher") installWatcher = true;
     else if (a === "--purge-data") purgeData = true;
     else if (a === "--create-launcher") createLauncher = true;
     else if (a === "--no-launcher") createLauncher = false;
@@ -2244,13 +2252,12 @@ function parseCliArgs(argv) {
     launcherDir,
     targetExe,
     lang,
-    installWatcher,
   };
 }
 
 const CLI_USAGE =
   "Usage: node tools/install-plugin.cjs [--install | --uninstall | --status | --help]\n" +
-  "Options: --target <dir> --no-daemon --no-cdp --cdp-port <port> --no-shortcuts --no-watcher --install-watcher --purge-data --create-launcher|--no-launcher --lang <code>";
+  "Options: --target <dir> --no-daemon --no-cdp --cdp-port <port> --no-shortcuts --purge-data --create-launcher|--no-launcher --lang <code>";
 
 if (require.main === module) {
   const cli = parseCliArgs(process.argv);
@@ -2289,12 +2296,11 @@ if (require.main === module) {
       createLauncher: cli.createLauncher,
       launcherDir: cli.launcherDir,
       targetExe: cli.targetExe,
-      installWatcher: cli.installWatcher,
     });
     console.log(JSON.stringify(res, null, 2));
     console.error(formatInstallSelfCheckSummary(res, { autoLocale: true, lang: cli.lang || undefined }));
   })().catch((err) => {
-    console.error("[EFRA HARNESS InstallPlugin] Error:", err);
+    console.error("[Obsidian Prism InstallPlugin] Error:", err);
     process.exit(1);
   });
 }

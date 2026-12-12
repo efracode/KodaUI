@@ -1,10 +1,11 @@
-// EFRA HARNESS 窗口健康探针调度与显式 FSM 增量自愈（Per-Window AWAITING_DOM 护栏 + 表驱动 Per-Channel 熔断，无原型 Mixin）
+// Obsidian Prism 窗口健康探针调度与显式 FSM 增量自愈（Per-Window AWAITING_DOM 护栏 + 表驱动 Per-Channel 熔断，无原型 Mixin）
 import { OMNI_BINDING } from '../../vendor/omni-viewer/omni-server.mjs';
 import {
   METRICS_BINDING,
   REPO_BINDING,
   THOUGHT_BINDING,
   USAGE_BINDING,
+  PRISM_DOCK_BINDING,
 } from './constants.mjs';
 import { normalizeUsageScopeKey } from './telemetry-scope.mjs';
 import {
@@ -123,21 +124,28 @@ export async function verifyAndHealEntryUnlocked(orch, entry, force = false) {
     const plan = planChannelsForHeal(orch, entry, cfg, probe, now);
     const omniPlan = plan.items.find((i) => i.spec.id === 'omni');
     const sidebarPlan = plan.items.find((i) => i.spec.id === 'sidebar');
+    const inlineDiffPlan = plan.items.find((i) => i.spec.id === 'inlineDiff');
     const omniEnabled = Boolean(omniPlan?.enabled);
     const sidebarEnabled = Boolean(sidebarPlan?.enabled);
+    const inlineDiffEnabled = inlineDiffPlan ? Boolean(inlineDiffPlan.enabled) : true;
 
-    const needsCh1Heal =
-      (entry.sidebarHostVerified === false && probe.isHostDom) ||
-      !probe.hasPrism ||
-      !probe.hasRepoBridge ||
-      !probe.hasThoughtBridge ||
-      !probe.hasUsageBridge ||
-      probe.prismAttr !== cdp.PLUGIN_VERSION ||
-      probe.hasLegacyCss ||
-      (orch.codeHash && probe.codeHash && probe.codeHash !== orch.codeHash);
+    const probeCh1Intact = Boolean(
+      probe.hasPrism &&
+        probe.hasRepoBridge &&
+        probe.hasThoughtBridge &&
+        probe.hasUsageBridge &&
+        probe.prismAttr === cdp.PLUGIN_VERSION &&
+        !probe.hasLegacyCss &&
+        !(orch.codeHash && probe.codeHash && probe.codeHash !== orch.codeHash)
+    );
+    const needsCh1Heal = !probeCh1Intact;
 
     let healed = false;
     let deferredThisPass = false;
+    if (!needsCh1Heal && entry.sidebarHostVerified === false && probe.isHostDom) {
+      reg.markSidebarHostVerified(entry, entry.sidebarDocument, true);
+      recordEntryCh1Outcome(entry, { status: 'ok' }, entry.sidebarDocument);
+    }
     if (needsCh1Heal) {
       transitionEntryState(entry, ENTRY_FSM_STATES.HEALING, 'ch1-heal');
       healed = true;
@@ -156,12 +164,14 @@ export async function verifyAndHealEntryUnlocked(orch, entry, force = false) {
           bindTask(REPO_BINDING),
           bindTask(THOUGHT_BINDING),
           bindTask(USAGE_BINDING),
-          orch.ensureBinding(entry, 'inlineDiff', 2600, true),
+          bindTask(PRISM_DOCK_BINDING),
+          inlineDiffEnabled ? orch.ensureBinding(entry, 'inlineDiff', 2600, true) : null,
           omniEnabled ? bindTask(OMNI_BINDING) : null,
           sidebarEnabled ? orch.ensureBinding(entry, 'sidebar', 2600, true) : null,
         ].filter(Boolean)
       );
       entry.thoughtBindingAdded = true;
+      entry.prismDockBindingAdded = true;
       if (omniEnabled) entry.omniBindingAdded = true;
 
       const sidebarDocument = entry.sidebarDocument;
@@ -182,7 +192,7 @@ export async function verifyAndHealEntryUnlocked(orch, entry, force = false) {
         deferredThisPass = true;
       } else {
         healed = await healSecondaryChannels(orch, entry, cfg, probe, plan, { afterCh1Heal: true, now });
-        orch.log(`[↻] Hot-healed window to EFRA CUSTOM UI v${cdp.PLUGIN_VERSION}: ${orch.redact(entry.title)}`);
+        orch.log(`[↻] Hot-healed window to Obsidian Prism v${cdp.PLUGIN_VERSION}: ${orch.redact(entry.title)}`);
       }
     } else {
       healed = await healSecondaryChannels(orch, entry, cfg, probe, plan, { afterCh1Heal: false, now });

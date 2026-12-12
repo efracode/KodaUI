@@ -6,14 +6,14 @@
   const isS = (v) => typeof v === 'string', isN = (v) => typeof v === 'number', isB = (v) => typeof v === 'bigint';
   const numOr = (v) => (isB(v) ? Number(v) : v), isObj = (v) => !!(v && typeof v === 'object');
   const toNum = (v) => { const n = isN(v) || isB(v) || isS(v) ? Number(v) : 0; return fin(n) ? n : 0; };
-  const L8 = 'zh-CN,zh-TW,en,ja,ko,es,fr,de,tr'.split(',');
+  const L8 = 'zh-CN,zh-TW,en,ja,ko,es,fr,de,tr,vi,pt-BR'.split(',');
   const resolveLang = (l) => {
     if (l === true) return 'zh-CN';
-    const lo = S(l || '').trim().toLowerCase();
-    return !lo ? 'en' : /^(?:yue|zh)(?:$|[-_])/.test(lo) ? (lo[0] === 'z' && /tw|hk|mo|hant/.test(lo) ? 'zh-TW' : 'zh-CN') : lo.match(/^(en|ja|ko|es|fr|de|tr)(?:$|[-_])/)?.[1] || 'en';
+    const lo = S(l || '').trim().toLowerCase().replace(/_/g, '-');
+    return !lo ? 'en' : /^(?:yue|zh)(?:$|-)/.test(lo) ? (lo[0] === 'z' && /tw|hk|mo|hant/.test(lo) ? 'zh-TW' : 'zh-CN') : /^(?:pt(?:$|-)|portugu[eê]s|portuguese)/.test(lo) ? 'pt-BR' : /^(?:vi(?:$|-)|vietnamese|ti[eế]ng\s*vi[eệ]t)/.test(lo) ? 'vi' : lo.match(/^(en|ja|ko|es|fr|de|tr)(?:$|-)/)?.[1] || 'en';
   };
   const pick8 = (arr, l) => { const i = L8.indexOf(resolveLang(l)); return arr[i >= 0 ? i : 2] ?? arr[2]; };
-  const HOME_RANGES = 'all|0|全部,全部,All,全期間,전체,Todo,Tout,Alle,Tümü;30d|30|30 天,30 天,30d,30日間,30일,30d,30j,30T,30 gün;7d|7|7 天,7 天,7d,7日間,7일,7d,7j,7T,7 gün'.split(';').map((s) => {
+  const HOME_RANGES = 'all|0|全部,全部,All,全期間,전체,Todo,Tout,Alle,Tümü,Tất cả,Tudo;30d|30|30 天,30 天,30d,30日間,30일,30d,30j,30T,30 gün,30 ngày,30d;7d|7|7 天,7 天,7d,7日間,7일,7d,7j,7T,7 gün,7 ngày,7d'.split(';').map((s) => {
     const [id, d, ls] = s.split('|'), a = ls.split(',');
     return { id, days: +d, labelZh: a[0], labelEn: a[2], labels: Object.fromEntries(L8.map((k, i) => [k, a[i]])) };
   });
@@ -98,9 +98,9 @@ losttime|1647000|追忆似水年华|追憶似水年華|失われた時を求め�
     const h = ((fl(toNum(hour)) % 24) + 24) % 24, h12 = h % 12 || 12, pm = h >= 12 ? 1 : 0, l = resolveLang(langOrZh);
     if (l === 'fr') return h + 'h';
     if (l === 'de') return h + ' Uhr';
-    if (l === 'es' || l === 'tr') return h + ':00';
+    if (l === 'es' || l === 'tr' || l === 'vi' || l === 'pt-BR') return h + ':00';
     if (l === 'en') return h12 + (pm ? ' PM' : ' AM');
-    const [a, b, s] = pick8(['上午 |下午 | 点', '上午 |下午 | 點', '', '午前 |午後 | 時', '오전 |오후 |시', '', '', '', ''], l).split('|');
+    const [a, b, s] = pick8(['上午 |下午 | 点', '上午 |下午 | 點', '', '午前 |午後 | 時', '오전 |오후 |시', '', '', '', '', '', ''], l).split('|');
     return (pm ? b : a) + h12 + s;
   };
   const tsToMs = (ts) => {
@@ -116,7 +116,7 @@ losttime|1647000|追忆似水年华|追憶似水年華|失われた時を求め�
     return s > 0 ? s * 1000 + fl(toNum(ts.nanos) / 1e6) : 0;
   };
   const cleanM = (val) => {
-    const d = S(val?.modelDisplayName || val?.responseModel || val?.modelName || '').trim();
+    const d = S(val?.responseModelFull || val?.responseModel || val?.modelDisplayName || val?.selectedModel || val?.modelName || '').trim();
     if (d) return d;
     const m = val?.model, ms = isS(m) ? m.trim() : '';
     return ms ? (/^\d+$/.test(ms) ? 'Model #' + ms : ms) : m ? 'Model #' + m : 'unknown';
@@ -166,37 +166,39 @@ losttime|1647000|追忆似水年华|追憶似水年華|失われた時を求め�
     return { cells, peak };
   };
 
-  const L8_T = `你的 Token 用量相当于 {c} 本{t}。|您的 Token 用量相當於 {c} 本{t}。|You've used ~{c}× the tokens in {t}.|消費トークン数は{t} {c} 冊分に相当します。|사용한 토큰은 {t} 약 {c}권 분량입니다.|Has usado ~{c}× los tokens de {t}.|Vous avez utilisé ~{c}× les tokens de {t}.|Verbraucht: ~{c}× die Token von {t}.|Yaklaşık {c} adet {t} kadar token kullandınız.
-预计 {e}后耗尽|預計 {e}後耗盡|Est. empty in {e}|約{e}で枯渇予測|약 {e} 후 소진|Se agota en ~{e}|Vide dans ~{e}|Leer in ~{e}|Tahmini {e} içinde biter
-{e}后重置 · 预计结余 {p}%|{e}後重設 · 預計結餘 {p}%|Resets in {e} · Est. {p}% left|{e}後に更新 · 予測残 {p}%|{e} 후 초기화 · 예상 잔여 {p}%|Reinicio en {e} · Est. {p}%|Reset dans {e} · Est. {p}%|Reset in {e} · Ca. {p}%|{e} sonra yenilenir · Tahmini %{p} kalır
-模型配额|模型配額|Quota Pool|クォータ|할당량 풀|Cuota|Quota|Kontingent|Kota Havuzu
-即将刷新|即將重設|Refreshing|間もなく更新|곧 초기화|Actualizando|Actualisation|Aktualisiert|Yenileniyor
-提前耗尽|提前耗盡|Depleting early|早期枯渇予測|조기 소진 예상|Se agota pronto|Épuisement rapide|Bald erschöpft|Erken tükeniyor
-配速偏紧|配速偏緊|Burning fast|消費やや速め|소모 빠름|Consumo rápido|Conso rapide|Hoher Verbrauch|Hızlı tüketim
-配额充裕|配額充裕|On track|ペース良好|정상 페이스|En rango|Dans les temps|Im Plan|Normal tempo
-待命充裕|待命充裕|Standby|待機中|대기 중|En espera|En veille|Bereit|Beklemede`.split('\n').map((s) => s.split('|'));
+  const L8_T = `你的 Token 用量相当于 {c} 本{t}。|您的 Token 用量相當於 {c} 本{t}。|You've used ~{c}× the tokens in {t}.|消費トークン数は{t} {c} 冊分に相当します。|사용한 토큰은 {t} 약 {c}권 분량입니다.|Has usado ~{c}× los tokens de {t}.|Vous avez utilisé ~{c}× les tokens de {t}.|Verbraucht: ~{c}× die Token von {t}.|Yaklaşık {c} adet {t} kadar token kullandınız.|Bạn đã dùng lượng token tương đương ~{c}× cuốn {t}.|Você usou ~{c}× os tokens de {t}.
+预计 {e}后耗尽|預計 {e}後耗盡|Est. empty in {e}|約{e}で枯渇予測|약 {e} 후 소진|Se agota en ~{e}|Vide dans ~{e}|Leer in ~{e}|Tahmini {e} içinde biter|Dự kiến cạn sau {e}|Esgota em ~{e}
+{e}后重置 · 预计结余 {p}%|{e}後重設 · 預計結餘 {p}%|Resets in {e} · Est. {p}% left|{e}後に更新 · 予測残 {p}%|{e} 후 초기화 · 예상 잔여 {p}%|Reinicio en {e} · Est. {p}%|Reset dans {e} · Est. {p}%|Reset in {e} · Ca. {p}%|{e} sonra yenilenir · Tahmini %{p} kalır|Làm mới sau {e} · Dự kiến còn {p}%|Renova em {e} · Est. {p}% restante
+模型配额|模型配額|Quota Pool|クォータ|할당량 풀|Cuota|Quota|Kontingent|Kota Havuzu|Quota|Grupo de Cota
+即将刷新|即將重設|Refreshing|間もなく更新|곧 초기화|Actualizando|Actualisation|Aktualisiert|Yenileniyor|Đang làm mới|Atualizando
+提前耗尽|提前耗盡|Depleting early|早期枯渇予測|조기 소진 예상|Se agota pronto|Épuisement rapide|Bald erschöpft|Erken tükeniyor|Sắp cạn sớm|Esgotando cedo
+配速偏紧|配速偏緊|Burning fast|消費やや速め|소모 빠름|Consumo rápido|Conso rapide|Hoher Verbrauch|Hızlı tüketim|Tiêu thụ nhanh|Consumo rápido
+配额充裕|配額充裕|On track|ペース良好|정상 페이스|En rango|Dans les temps|Im Plan|Normal tempo|Ổn định|No ritmo
+待命充裕|待命充裕|Standby|待機中|대기 중|En espera|En veille|Bereit|Beklemede|Sẵn sàng|Em espera`.split('\n').map((s) => s.split('|'));
   const t8 = (i, l) => pick8(L8_T[i], l);
 
-  // ── v0.9.1 Quota Pools, Argon Weekly Allowance & Linear Depletion Forecast ──
-  const Q_AR = /argon|wtu/i, Q_CL = /claude|anthropic|gpt|openai/i, Q_GM = /gemini|google/i;
-  const qKindOf = (s, fb) => (!fb && Q_AR.test(s) ? 'gemini-argon' : Q_CL.test(s) ? 'claude' : Q_GM.test(s) ? 'gemini' : fb && Q_AR.test(s) ? 'gemini-argon' : '');
-  const quotaGroupKind = (g) => (!isObj(g) ? 'other' : qKindOf([g.id, g.groupId, g.name, g.label, g.displayName, g.windows?.['5h']?.id || g.fiveHour?.id, g.windows?.weekly?.id || g.weekly?.id].join(' ')) || (g.description && qKindOf(g.description, 1)) || 'other');
-  const Q_KIND_LBL = { 'gemini-argon': 'Gemini (Argon)', claude: 'Claude / GPT', gemini: 'Gemini' };
-  const quotaRemaining = (b) => {
+  // ── v0.9.1 Unified Quota Pools (Gemini + Claude / GPT) & Linear Depletion Forecast ──
+  const Q_CL = /claude|anthropic|gpt|openai/i, Q_GM = /gemini|google|neon|carbon|hydrogen|argon|orchestrator|wtu/i;
+  const qKindOf = (s) => (Q_CL.test(s) ? 'claude' : Q_GM.test(s) ? 'gemini' : '');
+  const quotaGroupKind = (g) => (!isObj(g) ? 'other' : qKindOf([g.id, g.groupId, g.name, g.label, g.displayName, g.windows?.['5h']?.id || g.fiveHour?.id, g.windows?.weekly?.id || g.weekly?.id].join(' ')) || (g.description && qKindOf(g.description)) || 'other');
+  const Q_KIND_LBL = { claude: 'Claude / GPT', gemini: 'Gemini' };
+  const quotaRemaining = (b, nowMs = Date.now()) => {
     if (!isObj(b) || b.available === false || b.disabled === true) return null;
-    if (b.expired === true) return 1;
+    const nowV = numOr(nowMs), now = fin(nowV) ? nowV : Date.now(), t = b.resetAt ?? b.resetTime, r0 = numOr(t);
+    const rMs = isN(r0) ? (r0 > 1e11 ? r0 : r0 * 1000) : isS(t) && t.trim() ? (/^\d+(?:\.\d+)?$/.test(t.trim()) ? (+t > 1e11 ? +t : +t * 1000) : Date.parse(t)) : isObj(t) && t.seconds != null ? Number(t.seconds) * 1000 : NaN;
+    if (b.expired === true || (fin(rMs) && rMs <= now)) return 1;
     const r = numOr(b.remaining ?? b.remainingFraction), n = isN(r) ? r : isS(r) && r.trim() ? Number(r) : NaN;
     return fin(n) ? mx(0, mn(1, n)) : null;
   };
   const quotaWindows = (g) => (isObj(g) ? [['5h', g.windows?.['5h'] || g.fiveHour], ['weekly', g.windows?.weekly || g.weekly]].filter(([, b]) => b && quotaRemaining(b) !== null) : []);
-  const ETA_U = '天|小时|分|分钟|,天|小時|分|分鐘|,d|h|m|m| ,日|時間|分|分|,일|시간|분|분| ,d|h|m|m| ,j|h|m|m| ,T|Std|m|m| ,g|sa|dk|dk| '.split(',');
+  const ETA_U = '天|小时|分|分钟|,天|小時|分|分鐘|,d|h|m|m| ,日|時間|分|分|,일|시간|분|분| ,d|h|m|m| ,j|h|m|m| ,T|Std|m|m| ,g|sa|dk|dk| , ngày| giờ| phút| phút| ,d|h|m|min| '.split(',');
   const fmtEtaSec = (s, l) => {
     const d = fl(s / 86400), h = fl((s % 86400) / 3600), m = fl((s % 3600) / 60), u = pick8(ETA_U, l).split('|');
     return d > 0 ? `${d}${u[0]}${u[4]}${h}${u[1]}` : h > 0 ? `${h}${u[1]}${u[4]}${m}${u[2]}` : `${mx(1, m)}${u[3]}`;
   };
   const shortEta = (ms, l) => { l = resolveLang(l); const v = numOr(ms); return v > 0 && fin(v) ? fmtEtaSec(mx(1, rd(v / 1000)), l) : t8(4, l); };
   const quotaForecast = (bucket, windowKey, nowMs = Date.now()) => {
-    const rem = quotaRemaining(bucket);
+    const rem = quotaRemaining(bucket, nowMs);
     if (rem === null) return null;
     const now = numOr(nowMs), spanMs = windowKey === 'weekly' ? 6048e5 : 18e6, r0 = numOr(bucket?.resetAt ?? bucket?.resetTime);
     const resetMs = isN(r0) ? (r0 > 1e11 ? r0 : r0 * 1000) : (tsToMs(r0) || NaN);
@@ -212,10 +214,31 @@ losttime|1647000|追忆似水年华|追憶似水年華|失われた時を求め�
   const durSec = (d) => (!d ? 0 : isObj(d) ? toNum(d.seconds) + toNum(d.nanos) / 1e9 : toNum(d));
   const tsSec = (ts) => (!ts ? 0 : isS(ts) ? (fin(Date.parse(ts)) ? Date.parse(ts) / 1000 : toNum(ts)) : durSec(ts));
   const Q_IDX = { exhaust: 5, tight: 6, ok: 7, idle: 8 };
+  const ROLLUP_ALIAS = { model_placeholder_m318: 'Gemini 3.8 Flash (High)', model_placeholder_m319: 'Gemini 3.8 Flash (Medium)', model_placeholder_m320: 'Gemini 3.8 Flash (Low)', model_placeholder_m35: 'Claude Sonnet 4.6 (Thinking)', model_placeholder_m26: 'Claude Opus 4.6 (Thinking)', model_openai_gpt_oss_120b_medium: 'GPT-OSS 120B (Medium)' };
+  const capW = (w) => (w ? w[0].toUpperCase() + w.slice(1).toLowerCase() : '');
+  const fmtEff = (e) => (!e || e === 'n' || e === 'tiered' ? '' : e === 'xhigh' ? 'XHigh' : e === 'extra-high' ? 'Extra High' : capW(e));
+  const normRollupModel = (raw) => {
+    if (!isS(raw) || !raw) return S(raw || 'Unknown');
+    const t = raw.trim();
+    if (!t) return 'Unknown';
+    const al = ROLLUP_ALIAS[t.toLowerCase()];
+    if (al) return al;
+    const cl = t.replace(/\s*\[\s*\d+(?:\.\d+)?\s*[km](?:-context)?\s*\]/ig, '').trim();
+    const n = cl.toLowerCase().replace(/^model[-_]+(?!placeholder)/, '').replace(/(\d)[._-](\d)/g, '$1.$2').replace(/[\s()_]+/g, '-').replace(/-+$/, '');
+    let m = n.match(/^gemini-(3(?:\.\d+)?|2\.5)-(flash-lite|flash|pro|ultra|lite)(?:-(n|xhigh|extra-high|extra|high|medium|low|thinking|tiered))?$/);
+    if (m) { const f = m[2].split('-').map(capW).join(' '), e = fmtEff(m[3]); return `Gemini ${m[1]} ${f}${e ? ` (${e})` : ''}`; }
+    m = n.match(/^gemini-4-(neon|carbon|argon|hydrogen|pro|flash|ultra|lite)(?:-(n|xhigh|extra-high|extra|high|medium|low|thinking|tiered))?$/);
+    if (m) { const e = fmtEff(m[2]); return `Gemini 4 ${capW(m[1])}${e ? ` (${e})` : ''}`; }
+    m = n.match(/^gemini-4(?:\.\d+)?(?:-(n|xhigh|extra-high|extra|high|medium|low|thinking|tiered))?$/);
+    if (m) { const e = fmtEff(m[1]); return `Gemini 4${e ? ` (${e})` : ''}`; }
+    m = n.match(/^claude-(sonnet|opus|haiku)-(\d+(?:\.\d+)?)(?:-(thinking|extra-high|xhigh|high|medium|low|max))?(?:-\d{8})?$/);
+    if (m) { const e = fmtEff(m[3]); return `Claude ${capW(m[1])} ${m[2]}${e ? ` (${e})` : ''}`; }
+    return t;
+  };
 
   return {
-    HOME_HEAT_WEEKS: 26, HOME_HEAT_RAMP: [8, 28, 52, 76, 100], HOME_HEAT_STEPS: 5, HOME_CHART_DAYS: 30, HOME_MODEL_ROWS: 6, HOME_RANGES, HOME_BOOKS,
-    resolveLang, homeBookTitle: hBkT, homeDayKey: hDayK, homeRangeStart: hRngS, formatHomeCount: fmtHC, formatHomeHour: fmtHH,
+    HOME_CHART_DAYS: 30, HOME_MODEL_ROWS: 6, HOME_RANGES, HOME_BOOKS,
+    resolveLang, homeDayKey: hDayK, formatHomeCount: fmtHC, formatHomeHour: fmtHH,
     isSubagentSummary: isSub, extractWorkspaceId: extWs, homeHeatGrid: hGrid, quotaGroupKind, quotaRemaining, quotaWindows, shortEta, quotaForecast, durSec, tsSec,
     analyzeTrajectoryForUsage: (t0, s0, cid) => {
       const t = t0?.response?.trajectory || t0?.trajectory || t0 || {}, st = isA(t.steps) ? t.steps : [], gmL = isA(t.generatorMetadata) ? t.generatorMetadata : [], sTm = new Map();
@@ -306,7 +329,7 @@ losttime|1647000|追忆似水年华|追憶似水年華|失われた時を求め�
           if (wsE && okR) { wsE.tokens += dT; if (!isS0 && (dT > 0 || dC > 0)) isC ? (!hitW && (wsE.c += cN, hitW = true)) : wsE.s.add(rid); }
           if (!okW) continue;
           dTot[dk] = (dTot[dk] || 0) + dT;
-          if (day.models) { const dm = dMod[dk] ||= {}; for (const mId in day.models) dm[mId] = (dm[mId] || 0) + toNum(day.models[mId].total); }
+          if (day.models) { const dm = dMod[dk] ||= {}; for (const mId in day.models) { const nm = normRollupModel(mId); dm[nm] = (dm[nm] || 0) + toNum(day.models[mId].total); } }
           if (!okR) continue;
           if (dT > 0 || dC > 0) { if (dk !== '1970-01-01') actD.add(dk); if (!hitS) { hitS = true; if (isS0) bump(3); else { bump(0); if (!isA0) bump(1); } } }
           totT += dT;
@@ -317,11 +340,11 @@ losttime|1647000|追忆似水年华|追憶似水年華|失われた時を求め�
           totCR += dCR;
           addHrs(hrs, day.hours);
           for (const mId in day.models || {}) {
-            const md = day.models[mId], en = mTot[mId] ||= { id: mId, ...mkMod(), tokens: 0, subagentTokens: 0, s: new Set(), c: 0 }, mt = toNum(md.total);
+            const md = day.models[mId], nm = normRollupModel(mId), en = mTot[nm] ||= { id: nm, ...mkMod(), tokens: 0, subagentTokens: 0, s: new Set(), c: 0 }, mt = toNum(md.total);
             for (const k of M_KEYS) if (k !== 'total') en[k] += toNum(md[k]);
             en.tokens += mt;
             if (isS0) en.subagentTokens += mt;
-            else if (cMod) { if (!cMod.has(mId)) { cMod.add(mId); en.c += cN; } }
+            else if (cMod) { if (!cMod.has(nm)) { cMod.add(nm); en.c += cN; } }
             else en.s.add(rid);
           }
         }
@@ -352,7 +375,7 @@ losttime|1647000|追忆似水年华|追憶似水年華|失われた時を求め�
     },
     homeRangeLabel: (r, l) => ((r = isS(r) ? HOME_RANGES.find((x) => x.id === r) || HOME_RANGES[0] : r) ? (r.labels && (r.labels[resolveLang(l)] ?? r.labels.en)) || r.labelEn || '' : ''),
     formatCompactTokens: (c) => { const v = toNum(c); for (const [b, u] of [[1e9, 'B'], [1e6, 'M'], [1e3, 'k']]) { const s = rd((v / b) * 10) / 10; if (s >= 1) return s + u; } return S(rd(v)); },
-    homeShortDateFormat: (l) => new Intl.DateTimeFormat(pick8('zh-CN,zh-TW,en-US,ja-JP,ko-KR,es-ES,fr-FR,de-DE,tr-TR'.split(','), l), { month: 'short', day: 'numeric' }),
+    homeShortDateFormat: (l) => new Intl.DateTimeFormat(pick8('zh-CN,zh-TW,en-US,ja-JP,ko-KR,es-ES,fr-FR,de-DE,tr-TR,vi-VN,pt-BR'.split(','), l), { month: 'short', day: 'numeric' }),
     homeShortDate: (f, d) => { const p = S(d || '').split('-'); return p.length === 3 ? f.format(new Date(+p[0], +p[1] - 1, +p[2])) : S(d || ''); },
     quotaGroupLabel: (g, l) => Q_KIND_LBL[quotaGroupKind(g)] || S(g?.name || g?.id || '').trim() || t8(3, l),
     chooseQuotaGroup: (groups, models, sid) => {
@@ -360,7 +383,7 @@ losttime|1647000|追忆似水年华|追憶似水年華|失われた時を求め�
       if (!list.length) return null;
       if (sid) { const hit = list.find((g) => g.id === sid || g.name === sid); if (hit) return hit; }
       const byK = (k) => list.find((g) => quotaGroupKind(g) === k), ms = (isA(models) ? models.join(' ') : S(models || '')).toLowerCase();
-      return (/argon/.test(ms) ? byK('gemini-argon') || byK('gemini') : /claude|anthropic|sonnet|opus|haiku|gpt|openai|o1|o3|o4/.test(ms) ? byK('claude') : /gemini|carbon|hydrogen|pro|flash/.test(ms) ? byK('gemini') || byK('gemini-argon') : null) || list.find((g) => quotaWindows(g).length > 0) || list[0];
+      return (/claude|anthropic|sonnet|opus|haiku|gpt|openai|o1|o3|o4/.test(ms) ? byK('claude') : /gemini|carbon|hydrogen|neon|argon|orchestrator|pro|flash/.test(ms) ? byK('gemini') : null) || list.find((g) => quotaWindows(g).length > 0) || list[0];
     },
     groupQuotaPace: (group, langOrZh, nowMs = Date.now()) => {
       const l = resolveLang(langOrZh), forecasts = quotaWindows(group).map(([wk, b]) => quotaForecast(b, wk, nowMs)).filter(Boolean), rank = { exhaust: 3, tight: 2, ok: 1, idle: 0 };
@@ -387,24 +410,6 @@ losttime|1647000|追忆似水年华|追憶似水年華|失われた時を求め�
       for (let i = boxes.length - 1; i >= 0; i--) if (!kept[0] || boxes[i].left + widths[boxes[i].index] + gap <= kept[0].left) kept.unshift(boxes[i]);
       return kept;
     },
-    createHomeModelColours: () => {
-      const assigned = new Map();
-      return (ids) => {
-        const out = {};
-        for (const id of [...new Set(ids)].sort()) {
-          if (assigned.has(id)) { out[id] = assigned.get(id); continue; }
-          const used = new Set(assigned.values());
-          let h = 2166136261;
-          for (let i = 0; i < id.length; i++) h = M.imul(h ^ id.charCodeAt(i), 16777619);
-          let c = (h >>> 0) % 10;
-          while (used.size < 10 && used.has(c)) c = (c + 1) % 10;
-          assigned.set(id, c); out[id] = c;
-        }
-        return out;
-      };
-    },
-    fmtK: (n) => { const v = toNum(n); return v >= 1e6 ? (v / 1e6).toFixed(2) + 'M' : v >= 1e3 ? (v / 1e3).toFixed(1) + 'K' : S(rd(v)); },
-    fmtInt: (n) => toNum(n).toLocaleString(),
     fmtPct: (p, d = 1) => toNum(p).toFixed(d) + '%',
     fmtSec: (s) => { const v = toNum(s); return v <= 0 ? '—' : v < 1 ? rd(v * 1000) + 'ms' : v.toFixed(1) + 's'; },
     fmtResetTime: (ts, l, nowS) => { const n0 = numOr(nowS), sec = (isObj(ts) ? tsSec(ts) : toNum(ts)) - (isN(n0) ? n0 : Date.now() / 1000); return sec <= 0 ? t8(4, l) : fmtEtaSec(sec, resolveLang(l)); },

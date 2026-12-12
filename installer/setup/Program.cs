@@ -698,90 +698,60 @@ namespace AgyClaudeStyle.Installer
         {
             // 绝对红线：严禁触碰 conversations_archive、Antigravity-Spark、prism-knowledge-space
             string hostCfgDir = CdpHelper.ResolveHostGeminiConfigDir(pluginDir);
+            string geminiRoot = !string.IsNullOrEmpty(hostCfgDir) ? Path.GetDirectoryName(hostCfgDir) : null;
+            Action<string, string> delProtectedDir = (dir, stopRoot) =>
+            {
+                if (string.IsNullOrEmpty(dir) || !Directory.Exists(dir) || IsDangerousRootPath(dir)) return;
+                try { AssertNoReparsePointChain(dir, stopRoot); SafeDeleteDirectory(dir); } catch { }
+            };
             if (!string.IsNullOrEmpty(hostCfgDir) && Directory.Exists(hostCfgDir) && !IsReparsePoint(hostCfgDir))
             {
-                string[] exactFiles = new string[]
-                {
-                    "obsidian-prism-config.backup.json",
-                    "obsidian-prism-thought.json",
-                    "obsidian-prism-thought-cache.json",
-                    "obsidian-prism-usage-rollup-cache.json",
-                    "obsidian-prism-storage-guard-state.json",
-                    "obsidian-prism-sidebar.json",
-                    "obsidian-prism-sidebar.json.lock",
-                    "obsidian-prism-wallpaper.json",
-                    "obsidian-prism-suggester.json",
+                string[] exactFiles = new string[] {
+                    "obsidian-prism-config.backup.json", "obsidian-prism-thought.json", "obsidian-prism-thought-cache.json",
+                    "obsidian-prism-usage-rollup-cache.json", "obsidian-prism-storage-guard-state.json",
+                    "obsidian-prism-sidebar.json", "obsidian-prism-sidebar.json.lock", "obsidian-prism-wallpaper.json",
+                    "obsidian-prism-suggester.json", "llm-profiles.json", "project-partitions.json",
+                    "obsidian-prism-proxy.json", "obsidian-prism-network-proxy.json", "obsidian-prism-we-props.json",
                 };
-                for (int i = 0; i < exactFiles.Length; i++)
-                {
-                    SafeDeleteFileNoReparsePoint(Path.Combine(hostCfgDir, exactFiles[i]));
-                }
-                try
-                {
-                    string[] bakFiles = Directory.GetFiles(hostCfgDir, "obsidian-prism-sidebar.json.v1*.bak");
-                    for (int i = 0; i < bakFiles.Length; i++)
-                    {
-                        SafeDeleteFileNoReparsePoint(bakFiles[i]);
-                    }
-                }
-                catch { }
+                foreach (string f in exactFiles) SafeDeleteFileNoReparsePoint(Path.Combine(hostCfgDir, f));
+                try { foreach (string f in Directory.GetFiles(hostCfgDir, "obsidian-prism-sidebar.json.v1*.bak")) SafeDeleteFileNoReparsePoint(f); } catch { }
 
+                string sidecarPluginDir = !string.IsNullOrEmpty(geminiRoot) ? Path.Combine(geminiRoot, "antigravity", "sidecar_data", "obsidian-prism") : null;
                 string envTel = Environment.GetEnvironmentVariable("AG_PRISM_TELEMETRY_DIR");
-                string geminiRoot = Path.GetDirectoryName(hostCfgDir);
                 string telemetryDir = null;
                 if (!string.IsNullOrEmpty(envTel) && !string.IsNullOrEmpty(envTel.Trim()))
                 {
-                    if (IsAllowedTelemetryOverrideDir(envTel, geminiRoot))
-                    {
-                        telemetryDir = NormalizeDirPath(envTel.Trim());
-                    }
+                    if (IsAllowedTelemetryOverrideDir(envTel, geminiRoot)) telemetryDir = NormalizeDirPath(envTel.Trim());
                 }
-                else if (!string.IsNullOrEmpty(geminiRoot))
-                {
-                    telemetryDir = Path.Combine(geminiRoot, "antigravity", "sidecar_data", "obsidian-prism", "telemetry");
-                }
-                if (!string.IsNullOrEmpty(telemetryDir) && Directory.Exists(telemetryDir) && !IsDangerousRootPath(telemetryDir))
-                {
-                    try
-                    {
-                        string stopRoot = Path.GetDirectoryName(hostCfgDir);
-                        AssertNoReparsePointChain(telemetryDir, stopRoot);
-                        SafeDeleteDirectory(telemetryDir);
-                    }
-                    catch { }
-                }
+                else if (!string.IsNullOrEmpty(sidecarPluginDir)) telemetryDir = Path.Combine(sidecarPluginDir, "telemetry");
+                delProtectedDir(telemetryDir, geminiRoot);
 
                 string envAddons = Environment.GetEnvironmentVariable("AG_PRISM_ADDONS_DIR");
-                string addonsDir = null;
-                string addonsStopRoot = geminiRoot;
+                string addonsDir = null, addonsStopRoot = geminiRoot;
                 if (!string.IsNullOrEmpty(envAddons) && !string.IsNullOrEmpty(envAddons.Trim()))
                 {
                     string matchedAddonsRoot;
-                    if (IsAllowedAddonsOverrideDir(envAddons, geminiRoot, out matchedAddonsRoot))
-                    {
-                        addonsDir = NormalizeDirPath(envAddons.Trim());
-                        addonsStopRoot = matchedAddonsRoot;
-                    }
+                    if (IsAllowedAddonsOverrideDir(envAddons, geminiRoot, out matchedAddonsRoot)) { addonsDir = NormalizeDirPath(envAddons.Trim()); addonsStopRoot = matchedAddonsRoot; }
                 }
-                else if (!string.IsNullOrEmpty(geminiRoot))
-                {
-                    addonsDir = Path.Combine(geminiRoot, "antigravity", "sidecar_data", "obsidian-prism", "addons");
-                }
-                if (!string.IsNullOrEmpty(addonsDir) && Directory.Exists(addonsDir) && !IsDangerousRootPath(addonsDir))
+                else if (!string.IsNullOrEmpty(sidecarPluginDir)) addonsDir = Path.Combine(sidecarPluginDir, "addons");
+                delProtectedDir(addonsDir, addonsStopRoot);
+
+                if (!string.IsNullOrEmpty(sidecarPluginDir) && Directory.Exists(sidecarPluginDir) && !IsDangerousRootPath(sidecarPluginDir) && !IsReparsePoint(sidecarPluginDir))
                 {
                     try
                     {
-                        AssertNoReparsePointChain(addonsDir, addonsStopRoot);
-                        SafeDeleteDirectory(addonsDir);
+                        AssertNoReparsePointChain(sidecarPluginDir, geminiRoot);
+                        foreach (string f in new string[] { "obsidian-prism-wallpaper.json", "obsidian-prism-we-props.json", ".bundle-cache.json" }) SafeDeleteFileNoReparsePoint(Path.Combine(sidecarPluginDir, f));
+                        foreach (string cf in Directory.GetFiles(sidecarPluginDir, "*-cache.json")) SafeDeleteFileNoReparsePoint(cf);
+                        foreach (string d in new string[] { "dlc", "we-scene-props", ".bundle-cache" }) delProtectedDir(Path.Combine(sidecarPluginDir, d), sidecarPluginDir);
                     }
                     catch { }
                 }
             }
 
             string envUsageCache = Environment.GetEnvironmentVariable("PRISM_USAGE_CACHE_PATH");
-            string geminiRootForUsage = !string.IsNullOrEmpty(hostCfgDir) ? Path.GetDirectoryName(hostCfgDir) : null;
             string usageCacheStopRoot;
-            if (IsAllowedUsageCacheOverrideFile(envUsageCache, hostCfgDir, geminiRootForUsage, out usageCacheStopRoot))
+            if (IsAllowedUsageCacheOverrideFile(envUsageCache, hostCfgDir, geminiRoot, out usageCacheStopRoot))
             {
                 try
                 {
@@ -853,6 +823,8 @@ namespace AgyClaudeStyle.Installer
             if (cmd.Contains("--type=")) return false;
 
             bool matchesExactEntry =
+                MatchesExactCommandPath(cmd, normPlugin + "/sidecars/daemon/boot.mjs") ||
+                MatchesExactCommandPath(cmd, normPlugin + "/daemon/boot.mjs") ||
                 MatchesExactCommandPath(cmd, normPlugin + "/sidecars/daemon/main.mjs") ||
                 MatchesExactCommandPath(cmd, normPlugin + "/daemon/main.mjs") ||
                 MatchesExactCommandPath(cmd, normPlugin + "/watch.js");
@@ -1404,7 +1376,7 @@ namespace AgyClaudeStyle.Installer
                 targetExe,
                 shortcutArgs,
                 NormalizeDirPath(installDir),
-                "EFRA HARNESS (obsidian-prism) watcher"
+                "Obsidian Prism (obsidian-prism) watcher"
             );
         }
 
@@ -1417,13 +1389,13 @@ namespace AgyClaudeStyle.Installer
                 key.SetValue(
                     "DisplayName",
                     InstallerI18n.Tr(
-                        "EFRA CUSTOM UI · EFRA HARNESS (Antigravity Hacker-Green UI & Harness)",
-                        "EFRA CUSTOM UI · EFRA HARNESS (Optical UI & Runtime Harness for Antigravity)"
+                        "Obsidian Prism · 黑曜棱镜 (Optical UI & Motion Suite for Antigravity)",
+                        "Obsidian Prism (Optical UI & Motion Suite for Antigravity)"
                     ),
                     RegistryValueKind.String
                 );
-                key.SetValue("DisplayVersion", version ?? "1.0.14", RegistryValueKind.String);
-                key.SetValue("Publisher", "EFRA", RegistryValueKind.String);
+                key.SetValue("DisplayVersion", version ?? "1.1.0-beta.1", RegistryValueKind.String);
+                key.SetValue("Publisher", "Obsidian Prism Contributors", RegistryValueKind.String);
                 key.SetValue("InstallLocation", installDir, RegistryValueKind.String);
                 key.SetValue("DisplayIcon", exePath + ",0", RegistryValueKind.String);
                 key.SetValue("UninstallString", QuotePathArgumentStrict(exePath, "UninstallString") + " --uninstall", RegistryValueKind.String);
@@ -1772,11 +1744,11 @@ namespace AgyClaudeStyle.Installer
         public static string BuildHelpText()
         {
             return InstallerI18n.Tr(
-                "EFRA HARNESS Windows 安装与配置工具\r\n" +
+                "Obsidian Prism · 黑曜棱镜 Windows 安装与配置工具\r\n" +
                 "用法: obsidian-prism-installer.exe [选项]\r\n\r\n" +
                 "选项:\r\n" +
                 "  --silent, -s, /S      静默模式运行（无交互界面）\r\n" +
-                "  --uninstall           卸载 EFRA CUSTOM UI 并恢复原生界面\r\n" +
+                "  --uninstall           卸载 Obsidian Prism 并恢复原生界面\r\n" +
                 "  --purge-data          卸载时同时清理配置、思考翻译设置与遥测缓存\r\n" +
                 "  --status              输出当前安装与运行状态 JSON\r\n" +
                 "  --popup               静默模式下执行完成后弹窗提示结果\r\n" +
@@ -1790,11 +1762,11 @@ namespace AgyClaudeStyle.Installer
                 "  --lang <zh|en>        指定界面与日志语言（覆盖 AG_PRISM_LANG 与系统语言）\r\n" +
                 "  --out <文件>          将执行结果写入指定文件\r\n" +
                 "  --help, -h, /?        显示此帮助信息",
-                "EFRA HARNESS Installer for Windows\r\n" +
+                "Obsidian Prism Installer for Windows\r\n" +
                 "Usage: obsidian-prism-installer.exe [options]\r\n\r\n" +
                 "Options:\r\n" +
                 "  --silent, -s, /S      Run silently without the GUI window\r\n" +
-                "  --uninstall           Uninstall EFRA CUSTOM UI and restore the native UI\r\n" +
+                "  --uninstall           Uninstall Obsidian Prism and restore the native UI\r\n" +
                 "  --purge-data          Also purge saved configs, thought settings & telemetry cache on uninstall\r\n" +
                 "  --status              Print current installation and runtime status as JSON\r\n" +
                 "  --popup               Show a result dialog after silent execution\r\n" +
@@ -2974,7 +2946,7 @@ namespace AgyClaudeStyle.Installer
 
             SuspendLayout();
 
-            Text = InstallerI18n.Tr("EFRA CUSTOM UI · EFRA HARNESS 安装器", "EFRA HARNESS Installer");
+            Text = InstallerI18n.Tr("Obsidian Prism · 黑曜棱镜 安装与配置工具", "Obsidian Prism Installer");
             StartPosition = FormStartPosition.CenterScreen;
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
@@ -2991,7 +2963,7 @@ namespace AgyClaudeStyle.Installer
 
             _titleLabel = new Label();
             _titleLabel.UseMnemonic = false;
-            _titleLabel.Text = InstallerI18n.Tr("EFRA CUSTOM UI · EFRA HARNESS 安装器", "EFRA HARNESS Installer");
+            _titleLabel.Text = InstallerI18n.Tr("Obsidian Prism · 黑曜棱镜安装器", "Obsidian Prism Installer");
             _titleLabel.ForeColor = Color.FromArgb(248, 250, 252);
             _titleLabel.Font = new Font(uiFontFamily, 13.5f, FontStyle.Bold);
             _titleLabel.AutoSize = true;
@@ -3000,8 +2972,8 @@ namespace AgyClaudeStyle.Installer
             _subtitleLabel = new Label();
             _subtitleLabel.UseMnemonic = false;
             _subtitleLabel.Text = InstallerI18n.Tr(
-                "Antigravity 极客终端 UI、光学动效、上下文监控与思考翻译套件",
-                "Hacker-Green UI, runtime harness, telemetry & thought translation suite for Antigravity"
+                "Antigravity 主题外观、动效调节、上下文监控与思考翻译套件",
+                "Theme, motion, context telemetry & thought translation suite for Antigravity"
             );
             _subtitleLabel.ForeColor = Color.FromArgb(96, 165, 250);
             _subtitleLabel.Font = new Font(uiFontFamily, 9f, FontStyle.Regular);
@@ -3032,8 +3004,8 @@ namespace AgyClaudeStyle.Installer
             _statusDetail.UseMnemonic = false;
             _statusDetail.Text = opts.Uninstall
                 ? InstallerI18n.Tr(
-                    "请确认是否卸载 EFRA CUSTOM UI、停止后台守护并恢复原生界面。",
-                    "Confirm to uninstall EFRA CUSTOM UI, stop background watchers, and restore the native UI."
+                    "请确认是否卸载 Obsidian Prism、停止后台守护并恢复原生界面。",
+                    "Confirm to uninstall Obsidian Prism, stop background watchers, and restore the native UI."
                 )
                 : InstallerI18n.Tr(
                     "正在只读检测 Antigravity Desktop 与安装状态，等待你确认后再开始安装...",
@@ -3221,8 +3193,8 @@ namespace AgyClaudeStyle.Installer
                 DialogResult dr = MessageBox.Show(
                     this,
                     InstallerI18n.Tr(
-                        "确认要卸载 EFRA CUSTOM UI 并恢复 Antigravity Desktop 原生界面吗？",
-                        "Are you sure you want to uninstall EFRA CUSTOM UI and restore the native Antigravity Desktop UI?"
+                        "确认要卸载 Obsidian Prism 并恢复 Antigravity Desktop 原生界面吗？",
+                        "Are you sure you want to uninstall Obsidian Prism and restore the native Antigravity Desktop UI?"
                     ),
                     InstallerI18n.Tr("卸载确认", "Confirm Uninstall"),
                     MessageBoxButtons.YesNo,
@@ -3270,8 +3242,8 @@ namespace AgyClaudeStyle.Installer
                 if (alreadyInstalled)
                 {
                     _statusHeadline.Text = InstallerI18n.Tr(
-                        "已检测到本地 EFRA HARNESS · 请选择操作",
-                        "EFRA HARNESS Detected · Choose an Action"
+                        "已检测到本地 Obsidian Prism · 请选择操作",
+                        "Obsidian Prism Detected · Choose an Action"
                     );
                     _statusHeadline.ForeColor = Color.FromArgb(28, 25, 23);
                     _statusDetail.Text = InstallerI18n.Tr(
@@ -3283,8 +3255,8 @@ namespace AgyClaudeStyle.Installer
                 else
                 {
                     _statusHeadline.Text = InstallerI18n.Tr(
-                        "是否安装 EFRA CUSTOM UI & EFRA HARNESS？",
-                        "Install EFRA CUSTOM UI & EFRA HARNESS?"
+                        "是否安装 Obsidian Prism · 黑曜棱镜？",
+                        "Install Obsidian Prism?"
                     );
                     _statusHeadline.ForeColor = Color.FromArgb(28, 25, 23);
                     _statusDetail.Text = InstallerI18n.Tr(
@@ -3341,7 +3313,7 @@ namespace AgyClaudeStyle.Installer
             catch (Exception ex)
             {
                 if (IsDisposed || Disposing) return;
-                _statusHeadline.Text = InstallerI18n.Tr("准备安装 EFRA HARNESS", "Ready to Install EFRA HARNESS");
+                _statusHeadline.Text = InstallerI18n.Tr("准备安装 Obsidian Prism", "Ready to Install Obsidian Prism");
                 _statusDetail.Text = InstallerI18n.TrFormat(
                     "环境预检遇到提示：{0}。你仍可点击「立即安装」继续或点击「取消」退出。",
                     "Pre-check notice: {0}. You can still click 'Install Now' to continue or 'Cancel' to exit.",
@@ -3411,12 +3383,12 @@ namespace AgyClaudeStyle.Installer
                             InstallerI18n.Tr(
                                 "检测到正在运行的 Antigravity 未开启本地光学桥接端口（v2.33.0+ 默认关闭）。\r\n" +
                                 "桌面与开始菜单快捷方式已自动补齐 --remote-debugging-port=0。\r\n\r\n" +
-                                "是否立即重新打开 Antigravity 使 EFRA CUSTOM UI 界面当场生效？",
+                                "是否立即重新打开 Antigravity 使黑曜棱镜（Obsidian Prism）界面当场生效？",
                                 "Running Antigravity does not have the local optical bridge enabled (disabled by default in v2.33.0+).\r\n" +
                                 "Desktop and Start Menu shortcuts have been updated with --remote-debugging-port=0.\r\n\r\n" +
-                                "Reopen Antigravity now to activate EFRA CUSTOM UI immediately?"
+                                "Reopen Antigravity now to activate Obsidian Prism immediately?"
                             ),
-                            InstallerI18n.Tr("立即激活 EFRA CUSTOM UI", "Activate EFRA CUSTOM UI Now"),
+                            InstallerI18n.Tr("立即激活 Obsidian Prism", "Activate Obsidian Prism Now"),
                             MessageBoxButtons.YesNo,
                             MessageBoxIcon.Question
                         );
@@ -3504,8 +3476,8 @@ namespace AgyClaudeStyle.Installer
             DialogResult dr = MessageBox.Show(
                 this,
                 InstallerI18n.Tr(
-                    "确认卸载 EFRA CUSTOM UI、停止后台守护并立即恢复 Antigravity 原生界面？",
-                    "Confirm uninstalling EFRA CUSTOM UI, stopping background watchers, and restoring the native Antigravity UI?"
+                    "确认卸载 Obsidian Prism、停止后台守护并立即恢复 Antigravity 原生界面？",
+                    "Confirm uninstalling Obsidian Prism, stopping background watchers, and restoring the native Antigravity UI?"
                 ),
                 InstallerI18n.Tr("卸载并恢复原版", "Uninstall & Reset"),
                 MessageBoxButtons.YesNo,
@@ -3520,8 +3492,8 @@ namespace AgyClaudeStyle.Installer
             if (_busy) return;
             _busy = true;
             _statusHeadline.Text = InstallerI18n.Tr(
-                "正在卸载 EFRA CUSTOM UI 并恢复原版界面...",
-                "Uninstalling EFRA CUSTOM UI & restoring UI..."
+                "正在卸载 Obsidian Prism 并恢复原版界面...",
+                "Uninstalling Obsidian Prism & restoring UI..."
             );
             _statusHeadline.ForeColor = Color.FromArgb(28, 25, 23);
             _statusDetail.Text = InstallerI18n.Tr(
@@ -3613,7 +3585,7 @@ namespace AgyClaudeStyle.Installer
                 {
                     MessageBox.Show(
                         helpText,
-                        InstallerI18n.Tr("EFRA HARNESS 安装器帮助", "EFRA HARNESS Installer Help"),
+                        InstallerI18n.Tr("Obsidian Prism 安装器帮助", "Obsidian Prism Installer Help"),
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Information
                     );
@@ -3690,7 +3662,7 @@ namespace AgyClaudeStyle.Installer
                     {
                         MessageBox.Show(
                             diagText,
-                            InstallerI18n.Tr("EFRA HARNESS 操作失败", "EFRA HARNESS Operation Failed"),
+                            InstallerI18n.Tr("Obsidian Prism 操作失败", "Obsidian Prism Operation Failed"),
                             MessageBoxButtons.OK,
                             MessageBoxIcon.Error
                         );

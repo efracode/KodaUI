@@ -1,4 +1,4 @@
-// EFRA CUSTOM UI & EFRA HARNESS — Turkish (tr) UI locale table for i18n-locales.js (index 8)
+// Obsidian Prism — Turkish (tr) UI locale table for i18n-locales.js (index 8)
 // Extracted into src/runtime/ to keep legacy monolith i18n-locales.js within Law 2 size ratchet.
 (function (root, factory) {
   const data = factory();
@@ -8,8 +8,8 @@
 })(typeof globalThis !== 'undefined' ? globalThis : window, function () {
   'use strict';
   return Object.freeze({
-    sectionTitle: "Koda UI",
-    sectionSubtitle: "Antigravity için Koda UI · Hacker-Green Terminal ve Optik Arayüz",
+    sectionTitle: "Obsidian Prism",
+    sectionSubtitle: "Antigravity için sade arayüz ve üretkenlik paketi",
     foldExpandHint: "Görünüm ve özellik ayarlarını genişletmek için tıklayın",
     foldCollapseHint: "Hakkında, güncellemeler ve açık kaynak kredileri",
     aboutGroupTitle: "Hakkında, Güncellemeler ve Açık Kaynak Katkıları",
@@ -72,8 +72,8 @@
     goMemLimitCleared: "GOMEMLIMIT temizlendi; varsayılana dönmek için Antigravity'yi yeniden başlatın",
     aboutCreditsTitle: "Açık kaynak üst projeler ve esin kredileri",
     aboutLicenseTitle: "GPL-3.0 lisansı ve atıf bildirimi",
-    aboutDisclaimer: "Koda UI, EFRA tarafından geliştirilen bağımsız bir açık kaynak projesidir; Google LLC ile bağlantılı değildir.",
-    uninstallBtn: "EFRA'yı kaldır",
+    aboutDisclaimer: "Obsidian Prism bağımsız bir açık kaynak projesidir; Google LLC ile bağlantılı değildir ve Google LLC tarafından desteklenmez.",
+    uninstallBtn: "Prism'i kaldır",
     uninstallPurge: "Yapılandırma, anahtar ve önbelleği temizle",
     uninstallKeepNote: "Sohbetler, conversations_archive, Spark ve bilgi korunur",
     uninstallCancelBtn: "İptal",
@@ -115,7 +115,7 @@
     offLabel: "Kapalı",
     optAutoCoexist: "Otomatik",
     setLanguageTitle: "Arayüz dili",
-    setLanguageDesc: "Koda UI panosu ve ayarlar arayüzünün dilini değiştirir.",
+    setLanguageDesc: "Obsidian Prism panosu ve ayarlar arayüzünün dilini değiştirir.",
     setHostI18nTitle: "Ana uygulama arayüz yerelleştirmesi (Türkçe)",
     setHostI18nDesc: "Otomatik: Türkçe dilinde etkinleşir ve dış eklentilere yol verir; Açık: yerleşik Türkçe zorlanır; Kapalı: özgün İngilizce arayüz geri gelir ve ana uygulama paketi değiştirilmeden dış arayüz yerelleştirme katmanları nazikçe bastırılır.",
     optHostI18nAuto: "Otomatik",
@@ -124,7 +124,7 @@
     hostLocStatusEnforced: "Özgün İngilizce arayüz uygulanıyor",
     hostLocStatusBlocked: "Dış yerelleştirme betiği arayüzü ezmeye devam ediyor; döngü koruması etkin. Eklentiler'de dış yerelleştirme eklentisini kapatmayı düşünün.",
     hostI18nYieldHint: "Dış yerelleştirme algılandı — otomatik yol verildi",
-    hostI18nOffExtHint: "EFRA ana uygulama yerelleştirmesi kapalı; dış bir yerelleştirme eklentisi veya istemci yaması hâlâ etkin.",
+    hostI18nOffExtHint: "Prism ana uygulama yerelleştirmesi kapalı; dış bir yerelleştirme eklentisi veya istemci yaması hâlâ etkin.",
     setHomeLayoutTitle: "Ana sayfa yerleşimi",
     setHomeLayoutDesc: "Yeni sohbet ana sayfa yerleşimini değiştirir.",
     optStudio: "Studio",
@@ -150,7 +150,7 @@
     setEffortMemoryTitle: "Model başına çabayı hatırla",
     setEffortMemoryDesc: "Kaydırıcı kapalı olsa bile her model ve Orchestrator planlayıcısı için son akıl yürütme çabanızı hatırlar.",
     setPeriodicPickerTitle: "Periyodik tablo seçici",
-    setPeriodicPickerDesc: "3B periyodik tablo için alttaki model seçiciye uzun basın; kısa tıklama yerleşik listeyi açar.",
+    setPeriodicPickerDesc: "Standart periyodik tablo (varsayılan) veya isteğe bağlı yüksek yüklü 3D mekanik klavye için alttaki model seçiciye uzun basın; kısa tıklama yerleşik listeyi açar.",
     setOmniTitle: "Dosya görüntüleyici ve bağlam menüsü",
     setOmniDesc: "Bağlantı işlemeyi, dosya bağlam menüsü eylemlerini ve yan bölmede ortam/veri önizlemesini açar.",
     setLinkTargetTitle: "Web bağlantısı hedefi",
@@ -251,7 +251,7 @@
     homeScopeAll: "Tümü",
     homeScopeActive: "Geçerli",
     homeScopeActiveCount: "Etkin",
-    homeScopeArchivedCount: "Arşivlenen",
+    homeScopeArchivedCount: "Geçmiş",
     homeLocalOnlyTag: "Yalnızca yerel",
     homeLocalScopeNote: "Yalnızca kayıtlı yerel oturumları sayar (bulut hariç)",
     fiveHourLabel: "5 saatlik pencere",

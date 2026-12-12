@@ -62,7 +62,7 @@ function syncR(c,r){
 }
 async function callWp(c,act,p,o){
   if(!Fn(c?.callWallpaper))return{ok:false,error:'wallpaper_rpc_unavailable'};
-  try{const r=await c.callWallpaper(act,p||{});if(r&&r.ok!==false){if(!Fn(o?.accept)||o.accept(r))syncR(c,r);if(O(r.config)&&act!=='get-state'&&act!=='get-config'&&act!=='status'){try{(c?.win?.__agPrismWallpaper||gw('__agPrismWallpaper'))?.applyConfig?.(r.config);}catch{}}}else if(r&&!o?.silentError)showErr(c,r);if(!o?.skipRefresh)c.refresh?.();return r;}
+  try{const r=await c.callWallpaper(act,p||{});if(r&&r.ok!==false){if(!Fn(o?.accept)||o.accept(r))syncR(c,r);}else if(r&&!o?.silentError)showErr(c,r);if(!o?.skipRefresh)c.refresh?.();return r;}
   catch(e){if(!o?.silentError)showErr(c,e||{offline:true});return{ok:false,error:S(e?.message||e)};}
 }
 const mkSeg=(c,pfx,cur,opts,fn,cmp,ex)=>dv(c,'seg-group'+(cmp?' is-compact':'')+(ex?' '+ex:''),opts.map(([v,l])=>{const a=S(cur)===S(v);return bt(c,'seg-btn'+(a?' is-active':''),l,()=>fn(v),pfx+'-'+v,{'aria-pressed':S(a),'data-value':S(v)});}),{role:'group'});
@@ -217,21 +217,7 @@ const loadSub=(slot,c,gen,sub,pk,rpc,getMod,onOk,onFail)=>{
 };
 function mountGal(slot,c,gen){
   const m=gal();if(m)return m.renderGallery(slot,c,bridge);
-  const{wp,cfg}=gWp(c),curPath=nP(cfg.mediaPath||wp.mediaPath||'');
-  clr(slot,c);
-  const inp=mk(c,'input',{type:'text',class:'prism-input',style:'flex:1 1 0;min-width:0;width:auto',value:curPath,placeholder:'C:\\path\\to\\wallpaper.jpg / .mp4',autocomplete:'off',spellcheck:'false',...td('local-path-input')});
-  const applyPath=()=>{const p=String(inp.value||'').trim();void callWp(c,'save-config',p?{mediaPath:p,enabled:true}:{mediaPath:'',enabled:false});};
-  inp.addEventListener('keydown',(e)=>{if(e?.key==='Enter'){e.preventDefault?.();applyPath();}});
-  const pickBtn=bt(c,'btn-primary',tx(c,'wpPickFile','Choose Image / Video'),()=>void callWp(c,'pick-media',{autoEnable:true}),'local-pick');
-  const applyBtn=bt(c,'btn-subtle',tx(c,'dock.common.save','Save'),applyPath,'local-apply');
-  const clrBtn=bt(c,'btn-danger-quiet',tx(c,'wpClearMedia','Clear'),()=>{inp.value='';void callWp(c,'clear-media',{});},'local-clear');
-  const card=dv(c,'dock-card',[
-    mk(c,'h3',{class:'dock-card-title',text:tx(c,'wpLocalImport','Local Image & Video')}),
-    curPath?mk(c,'p',{class:'dock-muted dock-mono',text:curPath}):null,
-    dv(c,'dock-btn-row',[pickBtn,clrBtn]),
-    dv(c,'dock-inline-group',[inp,applyBtn],{style:'width:100%;flex-wrap:nowrap'}),
-  ].filter(Boolean),td('local-gallery'));
-  slot.appendChild(card);
+  loadSub(slot,c,gen,'gallery','galP','wp-gallery-open',gal,(m2)=>m2.renderGallery(slot,c,bridge),(_,ok)=>ok()&&(clr(slot,c),slot.appendChild(dv(c,'empty-state-muted dock-empty-inline',[mk(c,'span',{text:tx(c,'statusOffline')}),bt(c,'btn-subtle','\u21bb '+tx(c,'wpSubGallery'),()=>mountGal(slot,c,gen),'gallery-retry')]))));
 }
 function mountSceneTab(slot,c,gen,eff,wp,cfg,sn){
   const showDlc=cfg?.showDownloadableContent!==false&&c?.state?.config?.showDownloadableContent!==false,sm=O(cfg.slotMediaMeta?.[eff])?cfg.slotMediaMeta[eff]:{};

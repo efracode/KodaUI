@@ -22,6 +22,9 @@
     fr: 6,
     de: 7,
     tr: 8,
+    vi: 9,
+    'pt-br': 10,
+    pt: 10,
   });
 
   const COPY = Object.freeze({
@@ -35,6 +38,8 @@
       'Auto-compaction',
       'Auto-Kompakt',
       'Oto Sikistir',
+      'Tự nén',
+      'Auto-compactar',
     ],
     titleTip: [
       '达到阈值后倒计时可打断 /compact，并锁住阅读位置',
@@ -46,8 +51,10 @@
       'Compte a rebours interruptible avant /compact sans perdre la lecture',
       'Unterbrechbarer Countdown vor /compact mit Lesepositionsschutz',
       'Okuma konumunu koruyarak kesilebilir geri sayim ile /compact',
+      'Đếm ngược có thể hủy trước khi chạy /compact đồng thời giữ vị trí đọc',
+      'Contagem regressiva interruptível antes do /compact fixando a leitura',
     ],
-    off: ['关闭', '關閉', 'Off', 'オフ', '끄기', 'Apagado', 'Desactive', 'Aus', 'Kapali'],
+    off: ['关闭', '關閉', 'Off', 'オフ', '끄기', 'Apagado', 'Desactive', 'Aus', 'Kapali', 'Tắt', 'Desligado'],
     clearBtn: [
       '轻量重开',
       '輕量重開',
@@ -58,6 +65,8 @@
       'Reprise legere',
       'Neustart',
       'Temiz Baslat',
+      'Mở lại gọn',
+      'Reinício limpo',
     ],
     clearTip: [
       '带脱敏要点同项目开 0% 新会话（或敲 /clear）',
@@ -69,6 +78,8 @@
       'Nouvelle session 0% meme projet avec resume (/clear)',
       'Neue 0%-Sitzung im selben Projekt mit Kurzfassung (/clear)',
       'Ayni projede temiz ozetle %0 yeni oturum (/clear)',
+      'Mở phiên mới 0% cùng dự án kèm tóm tắt sạch (/clear)',
+      'Nova sessão 0% no mesmo projeto com resumo (/clear)',
     ],
     briefHead: [
       '【轻量重开】',
@@ -80,10 +91,12 @@
       '[Reprise]',
       '[Neustart]',
       '[Temiz Ozet]',
+      '[Mở lại gọn]',
+      '[Reinício limpo]',
     ],
-    briefGoal: ['目标', '目標', 'Goal', '目標', '목표', 'Objetivo', 'Objectif', 'Ziel', 'Hedef'],
-    briefLatest: ['进展', '進展', 'Latest', '最新', '최근', 'Ultimo', 'Dernier', 'Stand', 'Son'],
-    briefNext: ['焦点', '焦點', 'Next', '焦点', '초점', 'Foco', 'Focus', 'Fokus', 'Odak'],
+    briefGoal: ['目标', '目標', 'Goal', '目標', '목표', 'Objetivo', 'Objectif', 'Ziel', 'Hedef', 'Mục tiêu', 'Objetivo'],
+    briefLatest: ['进展', '進展', 'Latest', '最新', '최근', 'Ultimo', 'Dernier', 'Stand', 'Son', 'Tiến độ', 'Recente'],
+    briefNext: ['焦点', '焦點', 'Next', '焦点', '초점', 'Foco', 'Focus', 'Fokus', 'Odak', 'Tiếp theo', 'Foco'],
     briefTail: [
       '请直接继续。',
       '請直接繼續。',
@@ -94,6 +107,8 @@
       'Continuez.',
       'Bitte fortfahren.',
       'Devam edin.',
+      'Hãy tiếp tục trực tiếp.',
+      'Continue diretamente.',
     ],
     countdownPrefix: [
       '上下文已达',
@@ -105,6 +120,8 @@
       'Contexte a',
       'Kontext bei',
       'Baglam',
+      'Ngữ cảnh đạt',
+      'Contexto em',
     ],
     countdownSuffix: [
       '秒后自动 /compact',
@@ -116,8 +133,10 @@
       's avant /compact',
       's bis /compact',
       'sn sonra /compact',
+      'giây tới /compact',
+      's até /compact',
     ],
-    cancelBtn: ['取消', '取消', 'Cancel', 'キャンセル', '취소', 'Cancelar', 'Annuler', 'Abbrechen', 'Iptal'],
+    cancelBtn: ['取消', '取消', 'Cancel', 'キャンセル', '취소', 'Cancelar', 'Annuler', 'Abbrechen', 'Iptal', 'Hủy', 'Cancelar'],
     snoozeBtn: [
       '延迟 2 分钟',
       '延遲 2 分鐘',
@@ -128,6 +147,8 @@
       'Reporter 2m',
       '2m schieben',
       '2dk ertele',
+      'Hoãn 2 phút',
+      'Adiar 2m',
     ],
     compactNowBtn: [
       '立即压缩',
@@ -139,6 +160,8 @@
       'Compacter',
       'Jetzt kompakt',
       'Simdi sikistir',
+      'Nén ngay',
+      'Compactar já',
     ],
   });
 
@@ -156,6 +179,8 @@
     if (Object.prototype.hasOwnProperty.call(LOCALE_MAP, raw)) return LOCALE_MAP[raw];
     if (/^zh-(tw|hk|mo|hant)/.test(raw)) return 1;
     if (/^zh|^yue/.test(raw)) return 0;
+    if (raw === 'vietnamese' || raw === 'tieng viet' || raw === 'tiếng việt' || raw.startsWith('vi-')) return 9;
+    if (raw === 'portuguese' || raw === 'portugues' || raw === 'português' || raw.startsWith('pt-')) return 10;
     const base = raw.split('-')[0];
     return Object.prototype.hasOwnProperty.call(LOCALE_MAP, base) ? LOCALE_MAP[base] : 2;
   }

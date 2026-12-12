@@ -1,0 +1,221 @@
+import { ARCHIVE_ACTION_IDS, ARCHIVE_COPY } from './dock-archive-errors.mjs';
+import { DLC_ACTION_IDS, DLC_COPY } from './dock-dlc-errors.mjs';
+
+const CORE_ACTION_IDS = Object.freeze({
+  "auth_invalid": "review-key",
+  "rate_limited": "retry",
+  "network_unreachable": "open-proxy",
+  "proxy_error": "open-proxy",
+  "timeout": "open-proxy",
+  "invalid_url": "review-url",
+  "ssrf_blocked": "review-url",
+  "host_bridge_unavailable": "open-native-settings",
+  "profile_not_found": "choose-profile",
+  "config_write_failed": "retry",
+  "bridge_offline": "retry",
+  "unknown_error": "retry",
+  "ai_reenter_key_for_new_url": "review-key",
+  "open_archive_dir_failed": "copy-archive-path"
+});
+
+const ACTION_IDS = Object.freeze({ ...CORE_ACTION_IDS, ...DLC_ACTION_IDS, ...ARCHIVE_ACTION_IDS });
+
+const ERROR_CODES = Object.keys(ACTION_IDS);
+
+// Each locale lists what happened, why, and what to do, in CORE_ACTION_IDS order; DLC_COPY and ARCHIVE_COPY are appended per locale.
+const CORE_COPY = {
+  "en": [
+    ["Credentials rejected.","The API key is invalid or lacks permission.","Check the API key and its permissions."],
+    ["Requests are limited.","The service reached its request or quota limit.","Wait a moment and retry."],
+    ["Cannot reach the service.","The connection failed or was interrupted.","Check the proxy settings and retry."],
+    ["Proxy request failed.","The proxy could not forward the request.","Check the proxy settings."],
+    ["Request timed out.","The service did not respond in time.","Check the proxy settings and retry."],
+    ["Invalid service URL.","The URL format or protocol is unsupported.","Review the service URL."],
+    ["Service URL blocked.","Network safety rules restrict the destination.","Use an allowed service URL."],
+    ["Cannot open host settings.","The settings bridge is unavailable.","Open settings in the host app."],
+    ["AI profile missing.","It was removed or is unavailable.","Choose another AI profile."],
+    ["Settings could not be saved.","The settings file could not be written.","Check folder permissions and retry."],
+    ["Dock is offline.","The background service connection was lost.","Wait for the service and retry."],
+    ["Action failed.","The service returned an unexpected result.","Try again."],
+    ["API key re-entry required.","The endpoint origin changed, so the stored key will not be sent to the new address.","Re-enter the API key for this endpoint or clear it explicitly."],
+    ["Could not open archive folder.","The system file manager failed to launch for the archive directory.","Copy the archive path and open it manually."],
+  ],
+  "zh-CN": [
+    ["认证失败。","API 密钥无效或权限不足。","检查密钥和权限。"],
+    ["请求受限。","请求次数或额度已达上限。","稍等片刻再试。"],
+    ["无法连接服务。","连接失败或已中断。","检查代理设置后重试。"],
+    ["代理请求失败。","代理无法转发请求。","检查代理设置。"],
+    ["请求超时。","服务未及时响应。","检查代理设置后重试。"],
+    ["服务地址无效。","地址格式或协议不受支持。","检查服务 URL。"],
+    ["服务地址已拦截。","网络安全规则限制了目标地址。","改用允许访问的 URL。"],
+    ["无法打开宿主设置。","设置桥接当前不可用。","直接在宿主应用中打开设置。"],
+    ["找不到 AI 渠道组。","渠道组已移除或当前不可用。","选择另一个 AI 渠道组。"],
+    ["设置保存失败。","无法写入设置文件。","检查目录写入权限后重试。"],
+    ["Dock 已断开。","与后台服务的连接已中断。","等待服务恢复后重试。"],
+    ["操作失败。","服务返回了意外结果。","请重试。"],
+    ["需要重新输入 API 密钥。","接口地址来源已变更，为防止密钥泄露已拒绝自动复用旧密钥。","请为新地址重新输入 API 密钥或显式清空。"],
+    ["无法打开归档目录。","系统文件管理器未能打开该目录。","请复制归档路径后手动打开。"],
+  ],
+  "zh-TW": [
+    ["驗證失敗。","API 金鑰無效或權限不足。","檢查金鑰與權限。"],
+    ["請求受限。","請求次數或用量已達上限。","稍候再試。"],
+    ["無法連線至服務。","連線失敗或已中斷。","檢查代理伺服器設定後再試。"],
+    ["代理伺服器請求失敗。","代理伺服器無法轉送請求。","檢查代理伺服器設定。"],
+    ["請求逾時。","服務未及時回應。","檢查代理伺服器設定後再試。"],
+    ["服務網址無效。","網址格式或通訊協定不受支援。","檢查服務網址。"],
+    ["服務網址已遭封鎖。","網路安全規則限制存取。","改用允許存取的網址。"],
+    ["無法開啟主程式設定。","設定橋接目前無法使用。","直接在主程式中開啟設定。"],
+    ["找不到 AI 設定檔。","設定檔已移除或無法使用。","選擇另一個 AI 設定檔。"],
+    ["無法儲存設定。","設定檔案無法寫入。","檢查目錄寫入權限後再試。"],
+    ["Dock 已離線。","與背景服務的連線已中斷。","等候服務恢復後再試。"],
+    ["操作失敗。","服務傳回非預期的結果。","請再試一次。"],
+    ["需要重新輸入 API 金鑰。","服務位址來源已變更，為避免金鑰外洩已拒絕自動沿用舊金鑰。","請為新位址重新輸入 API 金鑰或明確清空。"],
+    ["無法開啟封存目錄。","系統檔案管理員無法開啟該目錄。","請複製封存路徑後手動開啟。"],
+  ],
+  "ja": [
+    ["認証に失敗しました。","API キーが無効か、権限が不足しています。","キーと権限を確認してください。"],
+    ["リクエストが制限されました。","リクエスト数または利用枠の上限に達しました。","しばらく待ってから再試行してください。"],
+    ["サービスに接続できません。","接続に失敗したか、切断されました。","プロキシ設定を確認して再試行してください。"],
+    ["プロキシ経由の通信に失敗しました。","プロキシがリクエストを転送できませんでした。","プロキシ設定を確認してください。"],
+    ["リクエストがタイムアウトしました。","サービスから時間内に応答がありませんでした。","プロキシ設定を確認して再試行してください。"],
+    ["サービスの URL が無効です。","URL の形式またはプロトコルが未対応です。","サービスの URL を確認してください。"],
+    ["サービスの URL がブロックされました。","ネットワークの規則により接続先が制限されています。","許可された URL を使用してください。"],
+    ["ホストの設定を開けませんでした。","設定ブリッジが利用できません。","ホストアプリで直接設定を開いてください。"],
+    ["AI プロファイルが見つかりません。","削除されたか、現在利用できません。","別の AI プロファイルを選択してください。"],
+    ["設定を保存できませんでした。","設定ファイルに書き込めませんでした。","フォルダーの書き込み権限を確認して再試行してください。"],
+    ["Dock に接続できません。","バックグラウンドサービスとの接続が切れました。","サービスの復旧を待って再試行してください。"],
+    ["操作に失敗しました。","サービスから予期しない応答がありました。","再試行してください。"],
+    ["API キーの再入力が必要です。","接続先のオリジンが変更されたため、既存のキーは再利用されません。","新しい接続先の API キーを再入力するか、明示的にクリアしてください。"],
+    ["アーカイブフォルダーを開けませんでした。","システムのファイルマネージャーを起動できませんでした。","アーカイブのパスをコピーして手動で開いてください。"],
+  ],
+  "ko": [
+    ["인증에 실패했습니다.","API 키가 잘못되었거나 권한이 부족합니다.","키와 권한을 확인하세요."],
+    ["요청이 제한되었습니다.","요청 횟수 또는 사용량 한도에 도달했습니다.","잠시 뒤 다시 시도하세요."],
+    ["서비스에 연결할 수 없습니다.","연결이 실패했거나 끊겼습니다.","프록시 설정을 확인하고 다시 시도하세요."],
+    ["프록시 요청에 실패했습니다.","프록시가 요청을 전달하지 못했습니다.","프록시 설정을 확인하세요."],
+    ["요청 시간이 초과되었습니다.","서비스가 제시간에 응답하지 않았습니다.","프록시 설정을 확인하고 다시 시도하세요."],
+    ["서비스 주소가 올바르지 않습니다.","주소 형식이나 프로토콜이 지원되지 않습니다.","서비스 URL을 확인하세요."],
+    ["서비스 주소가 차단되었습니다.","네트워크 보안 규칙이 대상 주소를 제한합니다.","허용된 URL을 사용하세요."],
+    ["호스트 설정을 열지 못했습니다.","설정 연결을 사용할 수 없습니다.","호스트 앱에서 직접 설정을 여세요."],
+    ["AI 프로필이 없습니다.","프로필이 삭제되었거나 사용할 수 없습니다.","다른 AI 프로필을 선택하세요."],
+    ["설정을 저장하지 못했습니다.","설정 파일에 쓸 수 없습니다.","폴더의 쓰기 권한을 확인하고 다시 시도하세요."],
+    ["Dock 연결이 끊겼습니다.","백그라운드 서비스에 연결할 수 없습니다.","서비스가 복구되면 다시 시도하세요."],
+    ["작업에 실패했습니다.","서비스가 예상치 못한 결과를 반환했습니다.","다시 시도하세요."],
+    ["API 키를 다시 입력해야 합니다.","엔드포인트 출처가 변경되어 기존 키를 새 주소로 재사용하지 않습니다.","새 엔드포인트의 API 키를 다시 입력하거나 명시적으로 비우세요."],
+    ["아카이브 폴더를 열지 못했습니다.","시스템 파일 탐색기를 실행하지 못했습니다.","아카이브 경로를 복사해 직접 열어 주세요."],
+  ],
+  "es": [
+    ["Credenciales rechazadas.","La clave de API no es válida o le faltan permisos.","Revisa la clave y sus permisos."],
+    ["Solicitudes limitadas.","Se alcanzó el límite de solicitudes o de uso.","Espera un momento y vuelve a intentarlo."],
+    ["No se pudo conectar con el servicio.","La conexión falló o se interrumpió.","Revisa los ajustes del proxy y vuelve a intentarlo."],
+    ["Falló la solicitud al proxy.","El proxy no pudo reenviar la solicitud.","Revisa los ajustes del proxy."],
+    ["Se agotó el tiempo de espera.","El servicio no respondió a tiempo.","Revisa los ajustes del proxy y vuelve a intentarlo."],
+    ["URL de servicio no válida.","El formato o protocolo de la URL no es compatible.","Revisa la URL del servicio."],
+    ["URL de servicio bloqueada.","Las reglas de seguridad de la red restringen el destino.","Usa una URL permitida."],
+    ["No se pudieron abrir los ajustes de la aplicación anfitriona.","El puente de configuración no está disponible.","Abre los ajustes directamente en la aplicación anfitriona."],
+    ["No se encontró el perfil de IA.","Se eliminó o ya no está disponible.","Elige otro perfil de IA."],
+    ["No se guardaron los ajustes.","No se pudo escribir el archivo de configuración.","Comprueba los permisos de escritura y vuelve a intentarlo."],
+    ["El Dock perdió la conexión.","El servicio en segundo plano se desconectó.","Espera a que vuelva el servicio y vuelve a intentarlo."],
+    ["La acción falló.","El servicio devolvió un resultado inesperado.","Vuelve a intentarlo."],
+    ["Debes volver a introducir la clave de API.","Cambió el origen del endpoint y no se reutilizará la clave guardada.","Introduce la clave para el nuevo endpoint o límpiala explícitamente."],
+    ["No se pudo abrir la carpeta de archivo.","El gestor de archivos del sistema no pudo abrir la ruta.","Copia la ruta de archivo y ábrela manualmente."],
+  ],
+  "fr": [
+    ["Identifiants refusés.","La clé API est invalide ou les autorisations sont insuffisantes.","Vérifiez la clé et ses autorisations."],
+    ["Requêtes limitées.","La limite de requêtes ou le quota est atteint.","Patientez un instant et réessayez."],
+    ["Impossible de joindre le service.","La connexion a échoué ou a été interrompue.","Vérifiez les paramètres du proxy et réessayez."],
+    ["Échec de la requête via le proxy.","Le proxy n’a pas pu transmettre la requête.","Vérifiez les paramètres du proxy."],
+    ["Le délai de la requête a expiré.","Le service n’a pas répondu à temps.","Vérifiez les paramètres du proxy et réessayez."],
+    ["URL du service invalide.","Le format ou le protocole de l’URL est incompatible.","Vérifiez l’URL du service."],
+    ["URL du service bloquée.","Les règles de sécurité réseau limitent l’accès à cette destination.","Utilisez une URL autorisée."],
+    ["Impossible d’ouvrir les paramètres de l’application hôte.","La passerelle vers ces paramètres est indisponible.","Ouvrez les paramètres dans l’application hôte."],
+    ["Profil IA introuvable.","Il a été supprimé ou est indisponible.","Choisissez un autre profil IA."],
+    ["Impossible d’enregistrer les paramètres.","Le fichier de paramètres ne peut pas être écrit.","Vérifiez les droits d’écriture, puis réessayez."],
+    ["Le Dock est hors ligne.","La connexion au service en arrière-plan a été perdue.","Attendez le rétablissement du service, puis réessayez."],
+    ["L’action a échoué.","Le service a renvoyé un résultat inattendu.","Réessayez."],
+    ["Nouvelle saisie de la clé API requise.","L’origine de l’URL a changé ; la clé enregistrée ne sera pas réutilisée.","Saisissez la clé API pour cette adresse ou effacez-la explicitement."],
+    ["Impossible d’ouvrir le dossier d’archives.","Le gestionnaire de fichiers n’a pas pu s’ouvrir.","Copiez le chemin des archives et ouvrez-le manuellement."],
+  ],
+  "de": [
+    ["Anmeldedaten abgelehnt.","Der API-Schlüssel ist ungültig oder hat zu wenige Berechtigungen.","Prüfen Sie den Schlüssel und seine Berechtigungen."],
+    ["Anfragen werden begrenzt.","Das Anfrage- oder Nutzungslimit wurde erreicht.","Warten Sie kurz und versuchen Sie es erneut."],
+    ["Der Dienst ist nicht erreichbar.","Die Verbindung ist fehlgeschlagen oder wurde unterbrochen.","Prüfen Sie die Proxy-Einstellungen und versuchen Sie es erneut."],
+    ["Die Proxy-Anfrage ist fehlgeschlagen.","Der Proxy konnte die Anfrage nicht weiterleiten.","Prüfen Sie die Proxy-Einstellungen."],
+    ["Zeitlimit der Anfrage überschritten.","Der Dienst hat nicht rechtzeitig geantwortet.","Prüfen Sie die Proxy-Einstellungen und versuchen Sie es erneut."],
+    ["Ungültige Dienst-URL.","Das Format oder Protokoll wird nicht unterstützt.","Prüfen Sie die Dienst-URL."],
+    ["Dienst-URL blockiert.","Netzwerksicherheitsregeln beschränken den Zugriff auf das Ziel.","Verwenden Sie eine erlaubte URL."],
+    ["Die Einstellungen der Host-App sind nicht erreichbar.","Die Verbindung zu den Host-Einstellungen ist nicht verfügbar.","Öffnen Sie die Einstellungen in der Host-App."],
+    ["KI-Profil fehlt.","Es wurde entfernt oder ist nicht verfügbar.","Wählen Sie ein anderes KI-Profil."],
+    ["Speichern fehlgeschlagen.","Die Einstellungsdatei konnte nicht geschrieben werden.","Prüfen Sie die Schreibrechte und versuchen Sie es erneut."],
+    ["Dock ist offline.","Die Verbindung zum Hintergrunddienst wurde getrennt.","Warten Sie auf den Dienst und versuchen Sie es erneut."],
+    ["Vorgang fehlgeschlagen.","Der Dienst hat ein unerwartetes Ergebnis geliefert.","Versuchen Sie es erneut."],
+    ["API-Schlüssel muss erneut eingegeben werden.","Der Ursprung der Endpunkt-URL hat sich geändert; der gespeicherte Schlüssel wird nicht wiederverwendet.","Geben Sie den API-Schlüssel für den neuen Endpunkt ein oder löschen Sie ihn ausdrücklich."],
+    ["Archivordner konnte nicht geöffnet werden.","Der Dateimanager des Systems ließ sich nicht starten.","Kopieren Sie den Archivpfad und öffnen Sie ihn manuell."],
+  ],
+  "tr": [
+    ["Kimlik bilgileri reddedildi.","API anahtarı geçersiz veya izinleri yetersiz.","Anahtarı ve izinlerini kontrol edin."],
+    ["İstekler sınırlandı.","İstek veya kullanım sınırına ulaşıldı.","Biraz bekleyip tekrar deneyin."],
+    ["Hizmete ulaşılamadı.","Bağlantı kurulamadı veya kesildi.","Proxy ayarlarını kontrol edip tekrar deneyin."],
+    ["Proxy isteği başarısız oldu.","Proxy isteği iletemedi.","Proxy ayarlarını kontrol edin."],
+    ["İstek zaman aşımına uğradı.","Hizmet zamanında yanıt vermedi.","Proxy ayarlarını kontrol edip tekrar deneyin."],
+    ["Geçersiz hizmet URL’si.","URL biçimi veya protokolü desteklenmiyor.","Hizmet URL’sini kontrol edin."],
+    ["Hizmet URL’si engellendi.","Ağ güvenliği kuralları hedefe erişimi kısıtlıyor.","İzin verilen bir URL kullanın."],
+    ["Ana uygulamanın ayarları açılamadı.","Ayar bağlantısı kullanılamıyor.","Ayarları ana uygulamadan açın."],
+    ["Yapay zekâ profili bulunamadı.","Profil silindi veya kullanılamıyor.","Başka bir yapay zekâ profili seçin."],
+    ["Ayarlar kaydedilemedi.","Ayar dosyasına yazılamadı.","Yazma izinlerini kontrol edip tekrar deneyin."],
+    ["Dock çevrimdışı.","Arka plan hizmetiyle bağlantı kesildi.","Hizmetin geri gelmesini bekleyip tekrar deneyin."],
+    ["İşlem başarısız oldu.","Hizmet beklenmeyen bir sonuç döndürdü.","Tekrar deneyin."],
+    ["API anahtarını yeniden girmeniz gerekiyor.","Uç nokta kaynağı değiştiği için kayıtlı anahtar yeni adrese gönderilmeyecek.","Yeni uç nokta için API anahtarını yeniden girin veya açıkça temizleyin."],
+    ["Arşiv klasörü açılamadı.","Sistem dosya yöneticisi arşiv dizinini açamadı.","Arşiv yolunu kopyalayıp el ile açın."],
+  ],
+  "vi": [
+    ["Thông tin xác thực bị từ chối.","API key không hợp lệ hoặc thiếu quyền truy cập.","Kiểm tra lại API key và quyền của khóa."],
+    ["Yêu cầu bị giới hạn.","Dịch vụ đã chạm giới hạn lượt gọi hoặc quota.","Chờ một lát rồi thử lại."],
+    ["Không thể kết nối dịch vụ.","Kết nối thất bại hoặc bị gián đoạn.","Kiểm tra cài đặt proxy rồi thử lại."],
+    ["Yêu cầu qua proxy thất bại.","Proxy không thể chuyển tiếp yêu cầu.","Kiểm tra lại cài đặt proxy."],
+    ["Yêu cầu hết thời gian chờ.","Dịch vụ không phản hồi kịp thời.","Kiểm tra cài đặt proxy rồi thử lại."],
+    ["URL dịch vụ không hợp lệ.","Định dạng URL hoặc giao thức không được hỗ trợ.","Kiểm tra lại URL dịch vụ."],
+    ["URL dịch vụ bị chặn.","Quy tắc an toàn mạng hạn chế địa chỉ đích này.","Sử dụng URL dịch vụ được phép."],
+    ["Không thể mở cài đặt ứng dụng chủ.","Settings bridge hiện không khả dụng.","Mở cài đặt trực tiếp trong ứng dụng chủ."],
+    ["Không tìm thấy hồ sơ AI.","Hồ sơ đã bị xóa hoặc hiện không khả dụng.","Chọn một hồ sơ AI khác."],
+    ["Không thể lưu cài đặt.","Không thể ghi vào tệp cài đặt.","Kiểm tra quyền ghi thư mục rồi thử lại."],
+    ["Dock đang ngoại tuyến.","Mất kết nối tới dịch vụ chạy nền.","Chờ dịch vụ khôi phục rồi thử lại."],
+    ["Thao tác thất bại.","Dịch vụ trả về kết quả ngoài dự kiến.","Vui lòng thử lại."],
+    ["Cần nhập lại API key.","Nguồn gốc địa chỉ đích đã thay đổi nên khóa đã lưu sẽ không được gửi sang địa chỉ mới.","Nhập lại API key cho địa chỉ này hoặc xóa khóa rõ ràng."],
+    ["Không thể mở thư mục lưu trữ.","Trình quản lý tệp hệ thống không mở được thư mục lưu trữ.","Sao chép đường dẫn lưu trữ và mở thủ công."],
+  ],
+  "pt-BR": [
+    ["Credenciais rejeitadas.","A chave de API é inválida ou não tem permissão.","Verifique a chave de API e suas permissões."],
+    ["Solicitação limitada.","O serviço atingiu o limite de requisições ou cota.","Aguarde um momento e tente novamente."],
+    ["Não foi possível conectar ao serviço.","A conexão falhou ou foi interrompida.","Verifique as configurações de proxy e tente novamente."],
+    ["Falha na solicitação via proxy.","O proxy não conseguiu encaminhar a solicitação.","Verifique as configurações de proxy."],
+    ["Tempo limite da solicitação esgotado.","O serviço não respondeu a tempo.","Verifique o proxy e tente novamente."],
+    ["URL de serviço inválida.","O formato ou protocolo da URL não é suportado.","Verifique a URL do serviço."],
+    ["URL de serviço bloqueada.","As regras de segurança de rede restringem este destino.","Use uma URL de serviço permitida."],
+    ["Não foi possível abrir as configurações do host.","A ponte de configurações está indisponível.","Abra as configurações diretamente no aplicativo host."],
+    ["Perfil de IA não encontrado.","O perfil foi removido ou está indisponível.","Selecione outro perfil de IA."],
+    ["Não foi possível salvar as configurações.","Falha ao gravar o arquivo de configurações.","Verifique as permissões de escrita e tente novamente."],
+    ["O Dock está offline.","Conexão perdida com o serviço em segundo plano.","Aguarde o serviço voltar e tente novamente."],
+    ["A operação falhou.","O serviço retornou um resultado inesperado.","Tente novamente."],
+    ["É necessário reinserir a chave de API.","A origem do endpoint mudou, portanto a chave salva não será enviada ao novo endereço.","Digite novamente a chave de API para este endpoint ou limpe-a explicitamente."],
+    ["Não foi possível abrir a pasta de arquivos.","O gerenciador de arquivos do sistema não abriu o diretório.","Copie o caminho do arquivo e abra manualmente."],
+  ],
+};
+
+const COPY = Object.fromEntries(
+  Object.keys(CORE_COPY).map((loc) => [loc, [...CORE_COPY[loc], ...(DLC_COPY[loc] || DLC_COPY.en), ...(ARCHIVE_COPY[loc] || ARCHIVE_COPY.en)]])
+);
+
+export function formatDockHumanError(code, ctx = {}, locale = 'en') {
+  const status = Number(ctx?.status ?? code);
+  const requested = typeof code === 'string' ? code.toLowerCase() : '';
+  let normalized = Object.hasOwn(ACTION_IDS, requested) && requested !== 'unknown_error' ? requested : '';
+  if (!normalized && (requested === 'manifest_http_429' || requested === 'pack_http_429')) normalized = 'dlc_http_429';
+  if (!normalized && /^(?:manifest_http_\d+|pack_http_\d+|manifest_fetch_failed|pack_fetch_failed)$/.test(requested)) normalized = 'dlc_download_failed';
+  if (!normalized && (status === 401 || status === 403)) normalized = 'auth_invalid';
+  if (!normalized && status === 429) normalized = 'rate_limited';
+  normalized ||= 'unknown_error';
+  const dictionary = Object.hasOwn(COPY, locale) ? COPY[locale] : COPY.en;
+  const [what, why, action] = dictionary[ERROR_CODES.indexOf(normalized)];
+  return { code: normalized, what, why, action, actionId: ACTION_IDS[normalized], message: `${what} ${why} ${action}` };
+}

@@ -1,4 +1,4 @@
-// EFRA HARNESS v1.0.2 — 真机 Antigravity 宿主 CDP 适配层（Sidebar Studio v2）
+// Obsidian Prism v1.0.2 — 真机 Antigravity 宿主 CDP 适配层（Sidebar Studio v2）
 // - 严格遵守「零全局权限写入」铁律（globalPermissionWrites 恒为 0）
 // - 仅通过受控 evaluateInHost 调用渲染层 window.__agPrismSidebarHostOps.psp 项目级 4 Setter
 // - 支持 Win32 大小写/尾斜杠规范化 + WSL /mnt/<drive>/... 跨环境共享目录识别

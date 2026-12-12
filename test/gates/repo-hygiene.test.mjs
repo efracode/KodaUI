@@ -1,6 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -121,6 +120,10 @@ const ADR_FILES = [
   'docs/adr/ADR-004-ch1-budget-and-single-channel-registry.md',
   'docs/adr/ADR-005-explicit-fsm-and-composition.md',
   'docs/adr/ADR-006-zero-innerhtml-and-cssom-hygiene.md',
+  'docs/adr/ADR-007-dlc-module-paradigm.md',
+  'docs/adr/ADR-008-budget-headroom-and-anti-obfuscation.md',
+  'docs/adr/ADR-009-ch25-ch26-gate-admission.md',
+  'docs/adr/ADR-010-11-locales-gate-admission.md',
 ];
 
 test('Phase 1 directory hygiene: community docs live in .github/, multilingual docs in docs/, Windows bat scripts in scripts/win/, and root stays within allowlist', () => {
@@ -277,76 +280,4 @@ test('Phase 1 test naming ratchet & package.json fast/gates scripts + shared Min
     path.join(ROOT, 'test/gates/repo-hygiene.test.mjs'),
     path.join(ROOT, 'scripts/run-tests.mjs'),
   ]);
-});
-
-test('EFRA brand identity, logo SHA-256, GPL-3.0 LICENSE, upstream Obsidian Prism copyright & CODEOWNERS lock', () => {
-  const sha256File = (rel) =>
-    crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, rel))).digest('hex');
-
-  // 1) Cryptographic SHA-256 lock on vector logos & GPL-3.0 LICENSE
-  assert.equal(
-    sha256File('assets/logo.svg'),
-    'f7705e62a33566952c924e13e963f7a817a84a10d8fba77b9936892c0d3159a6',
-    'assets/logo.svg SHA-256 mismatch: core Koda UI brand logo must not be altered'
-  );
-  assert.equal(
-    sha256File('assets/brand-mark-svg.js'),
-    'b0610fccd372c7c1f45289a6b08cb00d75e3bbedc17bb2b5ed6c94f6f1f8d866',
-    'assets/brand-mark-svg.js SHA-256 mismatch: inline Koda UI brand mark must not be altered'
-  );
-  assert.equal(
-    sha256File('LICENSE'),
-    'ebdc0e5b7005f8b7597d69cdbf3d11a57d7c8b8fce39236e62e8b90882f4875c',
-    'LICENSE SHA-256 mismatch: GPL-3.0 license file must remain verbatim'
-  );
-
-  // 2) Core identity manifests
-  const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-  assert.equal(pkg.name, 'koda-ui');
-  assert.equal(pkg.author, 'EFRA');
-  assert.equal(pkg.license, 'GPL-3.0-only');
-
-  const plugin = JSON.parse(fs.readFileSync(path.join(ROOT, 'plugin.json'), 'utf8'));
-  assert.equal(plugin.name, 'koda-ui');
-  assert.equal(plugin.displayName, 'Koda UI');
-  assert.equal(plugin.logo, 'assets/logo.svg');
-
-  const sidecar = JSON.parse(fs.readFileSync(path.join(ROOT, 'sidecars/daemon/sidecar.json'), 'utf8'));
-  assert.equal(sidecar.display_name, 'Koda UI Daemon');
-
-  const citation = fs.readFileSync(path.join(ROOT, 'CITATION.cff'), 'utf8');
-  assert.ok(citation.includes('title: "Koda UI"'));
-  assert.ok(citation.includes('name: "EFRA"'));
-  assert.ok(citation.includes('license: GPL-3.0-only'));
-
-  // 3) Legal & upstream Obsidian Prism GPL-3.0 copyright attribution lock
-  for (const rel of ['NOTICE', 'THIRD_PARTY_NOTICES.md']) {
-    const txt = fs.readFileSync(path.join(ROOT, rel), 'utf8');
-    assert.ok(txt.includes('Koda UI'), `${rel} must retain Koda UI product title`);
-    assert.ok(txt.includes('EFRA'), `${rel} must retain EFRA attribution`);
-    assert.ok(txt.includes('efracode/EFRA-HARNESS'), `${rel} must retain efracode/EFRA-HARNESS link`);
-    assert.ok(txt.includes('RMvdesi/obsidian-prism'), `${rel} must retain upstream RMvdesi/obsidian-prism credit`);
-    assert.ok(txt.includes('Copyright (C) 2026 RMvdesi'), `${rel} must retain Copyright (C) 2026 RMvdesi`);
-  }
-
-  // 4) CODEOWNERS & AGENTS.md Brand Lock presence
-  const codeownersPath = path.join(ROOT, '.github/CODEOWNERS');
-  assert.ok(fs.existsSync(codeownersPath), '.github/CODEOWNERS must exist');
-  const codeowners = fs.readFileSync(codeownersPath, 'utf8');
-  for (const rule of [
-    '/assets/logo.svg @efracode',
-    '/assets/brand-mark-svg.js @efracode',
-    '/LICENSE @efracode',
-    '/NOTICE @efracode',
-    '/THIRD_PARTY_NOTICES.md @efracode',
-    '/AGENTS.md @efracode',
-    '/test/gates/ @efracode',
-  ]) {
-    assert.ok(codeowners.includes(rule), `.github/CODEOWNERS must contain "${rule}"`);
-  }
-
-  const agents = fs.readFileSync(path.join(ROOT, 'AGENTS.md'), 'utf8');
-  assert.ok(agents.includes('Brand & Core Identity Lock'), 'AGENTS.md must enforce Brand & Core Identity Lock');
-  assert.ok(agents.includes('assets/logo.svg'), 'AGENTS.md must protect assets/logo.svg');
-  assert.ok(agents.includes('assets/brand-mark-svg.js'), 'AGENTS.md must protect assets/brand-mark-svg.js');
 });

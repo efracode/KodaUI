@@ -505,7 +505,12 @@ test('MO convergence into dom-bus & offscreen skipping across host-i18n, omni-cl
   assert.equal(activeMos.length, 2, 'host-i18n dom (subtree) & winBlur (root-attr subtree:false) must isolate into rootMo + rootAttrMo');
   const subtreeMo = activeMos.find((m) => m.opts?.subtree === true);
   const rootAttrMo = activeMos.find((m) => m.opts?.subtree === false && m.opts?.attributes === true);
-  assert.ok(subtreeMo && !subtreeMo.opts?.attributes, 'Global subtree rootMo must have zero root-attribute pollution');
+  assert.notEqual(subtreeMo.opts?.characterData, true, 'Global subtree rootMo must omit global characterData:true (Wave P3 redline)');
+  assert.deepEqual(
+    subtreeMo.opts?.attributeFilter,
+    ['aria-description', 'aria-label', 'data-tooltip', 'placeholder', 'title'],
+    'Global subtree rootMo attributeFilter must stay strictly scoped to 5 text/tooltip attrs with 0 class/style/win-blur/pp-open leak'
+  );
   assert.ok(rootAttrMo && rootAttrMo.opts?.childList === false, 'Root-attribute MO must observe with subtree:false and childList:false');
   assert.equal(skippedTxt.nodeValue, 'Settings', 'Skipped offscreen content-visibility subtree must not be scanned/mutated');
   const clsProbe = env.doc.createElement('div', { class: '  foo\t ag-cs-panel \n bar  ' });
@@ -680,7 +685,7 @@ test('V8 hot-path: omni-client BARE_TOKEN_RE O(n) pre-check prunes pure prose & 
 
   // Valid URLs & file paths -> still pass pre-check and match BARE_TOKEN_RE
   for (const valid of [
-    'Open https://github.com/efracode/EFRA-HARNESS/issues/105 now',
+    'Open https://github.com/RMvdesi/obsidian-prism/issues/105 now',
     'Preview at localhost:3773/api/health',
     'Edit C:\\workspace\\src\\app.ts#L10-L20',
     'Check ./src/runtime/dom-bus.js:12 and vendor/omni-viewer/omni-client.js',

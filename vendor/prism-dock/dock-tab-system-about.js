@@ -19,45 +19,14 @@ function renderAbout(ct,ctx,H0){
   clr(ct);
   const st=(ctx&&ctx.state)||{},ver=(ctx&&ctx.version)||st.version||gR('__agPrism')?.version||'1.0.9';
   const uS=mk(d,'span','dock-muted',t(ctx,'dock.sys.updateIdle'));
-  const rMeta=mk(d,'div','dock-mono dock-muted','efracode/KodaUI · v'+String(ver).replace(/^v/i,''),{'data-testid':'prism-repo-meta'});
-  const logBox=mk(d,'div','dock-diff-box','',{'data-testid':'prism-update-log-list',style:'max-height:150px;overflow-y:auto'});
-  const renderLog=(r)=>{
-    clr(logBox);
-    const items=Array.isArray(r?.updateLog)&&r.updateLog.length?r.updateLog:[
-      `[v${String(ver).replace(/^v/i,'')}] Koda UI`,
-      '• Dock v2 Workbench, Theme Presets (Obsidian / Hacker / Sakura)',
-      '• Wallpaper Studio live sync & Local Media picker',
-      '• Context Guard (Ch24) & efracode/KodaUI Repo Check',
-    ];
-    for(const line of items)logBox.appendChild(mk(d,'div','dock-diff-line',String(line)));
-    const repoName=r?.repo||'efracode/KodaUI';
-    const br=r?.branch&&r.branch!=='standalone'?r.branch:(r?.channel||'stable');
-    const cmt=r?.commit?` · ${String(r.commit).slice(0,7)}`:'';
-    const ts=r?.checkedAt?` · ${new Date(r.checkedAt).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'})}`:'';
-    rMeta.textContent=`${repoName} · ${br}${cmt}${ts}`;
-  };
-  renderLog(null);
   const ck=mkBt(d,t(ctx,'dock.sys.checkUpdate'),'check-update');
   const ap=mkBt(d,t(ctx,'dock.sys.applyUpdate'),'apply-update','dock-btn-primary',{disabled:true});
   ap.disabled=true;
   const reqSeq=(Number(ct.__agAboutSeq)||0)+1;ct.__agAboutSeq=reqSeq;
-  const applyStatus=(r)=>{
-    const hasU=Boolean(r.hasUpdate||r.hasUpdates||r.updateAvailable);
-    ap.disabled=!hasU;
-    if(hasU)ap.removeAttribute?.('disabled');else ap.setAttribute?.('disabled','');
-    uS.textContent=hasU?(r.behind>0?`${t(ctx,'dock.sys.updateAvailable')} (${r.behind} behind)`:t(ctx,'dock.sys.updateAvailable')+(r.latestVersion?`: v${r.latestVersion}`:'')):t(ctx,'dock.sys.upToDate');
-    renderLog(r);
-  };
-  ck.addEventListener('click',()=>{ct.__agAboutSeq++;ck.disabled=true;uS.textContent=t(ctx,'dock.sys.checkingUpdate');void cr(ctx,'check-update',{force:true,manual:true}).then((r)=>{ck.disabled=false;if(r?.ok){applyStatus(r);}else{const h=er(ctx,r||{code:'network_unreachable'});uS.textContent=h?.what||t(ctx,'dock.sys.updateCheckFail');}}).catch((e)=>{ck.disabled=false;er(ctx,e);});});
-  ap.addEventListener('click',()=>{ap.disabled=true;void cr(ctx,'apply-update',{confirm:true}).then((r)=>{if(r?.ok){uS.textContent=t(ctx,'dock.sys.updateApplied');ap.setAttribute?.('disabled','');renderLog(r);ctx?.toast?.(t(ctx,'dock.sys.updateApplied'),'ok');}else{ap.disabled=false;er(ctx,r||{code:'unknown_error'});}}).catch((e)=>{ap.disabled=false;er(ctx,e);});});
+  ck.addEventListener('click',()=>{ct.__agAboutSeq++;ck.disabled=true;uS.textContent=t(ctx,'dock.sys.checkingUpdate');void cr(ctx,'check-update',{force:true,manual:true}).then((r)=>{ck.disabled=false;const errCode=r?.lastError||r?.error||r?.code||'';if(r?.ok&&!errCode){const hasU=Boolean(r.hasUpdate||r.hasUpdates||r.updateAvailable);ap.disabled=!hasU;if(hasU)ap.removeAttribute?.('disabled');else ap.setAttribute?.('disabled','');uS.textContent=hasU?t(ctx,'dock.sys.updateAvailable')+(r.latestVersion?`: v${r.latestVersion}`:''):t(ctx,'dock.sys.upToDate');}else{ap.disabled=true;ap.setAttribute?.('disabled','');const h=er(ctx,r?{...r,code:errCode||(r.ok?'unknown_error':undefined)}:{code:'network_unreachable'});uS.textContent=h?.what||t(ctx,'dock.sys.updateCheckFail');}}).catch((e)=>{ck.disabled=false;ap.disabled=true;ap.setAttribute?.('disabled','');const h=er(ctx,e);uS.textContent=h?.what||t(ctx,'dock.sys.updateCheckFail');});});
+  ap.addEventListener('click',()=>{ap.disabled=true;void cr(ctx,'apply-update',{confirm:true}).then((r)=>{ap.disabled=false;r?.ok?ctx?.toast?.(t(ctx,'dock.sys.updateApplied'),'ok'):er(ctx,r||{code:'unknown_error'});}).catch((e)=>{ap.disabled=false;er(ctx,e);});});
   const nb=mkBt(d,t(ctx,'dock.ai.openNativeSettings'),'host-bridge-open-settings');
-  nb.addEventListener('click',()=>{
-    const w=ctx?.win||(typeof window!=='undefined'?window:null),doc=w?.document||d;
-    if(ctx?.state?.layout!=='pinned')ctx?.shuttle?.close?.();
-    const btn=doc?.querySelector?.('[data-testid="settings-button"],button[aria-label*="Settings"],button[title*="Settings"]');
-    if(btn&&typeof btn.click==='function'){btn.click();return;}
-    try{const Ev=w?.KeyboardEvent||KeyboardEvent;(doc?.body||doc)?.dispatchEvent?.(new Ev('keydown',{key:',',code:'Comma',ctrlKey:true,bubbles:true}));}catch{}
-  });
+  nb.addEventListener('click',()=>void cd(ctx,'host-bridge-open-settings',{}).then((r)=>{if(!r?.ok)er(ctx,r||{code:'host_bridge_unavailable'});}).catch((e)=>er(ctx,e)));
   const ub=mk(d,'button','dock-btn dock-btn-quiet dock-btn-danger',t(ctx,'dock.sys.uninstallPlugin'),{type:'button','data-dock-action':'uninstall-plugin'});
   ub.addEventListener('click',()=>{
     const purgeCb=mk(d,'input','','',{type:'checkbox','data-dock-field':'purgeData','data-testid':'prism-uninstall-purge-checkbox'});
@@ -65,21 +34,16 @@ function renderAbout(ct,ctx,H0){
     const bodyEl=mk(d,'div','dock-modal-stack','',0,[mk(d,'p','',t(ctx,'dock.sys.uninstallWarn')),mk(d,'label','dock-check-row','',0,[purgeCb,mk(d,'span','',t(ctx,'sysUninstPurge'))])]);
     ctx?.openModal?ctx.openModal({title:t(ctx,'dock.sys.uninstallPlugin'),body:t(ctx,'dock.sys.uninstallWarn'),content:bodyEl,confirmText:t(ctx,'dock.sys.uninstallConfirm'),cancelText:t(ctx,'dock.common.cancel'),danger:true,onConfirm:go}):void go();
   });
-  const auOn=st?.config?.autoUpdate==='on'||st?.config?.autoUpdate===true;
-  const auRow=k?.toggleRow?k.toggleRow(ctx,{key:'autoUpdate',title:t(ctx,'dock.sys.autoUpdate','Auto Update'),checked:auOn,defaultValue:'off',testId:'prism-about-auto-update',onChange:(nx)=>void ctx?.patchConfig?.({autoUpdate:nx?'on':'off'}),onReset:()=>void ctx?.patchConfig?.({autoUpdate:'off'})}):null;
   ct.appendChild(mk(d,'section','dock-card','',{'data-dock-section':'about-version','data-field-id':'about-version'},[
-    mk(d,'div','dock-row','',0,[mk(d,'h3','dock-card-title','About Koda UI'),mk(d,'span','dock-badge','v'+String(ver).replace(/^v/i,''))]),
-    rMeta,
+    mk(d,'div','dock-row','',0,[mk(d,'h3','dock-card-title',t(ctx,'dock.sys.aboutTitle')),mk(d,'span','dock-badge','v'+String(ver).replace(/^v/i,''))]),
     mk(d,'div','dock-row','',{'data-ag-prism-managed-hide':'update'},[uS,mk(d,'div','dock-btn-row','',0,[ck,ap])]),
-    auRow,
-    mk(d,'div','dock-ack-box','',{'data-dock-section':'update-log','data-field-id':'update-log','data-testid':'prism-update-log'},[mk(d,'div','dock-section-sub','Update Log'),logBox]),
     mk(d,'div','dock-row','',{'data-field-id':'host-bridge-open-settings'},[mk(d,'span','dock-row-label',t(ctx,'dock.sys.hostSettings')),nb]),
-    mk(d,'div','dock-ack-box','',{'data-dock-section':'acknowledgements','data-field-id':'acknowledgements'},[mk(d,'div','dock-section-sub',t(ctx,'dock.sys.ackTitle')),mk(d,'p','dock-muted','Koda UI · Author: EFRA (@efracode) · Based on RMvdesi/obsidian-prism (GPL-3.0-only)')]),
+    mk(d,'div','dock-ack-box','',{'data-dock-section':'acknowledgements','data-field-id':'acknowledgements'},[mk(d,'div','dock-section-sub',t(ctx,'dock.sys.ackTitle')),mk(d,'p','dock-muted','Obsidian Prism (GPL-3.0-only) · RMvdesi/prism-periodic-console (GPL-3.0)')]),
     mk(d,'div','dock-footer-quiet','',{'data-ag-prism-managed-hide':'uninstall'},[ub]),
-  ].filter(Boolean)));
-  void cr(ctx,'update-status',{version:ver,channel:st?.config?.updateChannel==='beta'?'beta':'stable'}).then((r)=>{if(ct.__agAboutSeq!==reqSeq||!r||r.ok===false)return;applyStatus(r);}).catch(()=>{});
+  ]));
+  void cr(ctx,'update-status',{version:ver,channel:st?.config?.updateChannel==='beta'?'beta':'stable'}).then((r)=>{if(ct.__agAboutSeq!==reqSeq||!r||r.ok===false)return;const hasU=Boolean(r.hasUpdate||r.hasUpdates||r.updateAvailable);ap.disabled=!hasU;if(hasU){ap.removeAttribute?.('disabled');uS.textContent=t(ctx,'dock.sys.updateAvailable')+(r.latestVersion?`: v${r.latestVersion}`:'');}else ap.setAttribute?.('disabled','');}).catch(()=>{});
 }
-const ASRCH='sys-about|about-version|about-version|aboutTitle|version credits gpl|;sys-check-update|about-version|about-version|checkUpdate|update upgrade repo|update;sys-update-log|update-log|update-log|aboutTitle|update log changelog notes release|;sys-host-settings|about-version|host-bridge-open-settings|hostSettings|host settings native|;sys-acknowledgements|acknowledgements|acknowledgements|ackTitle|credits license gpl acknowledgements|;sys-uninstall|about-version|about-version|uninstallPlugin|uninstall remove|uninstall'.split(';');
+const ASRCH='sys-about|about-version|about-version|aboutTitle|version credits gpl|;sys-check-update|about-version|about-version|checkUpdate|update upgrade|update;sys-host-settings|about-version|host-bridge-open-settings|hostSettings|host settings native|;sys-acknowledgements|acknowledgements|acknowledgements|ackTitle|credits license gpl acknowledgements|;sys-uninstall|about-version|about-version|uninstallPlugin|uninstall remove|uninstall'.split(';');
 function getAboutSearchItems(ctx){
   const sL=tx(ctx,'sysSubGeneral');
   return ASRCH.map((r)=>{const[id,sec,fid,k,kw,mh]=r.split('|'),o={id,tab:'system',subtab:'general',subTab:'general',section:sec,sectionId:sec,sectionLabel:sL,fieldId:fid,label:tx(ctx,'dock.sys.'+k),keywords:kw};if(mh)o.managedHide=mh;return o;});

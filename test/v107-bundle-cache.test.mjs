@@ -531,7 +531,6 @@ test('v107 A2-8: single-pass PrismDaemon.rebuildBundle cold hit parses .bundle-c
       sidebarStudio: 'on',
       hostLocalization: 'on',
       thoughtTranslate: 'ai',
-      mascot: 'crab',
     });
 
     const dCold = new PrismDaemon({
@@ -602,15 +601,20 @@ test('v107 A2-8: single-pass PrismDaemon.rebuildBundle cold hit parses .bundle-c
     assert.equal(dHit.effortSliderExpr, dCold.effortSliderExpr);
     assert.equal(dHit.workbenchEnhancerExpr, dCold.workbenchEnhancerExpr);
     assert.equal(dHit.contextMenuExpr, dCold.contextMenuExpr);
-    assert.equal(cacheReads, 1, 'rebuildBundle() cold hit across 14 channels must read .bundle-cache.json only once');
-    assert.equal(cacheParses, 1, 'rebuildBundle() cold hit across 14 channels must JSON.parse .bundle-cache.json only once');
+    assert.equal(dHit.prismDockExpr, dCold.prismDockExpr);
+    assert.equal(cacheReads, 1, 'rebuildBundle() cold hit across 15 channels must read .bundle-cache.json only once');
+    assert.equal(cacheParses, 1, 'rebuildBundle() cold hit across 15 channels must JSON.parse .bundle-cache.json only once');
 
     const hitStats = dHit.cdp.getBundleCacheStats();
     assert.equal(hitStats.diskHits, 1);
-    assert.equal(hitStats.channelDiskHits, 15);
+    assert.equal(hitStats.channelDiskHits, 19);
+    assert.equal(hitStats.channelHitsByName.codexFlow, 1);
+    assert.equal(hitStats.channelHitsByName.sideStage, 1);
+    assert.equal(hitStats.channelHitsByName.hostPerf, 1);
     assert.equal(hitStats.channelHitsByName.wallpaper, 1);
     assert.equal(hitStats.channelHitsByName.periodicPicker, 1);
     assert.equal(hitStats.channelHitsByName.mascot, 1);
+    assert.equal(hitStats.channelHitsByName.mascotBond, 1);
     assert.equal(hitStats.channelHitsByName.suggester, 1);
     assert.equal(hitStats.channelHitsByName.homeStudio, 1);
     assert.equal(hitStats.channelHitsByName.telemetry, 1);

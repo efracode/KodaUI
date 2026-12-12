@@ -9,15 +9,11 @@ installer.exe
 *.app/
 Antigravity Prism.app/
 Obsidian Prism.app/
-EFRA CUSTOM UI.app/
-Antigravity EFRA.app/
-EFRA CUSTOM UI.app/
 *.log
 *.tmp
 .watch.pid
 .daemon.pid
 .bundle-cache.json
-.bundle-cache/
 config.json
 repo-meta.json
 .env
@@ -32,6 +28,8 @@ Thumbs.db
 # IDE / C# build artifacts
 bin/
 obj/
+tools/wgc-scene-bridge/bin/
+tools/wgc-scene-bridge/obj/
 *.pdb
 .vs/
 *.user

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Build standalone zero-dependency Linux portable archive (.tar.gz) for EFRA CUSTOM UI & EFRA HARNESS (obsidian-prism).
+// Build standalone zero-dependency Linux portable archive (.tar.gz) for Obsidian Prism (obsidian-prism).
 // Zero external npm or OS binary dependencies: uses built-in Node zlib + POSIX ustar tar writer.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import {
   ROOT_DIR,
   cdp,
-  resolveActiveConfigFile,
+  resolveActiveConfigPayload,
   collectNativePluginEntries,
   createInstallManifestPayload,
   INSTALL_MANIFEST_FILENAME,
@@ -23,7 +23,7 @@ function generateInstallSh(version = cdp.PLUGIN_VERSION) {
     '#!/usr/bin/env bash',
     'set -euo pipefail',
     '',
-    `# EFRA HARNESS ${version} — Linux Lossless Portable Installer`,
+    `# Obsidian Prism ${version} — Linux Lossless Portable Installer`,
     '# Zero host binary / app.asar modification; delegates to tools/install-plugin.cjs.',
     '',
     'SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"',
@@ -31,19 +31,19 @@ function generateInstallSh(version = cdp.PLUGIN_VERSION) {
     'INSTALLER_JS="$PLUGIN_SRC/tools/install-plugin.cjs"',
     '',
     'if ! command -v node >/dev/null 2>&1; then',
-    '  printf \'[EFRA HARNESS] Node.js >= 22 is required. Please install Node.js 22+ and retry.\\n\' >&2',
-    '  printf \'[EFRA HARNESS] 需要 Node.js >= 22，请先安装 Node.js 22+ 后重试。\\n\' >&2',
+    '  printf \'[Obsidian Prism] Node.js >= 22 is required. Please install Node.js 22+ and retry.\\n\' >&2',
+    '  printf \'[Obsidian Prism] 需要 Node.js >= 22，请先安装 Node.js 22+ 后重试。\\n\' >&2',
     '  exit 1',
     'fi',
     '',
     'NODE_MAJOR="$(node -p "parseInt(process.versions.node.split(\'.\')[0], 10)" 2>/dev/null || echo 0)"',
     'if [ "${NODE_MAJOR:-0}" -lt 22 ]; then',
-    '  printf \'[EFRA HARNESS] Detected Node.js %s; Node.js >= 22 is required.\\n\' "$(node -v 2>/dev/null || echo unknown)" >&2',
+    '  printf \'[Obsidian Prism] Detected Node.js %s; Node.js >= 22 is required.\\n\' "$(node -v 2>/dev/null || echo unknown)" >&2',
     '  exit 1',
     'fi',
     '',
     'if [ ! -f "$INSTALLER_JS" ]; then',
-    '  printf \'[EFRA HARNESS] Missing installer entry: %s\\n\' "$INSTALLER_JS" >&2',
+    '  printf \'[Obsidian Prism] Missing installer entry: %s\\n\' "$INSTALLER_JS" >&2',
     '  exit 1',
     'fi',
     '',
@@ -57,7 +57,7 @@ function generateUninstallSh(version = cdp.PLUGIN_VERSION) {
     '#!/usr/bin/env bash',
     'set -euo pipefail',
     '',
-    `# EFRA HARNESS ${version} — Linux Lossless Uninstaller`,
+    `# Obsidian Prism ${version} — Linux Lossless Uninstaller`,
     '# Restores patched XDG .desktop files, removes shadow overrides/managed launcher, and stops daemon.',
     '',
     'SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"',
@@ -66,7 +66,7 @@ function generateUninstallSh(version = cdp.PLUGIN_VERSION) {
     'REMOVE_JS="$PLUGIN_SRC/remove.js"',
     '',
     'if ! command -v node >/dev/null 2>&1; then',
-    '  printf \'[EFRA HARNESS] Node.js >= 22 is required to run uninstall.\\n\' >&2',
+    '  printf \'[Obsidian Prism] Node.js >= 22 is required to run uninstall.\\n\' >&2',
     '  exit 1',
     'fi',
     '',
@@ -75,7 +75,7 @@ function generateUninstallSh(version = cdp.PLUGIN_VERSION) {
     'fi',
     '',
     'if [ ! -f "$INSTALLER_JS" ]; then',
-    '  printf \'[EFRA HARNESS] Missing installer entry: %s\\n\' "$INSTALLER_JS" >&2',
+    '  printf \'[Obsidian Prism] Missing installer entry: %s\\n\' "$INSTALLER_JS" >&2',
     '  exit 1',
     'fi',
     '',
@@ -89,19 +89,19 @@ function generateStatusSh(version = cdp.PLUGIN_VERSION) {
     '#!/usr/bin/env bash',
     'set -euo pipefail',
     '',
-    `# EFRA HARNESS ${version} — Linux Installation Status Check`,
+    `# Obsidian Prism ${version} — Linux Installation Status Check`,
     '',
     'SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"',
     'PLUGIN_SRC="$SCRIPT_DIR/native-plugin"',
     'INSTALLER_JS="$PLUGIN_SRC/tools/install-plugin.cjs"',
     '',
     'if ! command -v node >/dev/null 2>&1; then',
-    '  printf \'[EFRA HARNESS] Node.js >= 22 is required.\\n\' >&2',
+    '  printf \'[Obsidian Prism] Node.js >= 22 is required.\\n\' >&2',
     '  exit 1',
     'fi',
     '',
     'if [ ! -f "$INSTALLER_JS" ]; then',
-    '  printf \'[EFRA HARNESS] Missing installer entry: %s\\n\' "$INSTALLER_JS" >&2',
+    '  printf \'[Obsidian Prism] Missing installer entry: %s\\n\' "$INSTALLER_JS" >&2',
     '  exit 1',
     'fi',
     '',
@@ -112,7 +112,7 @@ function generateStatusSh(version = cdp.PLUGIN_VERSION) {
 
 function generateLinuxReadme(version = cdp.PLUGIN_VERSION) {
   return [
-    `EFRA CUSTOM UI & EFRA HARNESS ${version} — Linux Portable Package`,
+    `Obsidian Prism ${version} — Linux Portable Package`,
     '==================================================',
     '',
     'Requirements:',
@@ -125,7 +125,7 @@ function generateLinuxReadme(version = cdp.PLUGIN_VERSION) {
     '                                Create a managed XDG launcher for AppImage or portable Antigravity builds',
     '  ./status.sh                   Inspect plugin installation & background service status',
     '  ./uninstall.sh                Cleanly remove plugin, revert .desktop launch flags / shadow copies, and stop background service',
-    '  ./uninstall.sh --purge-data   Also remove EFRA HARNESS background service config/caches (preserves user conversations)',
+    '  ./uninstall.sh --purge-data   Also remove Obsidian Prism background service config/caches (preserves user conversations)',
     '',
     'Safety Guarantees:',
     '- Never modifies Antigravity host application files or binaries.',
@@ -276,8 +276,8 @@ function parseTarEntries(tarOrGzBuffer) {
 }
 
 function collectLinuxPortableEntries({ configPath = null, version = cdp.PLUGIN_VERSION } = {}) {
-  const activeConfigFile = resolveActiveConfigFile(configPath);
-  const rawPluginEntries = collectNativePluginEntries(activeConfigFile);
+  const activeConfigPayload = resolveActiveConfigPayload(configPath);
+  const rawPluginEntries = collectNativePluginEntries(activeConfigPayload);
   const seen = new Set();
   const entries = [];
 
@@ -325,7 +325,7 @@ function collectLinuxPortableEntries({ configPath = null, version = cdp.PLUGIN_V
 }
 
 function buildLinuxPortable({
-  outPath = path.join(ROOT_DIR, 'dist', 'efra-harness-linux-portable.tar.gz'),
+  outPath = path.join(ROOT_DIR, 'dist', 'obsidian-prism-linux-portable.tar.gz'),
   configPath = null,
   version = cdp.PLUGIN_VERSION,
 } = {}) {
@@ -346,7 +346,7 @@ function buildLinuxPortable({
 
 if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
   const args = process.argv.slice(2);
-  let outPath = path.join(ROOT_DIR, 'dist', 'efra-harness-linux-portable.tar.gz');
+  let outPath = path.join(ROOT_DIR, 'dist', 'obsidian-prism-linux-portable.tar.gz');
   let configPath = null;
   let version = cdp.PLUGIN_VERSION;
   for (let i = 0; i < args.length; i++) {

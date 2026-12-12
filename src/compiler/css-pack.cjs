@@ -557,7 +557,7 @@ function applyBatchPhraseReplacements(work, freq, freeTokens, dict, tokChars, co
 }
 
 const CSS_BUCKET_ORDER = Object.freeze([
-  'core', 'paletteWarm', 'paletteHost', 'paletteHacker', 'accentCustom', 'convRipple', 'thoughtExt', 'viewHome', 'viewSidebar', 'viewSettings', 'motionOff', 'motionSubtle', 'motionFull', 'themeLight',
+  'core', 'paletteWarm', 'paletteHost', 'accentCustom', 'convRipple', 'thoughtExt', 'viewHome', 'viewSidebar', 'viewSettings', 'motionOff', 'motionSubtle', 'motionFull', 'themeLight',
 ]);
 const CSS_BUCKET_MARK_PREFIX = '/*@ag:';
 const VIEW_HOME_RE = /(?:\.agy-home\b|\.ag-cs-home-|\.ag-cs-quota-|\.ag-cs-qbar-|\[data-ag-cs-home="(?:studio|classic)"\])/;
@@ -569,7 +569,6 @@ const BUCKET_PREDICATES = [
   ['themeLight', (s) => s.includes('[data-ag-cs-theme="light"]')],
   ['paletteWarm', (s) => s.includes('[data-ag-cs-palette="warm"]')],
   ['paletteHost', (s) => s.includes('[data-ag-cs-palette="host"]')],
-  ['paletteHacker', (s) => s.includes('[data-ag-cs-palette="hacker"]')],
   ['accentCustom', (s) => s.includes('[data-ag-cs-accent')],
   ['convRipple', (s) => s.includes('[data-ag-cs-conv-ripple="1"]')],
   ['viewHome', (s) => VIEW_HOME_RE.test(s)],
@@ -674,14 +673,7 @@ function assembleBucketedCss(buckets) {
 
 function packCssJsExpr(css, options = null) {
   const shouldFlatten = !(options && options.flatten === false);
-  const rawFlat = shouldFlatten ? minifyCss(flattenNestedCss(css)) : css;
-  const hackerRunVars = rawFlat.includes('[data-ag-cs-palette="hacker"]')
-    ? 'html[data-ag-cs-style][data-ag-cs-palette="hacker"]:not([data-ag-cs-theme="light"]){--ag-cs-run-core:#07120B;--ag-cs-run-star:#B8FFD0;--_rs:0 0 6px #00E65BA6;--ag-cs-run-wash:linear-gradient(90deg,#00E65B1A,#39FF8808 55%,#0000);--_rb:linear-gradient(#86EFAC,#00E65B 50%,#15803D);--_rr:conic-gradient(#0B3B1E,#00E65B 140deg,#4ADE80 240deg,#B8FFD0 320deg,#0B3B1E);--_ro:0 0 8px #00E65B5C;--_x4:conic-gradient(#0B3B1E,#00E65B 140deg,#4ADE80 240deg,#B8FFD0 320deg,#0B3B1E)}html[data-ag-cs-style][data-ag-cs-palette="hacker"]:not([data-ag-cs-theme="light"]) .agy-home .ag-cs-home-panel-body::before,html[data-ag-cs-style][data-ag-cs-palette="hacker"]:not([data-ag-cs-theme="light"]) .agy-shell aside.bg-sidebar::before,html[data-ag-cs-style][data-ag-cs-palette="hacker"]:not([data-ag-cs-theme="light"]) .agy-home [data-testid="home-greeting"] h1,html[data-ag-cs-style][data-ag-cs-palette="hacker"]:not([data-ag-cs-theme="light"]) #ag-cs-settings-sec .efra-settings-ascii{color:#00E65B!important}html[data-ag-cs-style][data-ag-cs-palette="hacker"][data-ag-cs-theme="light"]{--ag-cs-run-core:#FAFFFC;--ag-cs-run-star:#059669;--_rs:0 0 6px #05966988;--ag-cs-run-wash:linear-gradient(90deg,#05966916,#10B98108 55%,#0000);--_rb:linear-gradient(#10B981,#059669 50%,#047857);--_rr:conic-gradient(#047857,#059669 140deg,#34D399 260deg,#047857);--_ro:0 0 7px #05966944;--_x4:conic-gradient(#047857,#059669 140deg,#34D399 260deg,#047857)}html[data-ag-cs-style][data-ag-cs-palette="hacker"][data-ag-cs-theme="light"] .agy-home .ag-cs-home-panel-body::before,html[data-ag-cs-style][data-ag-cs-palette="hacker"][data-ag-cs-theme="light"] .agy-shell aside.bg-sidebar::before,html[data-ag-cs-style][data-ag-cs-palette="hacker"][data-ag-cs-theme="light"] .agy-home [data-testid="home-greeting"] h1,html[data-ag-cs-style][data-ag-cs-palette="hacker"][data-ag-cs-theme="light"] #ag-cs-settings-sec .efra-settings-ascii{color:#047857!important}'
-    : '';
-  const calmWaterCss = rawFlat.includes('html[data-ag-cs-style]')
-    ? 'html[data-ag-cs-style][data-ag-cs-palette="calm-water"]{color-scheme:dark!important;--background:#060A10!important;--content:var(--background)!important;--shell:var(--background)!important;--body-background:var(--background)!important;--sidebar:#04070B!important;--card:#0B121B!important;--foreground:#DEF!important;--primary:#5AD!important;--ag-cs-ripple-wave:var(--primary);--_rb:linear-gradient(#9DF,#5AD);--_rr:conic-gradient(#257,#5AD,#257);--_x4:var(--_rr);--_ps:#5AD}html[data-ag-cs-style][data-ag-cs-palette="calm-water"][data-ag-cs-theme="light"]{color-scheme:light!important;--background:#E8F0F6!important;--sidebar:#DCE7F0!important;--card:#F3F8FB!important;--foreground:#123!important;--primary:#269!important;--_rb:linear-gradient(#49B,#269);--_rr:conic-gradient(#157,#269,#157)}'
-    : '';
-  const flatMin = rawFlat + hackerRunVars + calmWaterCss;
+  const flatMin = shouldFlatten ? minifyCss(flattenNestedCss(css)) : css;
   // 默认输出单块连续扁平压缩 CSS（不切 13 桶、不插入 /*@ag:*/*/ 边界标记，保持连续 LZSS 窗口与零漏桶激活）；
   // 仅显式传 { bucketize: true } 时保留旧分桶拼接格式供向后兼容调用
   const shouldBucket = shouldFlatten && Boolean(options && options.bucketize === true) && flatMin.includes('html[data-ag-cs-style]');

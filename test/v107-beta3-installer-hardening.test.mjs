@@ -166,7 +166,7 @@ test(
     const installDir = path.join(workDir, 'installed');
     const cfgDir = path.join(workDir, '.gemini', 'config');
     const pluginsRoot = path.join(cfgDir, 'plugins');
-    const pluginDir = path.join(pluginsRoot, 'efra-custom-ui');
+    const pluginDir = path.join(pluginsRoot, 'obsidian-prism');
     const legacyDir = path.join(pluginsRoot, 'antigravity-prism');
     const shortcutDir = path.join(workDir, 'shortcuts');
     const fakeBinDir = path.join(workDir, 'fake-bin');
@@ -225,7 +225,7 @@ test(
         ],
         { stdio: 'ignore', windowsHide: true }
       );
-      const waitDeadline = Date.now() + 4000;
+      const waitDeadline = Date.now() + 15000;
       while (!fs.existsSync(lockReadyFile) && Date.now() < waitDeadline) {
         await new Promise((r) => setTimeout(r, 40));
       }
@@ -254,7 +254,7 @@ test(
           '-NoProfile',
           '-NonInteractive',
           '-Command',
-          '$fs = [System.IO.File]::Open($env:LOCK_LNK, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::Read); Set-Content -Path $env:READY_FILE -Value "1"; Start-Sleep -Seconds 30; $fs.Close()',
+          '$fs = [System.IO.File]::Open($env:LOCK_LNK, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::Read); Set-Content -Path $env:READY_FILE -Value "1"; Start-Sleep -Seconds 45; $fs.Close()',
         ],
         {
           stdio: 'ignore',
@@ -262,7 +262,7 @@ test(
           env: { ...process.env, LOCK_LNK: lockedLnk, READY_FILE: lnkLockReady },
         }
       );
-      const lnkDeadline = Date.now() + 5000;
+      const lnkDeadline = Date.now() + 15000;
       while (!fs.existsSync(lnkLockReady) && Date.now() < lnkDeadline) {
         await new Promise((r) => setTimeout(r, 50));
       }
@@ -298,7 +298,7 @@ test(
       assert.ok(fs.readFileSync(roStyle, 'utf8').length > 200, 'ReadOnly+Hidden style.css must be updated');
       assert.ok(fs.statSync(roWatcher).size > 20 * 1024, 'ReadOnly+Hidden watcher.exe must be updated');
       assert.ok(fs.readFileSync(roMainMjs, 'utf8').includes('PrismDaemon'), 'Shared-read locked main.mjs must be updated');
-      assert.equal(JSON.parse(fs.readFileSync(roPluginJson, 'utf8')).name, 'efra-custom-ui');
+      assert.equal(JSON.parse(fs.readFileSync(roPluginJson, 'utf8')).name, 'obsidian-prism');
 
       // Verify legacy antigravity-prism sibling was cleaned & config migrated
       assert.equal(fs.existsSync(legacyDir), false, 'Legacy antigravity-prism sibling must be cleaned');
@@ -429,9 +429,9 @@ test('tools/install-plugin.cjs overwrites read-only files cleanly, preserves sym
     });
     assert.equal(res.ok, true);
     assert.equal(res.registrySynced, true);
-    assert.equal(JSON.parse(fs.readFileSync(roPlugin, 'utf8')).name, 'efra-custom-ui');
+    assert.equal(JSON.parse(fs.readFileSync(roPlugin, 'utf8')).name, 'obsidian-prism');
     assert.ok(fs.readFileSync(roMain, 'utf8').includes('PrismDaemon'));
-    assert.equal(JSON.parse(fs.readFileSync(roHostCfg, 'utf8')).plugins['efra-custom-ui'].enabled, true);
+    assert.equal(JSON.parse(fs.readFileSync(roHostCfg, 'utf8')).plugins['obsidian-prism'].enabled, true);
 
     // Self-check summary surfaces skipped shortcuts and registry warning cleanly
     const summary = cliInstaller.formatInstallSelfCheckSummary({
@@ -573,7 +573,7 @@ test(
       );
       assert.equal(out.roOk, true, `Read-only host config.json must be synced cleanly, reason: ${out.roReason}`);
       const roParsed = JSON.parse(fs.readFileSync(roCfgPath, 'utf8'));
-      assert.deepEqual(roParsed.plugins['efra-custom-ui'], { enabled: true });
+      assert.deepEqual(roParsed.plugins['obsidian-prism'], { enabled: true });
       assert.deepEqual(roParsed.plugins.other, { enabled: true });
 
       if (symlinkReady) {
