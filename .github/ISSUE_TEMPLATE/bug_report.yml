@@ -1,5 +1,5 @@
 name: Bug Report / 缺陷反馈
-description: Report a rendering, motion, host compatibility, or installer issue in EFRA CUSTOM UI / EFRA HARNESS / 反馈渲染、动效、宿主兼容或安装器问题
+description: Report a rendering, motion, host compatibility, or installer issue in Obsidian Prism / 反馈渲染、动效、宿主兼容或安装器问题
 title: "[Bug] "
 labels: ["type/bug", "status/needs-triage"]
 body:
@@ -38,9 +38,9 @@ body:
   - type: input
     id: prism_version
     attributes:
-      label: EFRA CUSTOM UI Version / EFRA CUSTOM UI 版本
-      description: Version shown in EFRA CUSTOM UI Settings or `package.json` / 设置面板底栏或 `package.json` 中显示的版本号
-      placeholder: "v1.0.14"
+      label: Obsidian Prism Version / Obsidian Prism 版本
+      description: Version shown in Obsidian Prism Settings or `package.json` / 设置面板底栏或 `package.json` 中显示的版本号
+      placeholder: "v1.1.0-beta.1"
     validations:
       required: true
 
@@ -48,7 +48,7 @@ body:
     id: install_method
     attributes:
       label: Installation Method / 安装方式
-      description: How did you install or sync EFRA HARNESS? / 你是如何安装或同步 EFRA HARNESS 的？
+      description: How did you install or sync Obsidian Prism? / 你是如何安装或同步 Obsidian Prism 的？
       options:
         - Installer (Windows .exe / macOS .dmg / Linux tarball)
         - Node CLI (npm run install:plugin / node inject.js)
@@ -60,7 +60,7 @@ body:
     id: performance_mode
     attributes:
       label: Performance Mode / 性能档位
-      description: Current `performanceMode` setting in EFRA CUSTOM UI / 当前设置中的性能模式档位
+      description: Current `performanceMode` setting in Obsidian Prism / 当前设置中的性能模式档位
       options:
         - balanced (Default / 默认均衡)
         - quality (High Quality / 高品质)

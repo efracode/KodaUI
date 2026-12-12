@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Single-source-of-truth version validator & synchronizer for EFRA CUSTOM UI & EFRA HARNESS.
+// Single-source-of-truth version validator & synchronizer for Obsidian Prism.
 // Zero external dependencies. Reads package.json#version as canonical SSOT.
 //
 // Usage:
@@ -55,19 +55,90 @@ export function toFourPartWindowsVersion(version) {
 /**
  * Inspect CHANGELOG.md for:
  * 1. Presence of `## [<expectedVersion>]` heading;
- * 2. Zero accidental Markdown Setext heading glue (a non-blank text line immediately followed by `---` or `===`).
+ * 2. Bilingual section order (`### English Summary` strictly precedes `### 中文更新摘要` / `### 中文更新日志`)
+ *    with at least 1 substantive `- ` bullet in each language section for `expectedVersion` only;
+ * 3. Zero accidental Markdown Setext heading glue (a non-blank text line immediately followed by `---` or `===`).
  */
 export function checkChangelogHygiene(changelogText, expectedVersion) {
   const issues = [];
   const text = String(changelogText || '');
+  const lines = text.split(/\r?\n/);
+
   if (expectedVersion) {
     const heading = `## [${expectedVersion}]`;
-    if (!text.includes(heading)) {
+    const altHeading = `## [v${expectedVersion}]`;
+    let secStart = -1;
+    let secEnd = lines.length;
+    let secFence = false;
+    for (let i = 0; i < lines.length; i++) {
+      const trimmed = lines[i].trim();
+      if (/^```/.test(trimmed)) {
+        secFence = !secFence;
+        continue;
+      }
+      if (secFence) continue;
+      if (secStart < 0) {
+        if (trimmed.startsWith(heading) || trimmed.startsWith(altHeading)) {
+          secStart = i;
+        }
+      } else if (/^##\s+\[/.test(trimmed)) {
+        secEnd = i;
+        break;
+      }
+    }
+
+    if (secStart < 0) {
       issues.push(`CHANGELOG.md missing heading "${heading}"`);
+    } else {
+      const secLines = lines.slice(secStart + 1, secEnd);
+      const secBody = secLines.join('\n');
+      const enMatch = /^###\s+English Summary(?:$|\s|[:：])/m.exec(secBody);
+      const zhMatch = /^###\s+(?:中文更新摘要|中文更新日志)(?:$|\s|[:：])/m.exec(secBody);
+      const enIdx = enMatch ? enMatch.index : -1;
+      const zhIdx = zhMatch ? zhMatch.index : -1;
+
+      if (enIdx < 0) {
+        issues.push(`CHANGELOG.md section "${heading}" missing "### English Summary"`);
+      }
+      if (zhIdx < 0) {
+        issues.push(`CHANGELOG.md section "${heading}" missing "### 中文更新摘要" or "### 中文更新日志"`);
+      }
+      if (enIdx >= 0 && zhIdx >= 0 && enIdx >= zhIdx) {
+        issues.push(
+          `CHANGELOG.md section "${heading}": "### English Summary" (offset ${enIdx}) must precede Chinese summary (offset ${zhIdx})`
+        );
+      }
+
+      const countSubSectionBullets = (startIdx) => {
+        if (startIdx < 0) return 0;
+        const afterHeading = secBody.slice(startIdx);
+        const nl = afterHeading.indexOf('\n');
+        const rest = nl >= 0 ? afterHeading.slice(nl + 1) : '';
+        const subLines = rest.split(/\r?\n/);
+        let count = 0;
+        let inSubFence = false;
+        for (const l of subLines) {
+          const t = l.trim();
+          if (/^```/.test(t)) {
+            inSubFence = !inSubFence;
+            continue;
+          }
+          if (inSubFence) continue;
+          if (/^###\s+/.test(t)) break;
+          if (/^\s*-\s+\S/.test(l)) count++;
+        }
+        return count;
+      };
+
+      if (enIdx >= 0 && countSubSectionBullets(enIdx) < 1) {
+        issues.push(`CHANGELOG.md section "${heading}": "### English Summary" must contain at least 1 "- " item`);
+      }
+      if (zhIdx >= 0 && countSubSectionBullets(zhIdx) < 1) {
+        issues.push(`CHANGELOG.md section "${heading}": Chinese summary must contain at least 1 "- " item`);
+      }
     }
   }
 
-  const lines = text.split(/\r?\n/);
   let inFence = false;
   for (let i = 0; i < lines.length; i++) {
     const trimmed = lines[i].trim();
@@ -131,6 +202,34 @@ function buildAnchorSpecs(parsed) {
       rel: 'installer/watcher/app.manifest',
       label: 'watcher app.manifest assemblyIdentity 4-part version',
       pattern: /(<assemblyIdentity\s+version=")([^"]+)(")/,
+      expected: windows4,
+      replace: (_, pre, _cur, post) => `${pre}${windows4}${post}`,
+    },
+    {
+      rel: 'tools/wgc-scene-bridge/app.manifest',
+      label: 'wgc-scene-bridge app.manifest assemblyIdentity 4-part version',
+      pattern: /(<assemblyIdentity\s+version=")([^"]+)(")/,
+      expected: windows4,
+      replace: (_, pre, _cur, post) => `${pre}${windows4}${post}`,
+    },
+    {
+      rel: 'tools/wgc-scene-bridge/ObsidianPrismWgcBridge.csproj',
+      label: 'ObsidianPrismWgcBridge.csproj Version',
+      pattern: /(<Version>)([^<]+)(<\/Version>)/,
+      expected: version,
+      replace: (_, pre, _cur, post) => `${pre}${version}${post}`,
+    },
+    {
+      rel: 'tools/wgc-scene-bridge/ObsidianPrismWgcBridge.csproj',
+      label: 'ObsidianPrismWgcBridge.csproj FileVersion',
+      pattern: /(<FileVersion>)([^<]+)(<\/FileVersion>)/,
+      expected: windows4,
+      replace: (_, pre, _cur, post) => `${pre}${windows4}${post}`,
+    },
+    {
+      rel: 'tools/wgc-scene-bridge/ObsidianPrismWgcBridge.csproj',
+      label: 'ObsidianPrismWgcBridge.csproj AssemblyVersion',
+      pattern: /(<AssemblyVersion>)([^<]+)(<\/AssemblyVersion>)/,
       expected: windows4,
       replace: (_, pre, _cur, post) => `${pre}${windows4}${post}`,
     },
@@ -214,7 +313,7 @@ function buildAnchorSpecs(parsed) {
     {
       rel: 'workbench/app.js',
       label: 'workbench/app.js about preview title',
-      pattern: /(EFRA CUSTOM UI v)([0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?)/,
+      pattern: /(Obsidian Prism v)([0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?)/,
       expected: version,
       replace: (_, pre) => `${pre}${version}`,
     },
@@ -291,21 +390,21 @@ function buildAnchorSpecs(parsed) {
     {
       rel: 'README.md',
       label: 'README.md showcase alt',
-      pattern: /(alt="Koda UI v)([^"\s]+)( showcase")/,
+      pattern: /(alt="Obsidian Prism v)([^"\s]+)( showcase")/,
       expected: version,
       replace: (_, pre, _cur, post) => `${pre}${version}${post}`,
     },
     {
       rel: 'README.md',
       label: 'README.md technical details heading',
-      pattern: /(\*\*Koda UI \(`v)([^`]+)(`\)\*\*)/,
+      pattern: /(\*\*Obsidian Prism \(`v)([^`]+)(`\)\*\*)/,
       expected: version,
       replace: (_, pre, _cur, post) => `${pre}${version}${post}`,
     },
     {
       rel: 'README.md',
       label: 'README.md plugin.json layout comment',
-      pattern: /((?:koda-ui|obsidian-prism)@)([0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?)/,
+      pattern: /(obsidian-prism@)([0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?)/,
       expected: version,
       replace: (_, pre) => `${pre}${version}`,
     },
@@ -333,21 +432,21 @@ function buildAnchorSpecs(parsed) {
     {
       rel: 'docs/README.zh-CN.md',
       label: 'docs/README.zh-CN.md showcase alt',
-      pattern: /(alt="Koda UI v)([^"\s]+)( 界面演示")/,
+      pattern: /(alt="Obsidian Prism v)([^"\s]+)( 界面演示")/,
       expected: version,
       replace: (_, pre, _cur, post) => `${pre}${version}${post}`,
     },
     {
       rel: 'docs/README.zh-CN.md',
       label: 'docs/README.zh-CN.md technical details heading',
-      pattern: /(\*\*Koda UI \(`v)([^`]+)(`\)\*\*)/,
+      pattern: /(\*\*Obsidian Prism \(`v)([^`]+)(`\)\*\*)/,
       expected: version,
       replace: (_, pre, _cur, post) => `${pre}${version}${post}`,
     },
     {
       rel: 'docs/README.zh-CN.md',
       label: 'docs/README.zh-CN.md plugin.json layout comment',
-      pattern: /((?:koda-ui|obsidian-prism)@)([0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?)/,
+      pattern: /(obsidian-prism@)([0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?)/,
       expected: version,
       replace: (_, pre) => `${pre}${version}`,
     },

@@ -1,5 +1,5 @@
 /**
- * EFRA HARNESS — Periodic Model Catalog, Classification, Pagination & Benchmark Registry
+ * Obsidian Prism — Periodic Model Catalog, Classification, Pagination & Benchmark Registry
  *
  * Standalone zero-DOM-dependency catalog engine providing:
  *   - 90-slot main periodic table + 28 f-block IUPAC elements (`ELEMENTS_90`, `SLOT_BY_Z`, `ELEMENT_BY_NAME`)

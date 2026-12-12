@@ -2,8 +2,8 @@
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.__agCsLocales = factory();
 })(typeof globalThis !== 'undefined' ? globalThis : window, function () {
-  const LANG_IDS = ['zh-CN', 'zh-TW', 'en', 'ja', 'ko', 'es', 'fr', 'de', 'tr'];
-  const LANG_INDEX = { 'zh-CN': 0, 'zh-TW': 1, en: 2, ja: 3, ko: 4, es: 5, fr: 6, de: 7, tr: 8 };
+  const LANG_IDS = ['zh-CN', 'zh-TW', 'en', 'ja', 'ko', 'es', 'fr', 'de', 'tr', 'vi', 'pt-BR'];
+  const LANG_INDEX = { 'zh-CN': 0, 'zh-TW': 1, en: 2, ja: 3, ko: 4, es: 5, fr: 6, de: 7, tr: 8, vi: 9, 'pt-BR': 10 };
   function resolveLangId(lang) {
     if (Object.prototype.hasOwnProperty.call(LANG_INDEX, lang)) return lang;
     const core = typeof globalThis !== 'undefined' ? globalThis.__agCsI18nCore : null;
@@ -17,6 +17,8 @@
     if (c === 'fr' || c.startsWith('fr-')) return 'fr';
     if (c === 'de' || c.startsWith('de-')) return 'de';
     if (c === 'tr' || c.startsWith('tr-') || c === 'turkish' || c === 'türkçe' || c === 'turkce') return 'tr';
+    if (c === 'vi' || c.startsWith('vi-') || c === 'vietnamese' || c === 'tiếng việt' || c === 'tieng viet') return 'vi';
+    if (c === 'pt' || c.startsWith('pt-') || c === 'portuguese' || c === 'português' || c === 'portugues') return 'pt-BR';
     if (c === 'yue' || c.startsWith('yue-') || c === 'zh-yue') return 'zh-CN';
     if (/^zh-(?:tw|hk|mo|hant)(?:-|$)/.test(c)) return 'zh-TW';
     if (c === 'zh' || c === 'zh-cn' || c === 'zh-hans' || c.startsWith('zh-')) return 'zh-CN';
@@ -27,16 +29,16 @@
     return arr[idx] !== undefined ? arr[idx] : arr[2];
   }
   const UI_TABLE = {
-    sectionTitle: ['Koda UI', 'Koda UI', 'Koda UI', 'Koda UI', 'Koda UI', 'Koda UI', 'Koda UI', 'Koda UI'],
+    sectionTitle: ['Obsidian Prism · 黑曜棱镜', 'Obsidian Prism · 黑曜稜鏡', 'Obsidian Prism', 'Obsidian Prism · 黒曜プリズム', 'Obsidian Prism · 흑요석 프리즘', 'Obsidian Prism', 'Obsidian Prism', 'Obsidian Prism'],
     sectionSubtitle: [
-      'Koda UI · 黑客绿终端叠加与光学界面的 Antigravity 增强套件',
-      'Koda UI · 駭客綠終端疊加與光學介面的 Antigravity 增強套件',
-      'Koda UI · Hacker-Green Terminal & Optical UI Suite for Antigravity',
-      'Koda UI · Antigravity向けハッカーグリーン・ターミナル＆光学UIスイート',
-      'Koda UI · Antigravity용 해커 그린 터미널 및 옵티컬 UI 스위트',
-      'Koda UI · Suite de terminal hacker-green e interfaz óptica para Antigravity',
-      'Koda UI · Suite terminal hacker-green et interface optique pour Antigravity',
-      'Koda UI · Hacker-Green-Terminal & Optische UI-Suite für Antigravity',
+      'Clean UI & Productivity Suite for Antigravity',
+      'Clean UI & Productivity Suite for Antigravity',
+      'Clean UI & Productivity Suite for Antigravity',
+      'Clean UI & Productivity Suite for Antigravity',
+      'Clean UI & Productivity Suite for Antigravity',
+      'Clean UI & Productivity Suite for Antigravity',
+      'Clean UI & Productivity Suite for Antigravity',
+      'Clean UI & Productivity Suite for Antigravity',
     ],
     foldExpandHint: [
       '点击展开界面与功能设置',
@@ -59,7 +61,7 @@
       'Klicken, um das Einstellungsfeld einzuklappen',
     ],
 
-    // ── About, Repo Sync & Open-Source Credits ───────────────────────────────
+    // About, Repo Sync & Open-Source Credits
     aboutGroupTitle: [
       '关于、更新与开源致谢',
       '關於、更新與開源致謝',
@@ -616,24 +618,24 @@
       'GPL-3.0-Lizenz & Urheberhinweis',
     ],
     aboutDisclaimer: [
-      'Koda UI 是 EFRA 维护的独立社区开源项目，与 Google LLC 无隶属、赞助或官方背书关系。Koda UI is an independent open-source project by EFRA and is not affiliated with or endorsed by Google LLC.',
-      'Koda UI 是 EFRA 維護的獨立社群開源專案，與 Google LLC 無隸屬、贊助或官方背書關係。Koda UI is an independent open-source project by EFRA and is not affiliated with or endorsed by Google LLC.',
-      'Koda UI is an independent open-source project by EFRA and is not affiliated with or endorsed by Google LLC.',
-      'Koda UI は EFRA による独立したオープンソースプロジェクトであり、Google LLC とは提携・承認関係にありません。',
-      'Koda UI는 EFRA의 독립 오픈소스 프로젝트이며 Google LLC와 제휴 또는 공식 보증 관계가 없습니다.',
-      'Koda UI es un proyecto independiente de código abierto de EFRA y no está afiliado ni respaldado por Google LLC.',
-      'Koda UI est un projet open source indépendant par EFRA et n’est ni affilié ni approuvé par Google LLC.',
-      'Koda UI ist ein unabhängiges Open-Source-Projekt von EFRA und steht in keiner Verbindung zu Google LLC.',
+      'Obsidian Prism 是独立的社区开源项目，与 Google LLC 无隶属、赞助或官方背书关系。Obsidian Prism is an independent open-source project and is not affiliated with or endorsed by Google LLC.',
+      'Obsidian Prism 是獨立的社群開源專案，與 Google LLC 無隸屬、贊助或官方背書關係。Obsidian Prism is an independent open-source project and is not affiliated with or endorsed by Google LLC.',
+      'Obsidian Prism is an independent open-source project and is not affiliated with or endorsed by Google LLC.',
+      'Obsidian Prism は独立したオープンソースプロジェクトであり、Google LLC とは提携・承認関係にありません。Obsidian Prism is an independent open-source project and is not affiliated with or endorsed by Google LLC.',
+      'Obsidian Prism은 독립적인 오픈소스 프로젝트이며 Google LLC와 제휴 또는 공식 보증 관계가 없습니다. Obsidian Prism is an independent open-source project and is not affiliated with or endorsed by Google LLC.',
+      'Obsidian Prism es un proyecto independiente de código abierto y no está afiliado ni respaldado por Google LLC.',
+      'Obsidian Prism est un projet open source indépendant et n’est ni affilié ni approuvé par Google LLC.',
+      'Obsidian Prism ist ein unabhängiges Open-Source-Projekt und steht in keiner Verbindung zu Google LLC.',
     ],
     uninstallBtn: [
-      '卸载 EFRA',
-      '卸載 EFRA',
-      'Uninstall EFRA',
-      'EFRA 削除',
-      'EFRA 제거',
-      'Desinstalar EFRA',
-      'Désinstaller EFRA',
-      'EFRA deinstallieren',
+      '卸载 Prism',
+      '卸載 Prism',
+      'Uninstall Prism',
+      'Prism 削除',
+      'Prism 제거',
+      'Desinstalar Prism',
+      'Désinstaller Prism',
+      'Prism deinstallieren',
     ],
     uninstallPurge: [
       '清除配置、API Key 与缓存',
@@ -668,7 +670,7 @@
       'Deinstallation läuft; UI wird wiederhergestellt',
     ],
 
-    // ── Studio Placeholder & Home Dashboard ──────────────────────────────────
+    // Studio Placeholder & Home Dashboard
     studioPlaceholder: [
       '描述任务或提出问题',
       '描述任務或提出問題',
@@ -705,7 +707,7 @@
     tokenUnit: ['Token', 'Token', 'tokens', 'トークン', '토큰', 'tokens', 'jetons', 'Tokens'],
     showLess: ['收起', '收合', 'Show less', '折りたたむ', '접기', 'Mostrar menos', 'Réduire', 'Weniger'],
 
-    // ── Studio Quotas & Effort Slider ────────────────────────────────────────
+    // Studio Quotas & Effort Slider
     thinkingEllipsis: ['思考中…', '思考中…', 'Thinking…', '思考中…', '생각 중…', 'Pensando…', 'Réflexion…', 'Denkt nach…'],
     kpiCacheHit: ['缓存命中率', '快取命中率', 'Cache Hit Rate', 'キャッシュ率', '캐시 적중률', 'Tasa de caché', 'Taux de cache', 'Cache-Trefferquote'],
     cacheRead: ['缓存读取', '快取讀取', 'Cache Read', 'キャッシュ読込', '캐시 읽기', 'Lectura de caché', 'Lecture cache', 'Cache-Lesevorgänge'],
@@ -744,7 +746,7 @@
     tabQuotas: ['模型配额', '模型配額', 'Quotas', 'クォータ', '할당량', 'Cuotas', 'Quotas', 'Kontingente'],
     effortTitle: ['推理等级', '推理等級', 'Reasoning effort', '推論レベル', '추론 강도', 'Nivel de razonamiento', 'Effort de raisonnement', 'Denktiefe'],
 
-    // ── Settings Panel ───────────────────────────────────────────────────────
+    // Settings Panel
     grpAppearance: [
       '外观与版面',
       '外觀與版面',
@@ -801,14 +803,14 @@
 
     setLanguageTitle: ['界面语言', '介面語言', 'UI Language', '表示言語', 'UI 언어', 'Idioma de la interfaz', 'Langue de l’interface', 'UI-Sprache'],
     setLanguageDesc: [
-      '切换 Koda UI 首页看板与设置面板的显示语言。',
-      '切換 Koda UI 首頁看板與設定面板的顯示語言。',
-      'Switch language for Koda UI dashboard and settings panel.',
-      'Koda UI ダッシュボードと設定パネルの表示言語を切り替えます。',
-      'Koda UI 대시보드와 설정 패널의 표시 언어를 전환합니다。',
-      'Cambia el idioma del panel principal y ajustes de Koda UI.',
-      'Change la langue du tableau de bord et des paramètres de Koda UI.',
-      'Wechselt die Anzeigesprache für Koda UI-Dashboard und Einstellungen.',
+      '切换插件首页看板与设置面板的显示语言。',
+      '切換外掛首頁看板與設定面板的顯示語言。',
+      'Switch language for Obsidian Prism dashboard and settings UI.',
+      'ホームダッシュボードと設定パネルの表示言語を切り替えます。',
+      'Obsidian Prism 대시보드와 설정 패널의 표시 언어를 전환합니다.',
+      'Cambia el idioma del panel principal y ajustes de Obsidian Prism.',
+      'Change la langue du tableau de bord et des paramètres d’Obsidian Prism.',
+      'Wechselt die Anzeigesprache für Obsidian Prism-Dashboard und Einstellungen.',
     ],
     setHostI18nTitle: [
       '界面汉化（内置简体中文）',
@@ -821,8 +823,8 @@
       'Host-UI-Lokalisierung (zh-CN)',
     ],
     setHostI18nDesc: [
-      '自动：简中时启用 EFRA 汉化并礼让外部插件；开启：强制启用内置简中；关闭：还原宿主原生英文并温和压制外部界面汉化覆盖（不修改宿主安装包）。',
-      '自動：簡中時啟用 EFRA 漢化並禮讓外部外掛；開啟：強制啟用內建簡中；關閉：還原宿主原生英文並溫和壓制外部介面漢化覆蓋（不修改宿主安裝包）。',
+      '自动：简中时启用 Prism 汉化并礼让外部插件；开启：强制启用内置简中；关闭：还原宿主原生英文并温和压制外部界面汉化覆盖（不修改宿主安装包）。',
+      '自動：簡中時啟用 Prism 漢化並禮讓外部外掛；開啟：強制啟用內建簡中；關閉：還原宿主原生英文並溫和壓制外部介面漢化覆蓋（不修改宿主安裝包）。',
       'Auto: zh-CN only & yields to external plugins; On: force built-in zh-CN; Off: restore native English UI & gently suppress external UI localization overlays without modifying the host package.',
       '自動：簡体字UI時のみ有効化し外部翻訳へ譲歩；オン：内蔵簡体字を強制；オフ：標準英語UIへ復元し外部UI翻訳オーバーレイを穏やかに抑制（ホスト本体は無改変）。',
       '자동: 간체 UI일 때만 활성화하고 외부 플러그인에 양보; 켜기: 내장 간체 강제; 끄기: 호스트 기본 영어 UI 복원 및 외부 UI 번역 오버레이 완화 억제(호스트 설치 패키지 무변경).',
@@ -864,14 +866,14 @@
       'Externe Lokalisierung erkannt — automatisch gewichen',
     ],
     hostI18nOffExtHint: [
-      '已关闭 EFRA 内置汉化；检测到外部汉化插件或客户端汉化补丁仍在接管界面。',
-      '已關閉 EFRA 內建漢化；偵測到外部漢化外掛或用戶端補丁仍在接管介面。',
-      'EFRA host localization is off; an external localization plugin or client patch is still active.',
-      'EFRA のホスト翻訳はオフです（外部翻訳プラグインまたはクライアントパッチが有効です）。',
-      'EFRA 호스트 번역이 꺼져 있습니다(외부 번역 플러그인 또는 클라이언트 패치가 활성 상태입니다).',
-      'La localización de EFRA está desactivada; un complemento externo o parche sigue activo.',
-      'La traduction d’EFRA est désactivée ; une extension ou un correctif externe reste actif.',
-      'EFRA-Lokalisierung ist aus; ein externes Sprach-Plugin oder Client-Patch ist weiterhin aktiv.',
+      '已关闭 Prism 内置汉化；检测到外部汉化插件或客户端汉化补丁仍在接管界面。',
+      '已關閉 Prism 內建漢化；偵測到外部漢化外掛或用戶端補丁仍在接管介面。',
+      'Prism host localization is off; an external localization plugin or client patch is still active.',
+      'Prism のホスト翻訳はオフです（外部翻訳プラグインまたはクライアントパッチが有効です）。',
+      'Prism 호스트 번역이 꺼져 있습니다(외부 번역 플러그인 또는 클라이언트 패치가 활성 상태입니다).',
+      'La localización de Prism está desactivada; un complemento externo o parche sigue activo.',
+      'La traduction de Prism est désactivée ; une extension ou un correctif externe reste actif.',
+      'Prism-Lokalisierung ist aus; ein externes Sprach-Plugin oder Client-Patch ist weiterhin aktiv.',
     ],
     setHomeLayoutTitle: ['首页版面', '首頁版面', 'Home Layout', 'ホームレイアウト', '홈 레이아웃', 'Diseño de inicio', 'Disposition d’accueil', 'Startseiten-Layout'],
     setHomeLayoutDesc: [
@@ -1278,7 +1280,7 @@
     optConvRippleMedium: ['标准', '標準', 'Medium', '標準', '보통', 'Medio', 'Moyen', 'Mittel'],
     optConvRippleFull: ['鲜明', '鮮明', 'Full', '鮮明', '선명', 'Intenso', 'Intense', 'Kräftig'],
 
-    // ── Thought Translator & OpenAI Polisher ─────────────────────────────────
+    // Thought Translator & OpenAI Polisher
     grpThought: [
       '思考链转译与润色',
       '思考鏈轉譯與潤色',
@@ -1369,13 +1371,13 @@
       'API-Keys und eigene Prompts werden ausschließlich lokal gespeichert und niemals hochgeladen.',
     ],
 
-    // ── Studio Quotas, Scene Presets, Config Keys & Backup ───────────────────
+    // Studio Quotas, Scene Presets, Config Keys & Backup
     workspaceAll: ['全部项目', '全部專案', 'All Projects', '全プロジェクト', '전체 프로젝트', 'Todos los proyectos', 'Tous les projets', 'Alle Projekte'],
     workspaceFilterAria: ['按项目筛选用量', '依專案篩選用量', 'Filter usage by workspace', 'ワークスペースで絞り込み', '프로젝트별 사용량 필터', 'Filtrar uso por proyecto', 'Filtrer par espace de travail', 'Nutzung nach Projekt filtern'],
-    homeScopeAll: ['含归档', '含歸檔', 'All', '履歴含む', '보관 포함', 'Todo', 'Tout', 'Alle'],
+    homeScopeAll: ['含历史', '含歷史', 'All', '履歴含む', '이력 포함', 'Todo', 'Tout', 'Alle'],
     homeScopeActive: ['仅当前', '僅當前', 'Current', '現在のみ', '현재만', 'Actuales', 'Actuelles', 'Aktuell'],
     homeScopeActiveCount: ['当前', '當前', 'Active', '現在', '현재', 'Activas', 'Actives', 'Aktiv'],
-    homeScopeArchivedCount: ['归档', '歸檔', 'Archived', 'アーカイブ', '보관', 'Archiv.', 'Archiv.', 'Archiv.'],
+    homeScopeArchivedCount: ['历史', '歷史', 'History', '履歴', '이력', 'Hist.', 'Hist.', 'Verlauf'],
     homeLocalOnlyTag: ['仅本地', '僅本機', 'Local only', 'ローカルのみ', '로컬만', 'Solo local', 'Local', 'Nur lokal'],
     homeLocalScopeNote: [
       '仅统计本机已保存会话（不含云端）',
@@ -1668,7 +1670,7 @@
     thoughtClearCacheBtn: ['清空缓存', '清除快取', 'Clear Cache', 'キャッシュ消去', '캐시 비우기', 'Limpiar caché', 'Vider le cache', 'Cache leeren'],
     thoughtViewLabel: ['译文排版视图', '譯文排版檢視', 'Reading View', '翻訳表示レイアウト', '번역 보기 레이아웃', 'Vista de lectura', 'Vue de lecture', 'Leseansicht'],
 
-    // ── Omni Context Menu & Built-in Side-Pane Browser / Viewer ──────────────
+    // Omni Context Menu & Built-in Side-Pane Browser / Viewer
     omniOpenBuiltin: ['在右侧面板打开', '在右側面板開啟', 'Open in Side Pane', '右パネルで開く', '오른쪽 패널에서 열기', 'Abrir en panel lateral', 'Ouvrir dans le panneau latéral', 'Im Seitenpanel öffnen'],
     omniOpenPreview: ['在右侧检视台预览', '在右側檢視台預覽', 'Preview in Workbench', 'ワークベンチでプレビュー', '워크벤치에서 미리보기', 'Vista previa en el banco', 'Aperçu dans l’atelier', 'In Workbench vorschauen'],
     omniOpenExternal: ['使用系统默认程序打开', '使用系統預設程式開啟', 'Open in Default App', '既定のアプリで開く', '기본 앱으로 열기', 'Abrir con app predeterminada', 'Ouvrir avec l’app par défaut', 'In Standard-App öffnen'],
@@ -1768,22 +1770,19 @@
     'optThoughtBilingual',
   ]);
 
-  // Attach Turkish (tr, index 8) from modular table to keep monolith within Law 2 ratchet
-  const _trPack =
-    (typeof globalThis !== 'undefined' && globalThis.__agPrismI18nTr) ||
-    (typeof window !== 'undefined' && window.__agPrismI18nTr) ||
-    (typeof require === 'function' ? (() => { try { return require('./src/runtime/i18n-tr-locale.js'); } catch { return null; } })() : null);
-  for (const _k in UI_TABLE) {
-    if (UI_TABLE[_k].length === 8) UI_TABLE[_k].push((_trPack && _trPack[_k]) || UI_TABLE[_k][2]);
-  }
+  const _g = typeof globalThis !== 'undefined' ? globalThis : null, _w = typeof window !== 'undefined' ? window : null;
+  [['__agPrismI18nTr', './src/runtime/i18n-tr-locale.js', 8], ['__agPrismI18nVi', './src/runtime/i18n-vi-locale.js', 9], ['__agPrismI18nPtBr', './src/runtime/i18n-pt-br-locale.js', 10]].forEach(([gK, rel, len]) => {
+    const p = (_g && _g[gK]) || (_w && _w[gK]) || (typeof require === 'function' ? (() => { try { return require(rel); } catch { return null; } })() : null);
+    for (const _k in UI_TABLE) if (UI_TABLE[_k].length === len) UI_TABLE[_k].push((p && p[_k]) || UI_TABLE[_k][2]);
+  });
 
   function getUiStrings(lang) {
     const out = {};
     for (const key in UI_TABLE) out[key] = pick(lang, UI_TABLE[key]);
     out.optViewImmersive = out.optThoughtImmersive;
     out.optViewBilingual = out.optThoughtBilingual;
-    out.swarmSplitSub = (m, s) => lang === 'zh-CN' ? `主会话 ${m}% · 子代理 ${s}%` : lang === 'zh-TW' ? `主工作階段 ${m}% · 子代理 ${s}%` : lang === 'ja' ? `メイン ${m}% · 子 ${s}%` : lang === 'ko' ? `메인 ${m}% · 서브 ${s}%` : lang === 'es' ? `Principal ${m}% · Sub ${s}%` : lang === 'fr' ? `Principal ${m} % · Sous-agents ${s} %` : lang === 'de' ? `Haupt ${m} % · Sub ${s} %` : lang === 'tr' ? `Ana ${m}% · Swarm ${s}%` : `Main ${m}% · Swarm ${s}%`;
-    out.showMoreN = (n) => lang === 'zh-CN' ? `再显示 ${n} 个` : lang === 'zh-TW' ? `再顯示 ${n} 個` : lang === 'ja' ? `さらに ${n} 件表示` : lang === 'ko' ? `${n}개 더 보기` : lang === 'es' ? `Mostrar ${n} más` : lang === 'fr' ? `Afficher ${n} de plus` : lang === 'de' ? `${n} weitere anzeigen` : lang === 'tr' ? `${n} tane daha göster` : `Show ${n} more`;
+    out.swarmSplitSub = (m, s) => lang === 'zh-CN' ? `主会话 ${m}% · 子代理 ${s}%` : lang === 'zh-TW' ? `主工作階段 ${m}% · 子代理 ${s}%` : lang === 'ja' ? `メイン ${m}% · 子 ${s}%` : lang === 'ko' ? `메인 ${m}% · 서브 ${s}%` : lang === 'es' ? `Principal ${m}% · Sub ${s}%` : lang === 'fr' ? `Principal ${m} % · Sous-agents ${s} %` : lang === 'de' ? `Haupt ${m} % · Sub ${s} %` : lang === 'tr' ? `Ana ${m}% · Swarm ${s}%` : lang === 'vi' ? `Chính ${m}% · Swarm ${s}%` : lang === 'pt-BR' ? `Principal ${m}% · Swarm ${s}%` : `Main ${m}% · Swarm ${s}%`;
+    out.showMoreN = (n) => lang === 'zh-CN' ? `再显示 ${n} 个` : lang === 'zh-TW' ? `再顯示 ${n} 個` : lang === 'ja' ? `さらに ${n} 件表示` : lang === 'ko' ? `${n}개 더 보기` : lang === 'es' ? `Mostrar ${n} más` : lang === 'fr' ? `Afficher ${n} de plus` : lang === 'de' ? `${n} weitere anzeigen` : lang === 'tr' ? `${n} tane daha göster` : lang === 'vi' ? `Hiện thêm ${n}` : lang === 'pt-BR' ? `Mostrar mais ${n}` : `Show ${n} more`;
     return out;
   }
 

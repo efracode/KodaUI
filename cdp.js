@@ -1,4 +1,4 @@
-// EFRA HARNESS CDP 核心兼容门面（Facade）：聚合 src/ 下无环分层模块，100% 保持历史导出与 CLI 契约
+// Obsidian Prism CDP 核心兼容门面（Facade）：聚合 src/ 下无环分层模块，100% 保持历史导出与 CLI 契约
 'use strict';
 
 const fs = require('fs');
@@ -31,15 +31,7 @@ const {
   createBundleCache,
 } = require('./src/compiler/bundle-cache.cjs');
 const teardown = require('./src/channels/teardown.cjs');
-const { createCoreChannelBuilders } = require('./src/channels/builders-core.cjs');
-const { createI18nChannelBuilders } = require('./src/channels/builders-i18n.cjs');
-const { createStudioChannelBuilders } = require('./src/channels/builders-studio.cjs');
-const { createAddonChannelBuilders } = require('./src/channels/builders-addons.cjs');
-const { createPrismDockChannelBuilders } = require('./src/channels/builders-prism-dock.cjs');
-const { createMascotBondBuilder } = require('./src/channels/builders-mascot-bond.cjs');
-const { createContextGuardChannelBuilders } = require('./src/channels/builders-context-guard.cjs');
-const { createTelemetryChannelBuilders } = require('./src/channels/builders-telemetry.cjs');
-const { createRuntimeChannelBuilders } = require('./src/channels/builders-runtime.cjs');
+const { createAllChannelBuilders } = require('./src/channels/builders-all.cjs');
 const { createChannelRegistry } = require('./src/channels/registry.cjs');
 
 const PLUGIN_VERSION = fsSafe.readPkgVersionSafe(ROOT_DIR);
@@ -80,39 +72,18 @@ bundleCache = createBundleCache({
   templates: ch1Templates,
 });
 
-const coreBuilders = createCoreChannelBuilders({
+const allBuilders = createAllChannelBuilders({
   rootDir: ROOT_DIR,
   pluginVersion: PLUGIN_VERSION,
   readConfig: configStore.readConfig,
-  detectSystemUiLocale: localeDialog.detectSystemUiLocale,
-  bundleCache,
-});
-const i18nBuilders = createI18nChannelBuilders({
-  rootDir: ROOT_DIR,
-  readConfig: configStore.readConfig,
-  detectSystemUiLocale: localeDialog.detectSystemUiLocale,
-  bundleCache,
-});
-const studioBuilders = createStudioChannelBuilders({
-  rootDir: ROOT_DIR,
-  readConfig: configStore.readConfig,
-  detectSystemUiLocale: localeDialog.detectSystemUiLocale,
-  bundleCache,
-});
-const addonBuilders = createAddonChannelBuilders({
-  rootDir: ROOT_DIR,
-  readConfig: configStore.readConfig,
   readProjectPartitionsData: configStore.readProjectPartitionsData,
+  detectSystemUiLocale: localeDialog.detectSystemUiLocale,
   bundleCache,
 });
-const runtimeBuilders = createRuntimeChannelBuilders({ rootDir: ROOT_DIR, readConfig: configStore.readConfig, bundleCache });
-const telemetryBuilders = createTelemetryChannelBuilders({ rootDir: ROOT_DIR, readConfig: configStore.readConfig, bundleCache });
-const dockBuilders = createPrismDockChannelBuilders({ rootDir: ROOT_DIR, readConfig: configStore.readConfig, bundleCache });
-const mascotBondBuilders = createMascotBondBuilder({ rootDir: ROOT_DIR, readConfig: configStore.readConfig, bundleCache });
-const contextGuardBuilders = createContextGuardChannelBuilders({ rootDir: ROOT_DIR, readConfig: configStore.readConfig, bundleCache });
 const channelRegistry = createChannelRegistry({
-  builders: { ...coreBuilders, ...i18nBuilders, ...studioBuilders, ...addonBuilders, ...runtimeBuilders, ...telemetryBuilders, ...dockBuilders, ...contextGuardBuilders },
+  builders: allBuilders,
   readConfig: configStore.readConfig,
+  teardownMap: teardown.CHANNEL_TEARDOWN_MAP,
 });
 
 const { setChannelMemCache: _dropSetChannelMemCache, ...publicBundleCache } = bundleCache;
@@ -142,6 +113,11 @@ module.exports = {
   WALLPAPER_BINDING: schema.WALLPAPER_BINDING,
   SUGGESTER_BINDING: schema.SUGGESTER_BINDING,
   PARTITIONS_BINDING: schema.PARTITIONS_BINDING,
+  PRISM_DOCK_BINDING: schema.PRISM_DOCK_BINDING,
+  PROMPT_ENHANCER_BINDING: schema.PROMPT_ENHANCER_BINDING || '__agPrismPromptEnhancerCall',
+  COMPOSER_DRAFTS_BINDING: schema.COMPOSER_DRAFTS_BINDING || '__agPrismComposerDraftsRpc',
+  CODEX_MEDIA_BINDING: schema.CODEX_MEDIA_BINDING || '__agPrismCodexMediaRpc',
+  VISUAL_CAPTURE_BINDING: schema.VISUAL_CAPTURE_BINDING || '__agPrismVisualCaptureRpc',
   PORT_FILE: fsSafe.PORT_FILE,
   PID_FILE,
   CONFIG_FILE: configStore.CONFIG_FILE,
@@ -186,6 +162,8 @@ module.exports = {
   LINUX_DESKTOP_SHADOW_MARKER: linuxDesktop.LINUX_DESKTOP_SHADOW_MARKER,
   LINUX_GOMEMLIMIT_LINE_RE: linuxDesktop.LINUX_GOMEMLIMIT_LINE_RE,
   hasRemoteDebuggingPortSwitch: shortcutFlags.hasRemoteDebuggingPortSwitch,
+  hasRemoteDebuggingPipeSwitch: shortcutFlags.hasRemoteDebuggingPipeSwitch,
+  extractRemoteDebuggingPort: shortcutFlags.extractRemoteDebuggingPort,
   appendCdpFlagToArguments: shortcutFlags.appendCdpFlagToArguments,
   stripCdpFlagFromArguments: shortcutFlags.stripCdpFlagFromArguments,
   isAntigravityShortcutTarget: shortcutFlags.isAntigravityShortcutTarget,
@@ -249,10 +227,6 @@ module.exports = {
   buildConfigRefreshExpression: ch1Templates.buildConfigRefreshExpression,
   buildInjectExpression: bundleCache.buildInjectExpression,
   ...publicBundleCache,
-  ...coreBuilders,
-  ...i18nBuilders,
-  ...studioBuilders,
-  ...addonBuilders,
   readWindowsPreferredUiLanguage: localeDialog.readWindowsPreferredUiLanguage,
   detectSystemUiLocale: localeDialog.detectSystemUiLocale,
   resolveSystemLangNode: ch1Templates.resolveSystemLangNode,
@@ -260,11 +234,7 @@ module.exports = {
   buildRelaunchDialogCopy: localeDialog.buildRelaunchDialogCopy,
   DEFERRED_ROOT_MODULES: partPreprocess.DEFERRED_ROOT_MODULES,
   ...publicTeardown,
-  ...runtimeBuilders,
-  ...telemetryBuilders,
-  ...dockBuilders,
-  ...mascotBondBuilders,
-  ...contextGuardBuilders,
+  ...allBuilders,
   ...publicChannelRegistry,
 };
 

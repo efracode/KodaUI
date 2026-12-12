@@ -1,5 +1,5 @@
 /**
- * EFRA HARNESS — Pure WebGL2 V12 In-Flow Desk Dock Suite: Heavy CNC Step-Bezel Dual Peripherals
+ * Obsidian Prism — Pure WebGL2 V12 In-Flow Desk Dock Suite: Heavy CNC Step-Bezel Dual Peripherals
  * (18×7 Main Periodic Monolith + 2×3 Aux Macro Pad), `#0 Orch` Latching Mechanical Toggle Switch,
  * Dynamic Dimmed Blind State, Effort-Scaled Dual-Core Micro-Crystal Field & 1:1 Co-Orbit Engine
  *
@@ -1948,7 +1948,7 @@
     /**
      * 生成 V10 重型 CNC 客制化铝坨坨外壳网格（buildChassisMesh）：
      * - 加厚阳极氧化铝壁厚（±9.68U × [-3.86, 4.62]）+ Mode/Keycult 标志性双层内沉阶梯倒角（Step-Bezel）
-     * - 侧腰隐藏式极细匀光棱镜导光腰线（呼应 EFRA HARNESS 主题，克制深嵌）
+     * - 侧腰隐藏式极细匀光棱镜导光腰线（呼应 Obsidian Prism 主题，克制深嵌）
      * - 彻底移除顶部错位银灰长条暗槽，顶额呈完整纯粹重型阳极铝面
      * - 第 3~12 列、第 1~3 行升级为 R=0.16U 圆角 CNC 内凹斜面金属屏幕外框（随视角与鼠标流转冷冽微光谱高光，零直角生硬白线）
      */

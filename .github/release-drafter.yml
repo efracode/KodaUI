@@ -1,4 +1,4 @@
-name-template: 'EFRA CUSTOM UI v$RESOLVED_VERSION'
+name-template: 'Obsidian Prism v$RESOLVED_VERSION'
 tag-template: 'v$RESOLVED_VERSION'
 change-template: '- $TITLE (#$NUMBER) @$AUTHOR'
 

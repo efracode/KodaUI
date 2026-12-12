@@ -65,7 +65,7 @@
 
   function markNoTranslate(el) {
     if (!el || typeof el.setAttribute !== 'function') return el;
-    for (const [k, v] of [['data-ag-prism-cg-owned', '1'], ['data-ag-no-i18n', '1'], ['translate', 'no'], ['data-no-translate', 'true'], ['data-ag-localization-skip', 'true'], ['data-antigravity-zh-skip', '1']]) {
+    for (const [k, v] of [['data-ag-prism-cg-owned', '1'], ['data-ag-no-i18n', '1'], ['translate', 'no'], ['data-no-translate', 'true'], ['data-ag-localization-skip', 'true'], ['data-antigravity-zh-skip', '1'], ['data-agi18n-ignore', 'true']]) {
       el.setAttribute(k, v);
     }
     return el;

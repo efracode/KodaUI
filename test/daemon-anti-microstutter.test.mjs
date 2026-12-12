@@ -411,12 +411,13 @@ test('2. GetCascadeTrajectory incremental unchanged path skips 8 MiB projection 
   sandbox.globalThis = sandbox;
   vm.createContext(sandbox);
 
-  // Legacy call without lastStepCount/lastStepSig -> full projection returned
+  // Legacy call without lastStepCount/lastStepSig -> full projection returned (packed JSON fast-path for >=256 steps)
   const fullRes = await vm.runInContext(buildRendererRpcExpression('GetCascadeTrajectory', { cascadeId: CID_1 }), sandbox);
   assert.equal(fullRes.ok, true);
-  assert.equal(fullRes.data.unchanged, undefined);
-  assert.equal(fullRes.data.trajectory.steps.length, 400);
-  assert.ok(typeof fullRes.data.lastStepSig === 'string' && fullRes.data.lastStepSig.length > 0);
+  const fullData = typeof fullRes.packed === 'string' ? JSON.parse(fullRes.packed) : fullRes.data;
+  assert.equal(fullData.unchanged, undefined);
+  assert.equal(fullData.trajectory.steps.length, 400);
+  assert.ok(typeof fullData.lastStepSig === 'string' && fullData.lastStepSig.length > 0);
   assert.ok(middleStepReads >= 398);
 
   // Incremental call with matching lastStepCount + lastStepSig -> unchanged:true with 0 middle-step reads!
@@ -425,7 +426,7 @@ test('2. GetCascadeTrajectory incremental unchanged path skips 8 MiB projection 
     buildRendererRpcCallExpression('GetCascadeTrajectory', {
       cascadeId: CID_1,
       lastStepCount: 400,
-      lastStepSig: fullRes.data.lastStepSig,
+      lastStepSig: fullData.lastStepSig,
     }),
     sandbox
   );
@@ -445,13 +446,14 @@ test('2. GetCascadeTrajectory incremental unchanged path skips 8 MiB projection 
     buildRendererRpcCallExpression('GetCascadeTrajectory', {
       cascadeId: CID_1,
       lastStepCount: 400,
-      lastStepSig: fullRes.data.lastStepSig,
+      lastStepSig: fullData.lastStepSig,
     }),
     sandbox
   );
   assert.equal(changedRes.ok, true);
-  assert.equal(changedRes.data.unchanged, undefined);
-  assert.equal(changedRes.data.trajectory.steps.length, 400);
+  const changedData = typeof changedRes.packed === 'string' ? JSON.parse(changedRes.packed) : changedRes.data;
+  assert.equal(changedData.unchanged, undefined);
+  assert.equal(changedData.trajectory.steps.length, 400);
 
   // MetricsStore.session reuses cached entry.data cleanly when client.trajectory returns { unchanged: true }
   const tmpDir = makeTempDir('prism-store-inc-');
@@ -497,7 +499,7 @@ test('3. pulse-vial-bridge 0 :has(), GPU-only pv-in, data-has-quota sync, domBus
   // Static + decoded CSS hygiene
   const bridgeSrc = fs.readFileSync(path.join(ROOT, 'pulse-vial-bridge.js'), 'utf8');
   assert.equal(bridgeSrc.includes(':has('), false, 'pulse-vial-bridge.js source must have 0 :has(');
-  const ctx = { G: {}, L9: require('../vendor/pulse-dashboard/telemetry-popover-layout.js') };
+  const ctx = { G: {} };
   vm.runInNewContext(bridgeSrc.slice(bridgeSrc.indexOf('let N=null'), bridgeSrc.indexOf(',L0=Z(')) + '; globalThis.__CSS = CSS;', ctx);
   assert.equal(ctx.__CSS.includes(':has('), false, 'Decoded pulse-vial-bridge CSS must have 0 :has(');
   assert.ok(ctx.__CSS.includes('#context-card[data-has-quota="1"]'), 'Decoded CSS must target #context-card[data-has-quota="1"]');
@@ -615,7 +617,6 @@ test('3. pulse-vial-bridge 0 :has(), GPU-only pv-in, data-has-quota sync, domBus
     const fakeEntry = {
       mainFrameId: 'F1',
       hasFrameTree: true,
-      sidebarHostVerified: true,
       contextFrames: new Map([[1, { isDefault: true, type: 'default', frameId: 'F1' }]]),
       session: { closed: false, async send(m, p) { if (m === 'Runtime.evaluate') sentExprs.push(p.expression); return {}; } },
     };
@@ -944,7 +945,6 @@ test('7. telemetry-cache 0-JSON.stringify dirty diff, DaemonLogger async buffer 
     const entry = {
       mainFrameId: 'F1',
       hasFrameTree: true,
-      sidebarHostVerified: true,
       contextFrames: new Map([[1, { isDefault: true, type: 'default', frameId: 'F1' }]]),
       session: {
         closed: false,
@@ -1101,7 +1101,6 @@ test('8. Wave P3-D: Metrics delta {unchanged:true} protocol, client.mjs incremen
   const entry = {
     mainFrameId: 'F1',
     hasFrameTree: true,
-    sidebarHostVerified: true,
     contextFrames: new Map([[1, { isDefault: true, type: 'default', frameId: 'F1' }]]),
     session: { closed: false, async send(m, p) { if (m === 'Runtime.evaluate') sentExprs.push(p.expression); return {}; } },
   };
@@ -1297,4 +1296,70 @@ test('Metrics delta requires the same quota context even for identical quota val
   assert.equal(buildMetricsBindingReply(snap, request).unchanged, true);
   assert.equal(buildMetricsBindingReply(snap, { ...request, quotaContext: 'account-b' }).unchanged, undefined);
   assert.notEqual(buildMetricsBindingReply({ ...snap, quotaContext: 'account-b' }, request).sig, first.sig);
+});
+
+test('#1801 P1-1: inline-fallback eSn never falls back to full-subtree vw.textContent when 0 turn bubbles match', async () => {
+  const fbSrc = fs.readFileSync(path.join(ROOT, 'vendor', 'pulse-dashboard', 'inline-fallback.js'), 'utf8');
+  assert.equal(
+    fbSrc.includes('vw?.textContent') || fbSrc.includes('vw.textContent'),
+    false,
+    'inline-fallback.js must NOT read vw.textContent full conversation subtree fallback'
+  );
+
+  let fullSubtreeReads = 0;
+  const fakeConvView = {
+    querySelector: () => null,
+    querySelectorAll: () => [],
+    get textContent() {
+      fullSubtreeReads += 1;
+      return 'huge conversation subtree text '.repeat(5000);
+    },
+  };
+  const fakeDoc = {
+    hidden: false,
+    documentElement: { getAttribute: () => null, setAttribute() {}, removeAttribute() {} },
+    body: { contains: () => false },
+    querySelector: (sel) => (String(sel).includes('conversation-view') ? fakeConvView : null),
+    querySelectorAll: () => [],
+    getElementById: () => null,
+    addEventListener() {},
+    removeEventListener() {},
+  };
+  const fakeWin = {
+    document: fakeDoc,
+    location: { pathname: '/c/11111111-1111-1111-1111-111111111111', href: '', hash: '', search: '' },
+    addEventListener() {},
+    removeEventListener() {},
+  };
+
+  const ctl = inlineFallbackMod.createTelemetryController({ window: fakeWin, document: fakeDoc });
+  try {
+    ctl.sync();
+    const snap = await fakeWin.__agPrismMetricsBridge.getMetrics({ conversationId: '11111111-1111-1111-1111-111111111111' });
+    assert.equal(snap.connection, 'local-estimate');
+    assert.equal(fullSubtreeReads, 0, 'eSn must NOT touch vw.textContent when 0 turn bubbles exist');
+    assert.equal(snap.speed.context.usedTokens, 8400, 'Empty conversation baseline estimate must stay at 8400 tokens');
+  } finally {
+    ctl.destroy();
+  }
+});
+
+
+test('8c. Metrics delta fast path survives a JSON round-tripped quotaContext from the client', async () => {
+  const { buildMetricsBindingReply } = await import('../src/daemon/metrics-delta.mjs');
+  const snap = {
+    connection: 'live',
+    transport: 'renderer-proxy',
+    serverTime: 1000,
+    quotaContext: { plan: 'pro', usedFraction: 0.42, resetsAt: '2026-12-09T00:00:00Z' },
+    groups: [{ id: 'gemini', name: 'Gemini', windows: { '5h': { remainingFraction: 0.8, available: true } } }],
+    conversations: [{ id: 'c1', title: 'x' }],
+  };
+  const first = buildMetricsBindingReply(snap, { includeConversations: true, lastSig: 'stale-sig' });
+  assert.equal(typeof first.sig, 'string', 'first poll must carry a signature');
+  // RpcDispatcher forwards the client input straight from JSON, so quotaContext arrives as a new object.
+  const wireInput = JSON.parse(JSON.stringify({ includeConversations: true, lastSig: first.sig, quotaContext: snap.quotaContext }));
+  const second = buildMetricsBindingReply({ ...snap, serverTime: 999999 }, wireInput);
+  assert.equal(second.unchanged, true, 'matching sig + re-sent quotaContext must still take the unchanged fast path');
+  assert.equal(second.conversations, undefined, 'unchanged reply must not carry the conversation list');
 });

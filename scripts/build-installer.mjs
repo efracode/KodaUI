@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-// Build standalone Windows installer.exe & watcher.exe for EFRA CUSTOM UI & EFRA HARNESS (obsidian-prism).
+// Build standalone Windows installer.exe & watcher.exe for Obsidian Prism (obsidian-prism).
 // Zero external npm dependencies: uses built-in Node zlib + Windows .NET Framework csc.exe.
 // Supports SignPath Foundation two-step signing:
 //   Step 1: node scripts/build-installer.mjs --watcher-only --out dist/unsigned/obsidian-prism-watcher.exe
 //   (Sign obsidian-prism-watcher.exe via SignPath)
-//   Step 2: node scripts/build-installer.mjs --prebuilt-watcher dist/signed/obsidian-prism-watcher.exe --out dist/unsigned/efra-harness-installer.exe
-//   (Sign efra-harness-installer.exe via SignPath)
+//   Step 2: node scripts/build-installer.mjs --prebuilt-watcher dist/signed-watcher/obsidian-prism-watcher.exe --out dist/unsigned/obsidian-prism-installer.exe
+//   (Sign obsidian-prism-installer.exe via SignPath)
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -17,7 +17,7 @@ import {
   cdp,
   VALIDATORS,
   createManifest,
-  resolveActiveConfigFile,
+  resolveActiveConfigPayload,
   collectOptionalOmniTopEntries,
   collectNativePluginEntries,
   createInstallManifestPayload,
@@ -50,7 +50,7 @@ function resolveBuildVersion(overrideVersion = null) {
       }
     } catch {}
   }
-  const parsed = parseSemver(raw || cdp.PLUGIN_VERSION || '1.0.14');
+  const parsed = parseSemver(raw || cdp.PLUGIN_VERSION || '1.1.0-beta.1');
   if (!parsed) {
     throw new Error(`Invalid package version for PE metadata: "${raw}"`);
   }
@@ -72,9 +72,9 @@ function generateAssemblyInfoCs({ title, description, version, windows4 }) {
     '',
     `[assembly: AssemblyTitle("${escapeCSharpString(title)}")]`,
     `[assembly: AssemblyDescription("${escapeCSharpString(description)}")]`,
-    '[assembly: AssemblyCompany("EFRA")]',
-    '[assembly: AssemblyProduct("EFRA CUSTOM UI")]',
-    `[assembly: AssemblyCopyright("Copyright (c) ${year} EFRA. Licensed under GPL-3.0-only.")]`,
+    '[assembly: AssemblyCompany("Obsidian Prism Open Source Contributors")]',
+    '[assembly: AssemblyProduct("Obsidian Prism")]',
+    `[assembly: AssemblyCopyright("Copyright (c) ${year} Obsidian Prism Contributors. Licensed under GPL-3.0-only.")]`,
     `[assembly: AssemblyVersion("${escapeCSharpString(windows4)}")]`,
     `[assembly: AssemblyFileVersion("${escapeCSharpString(windows4)}")]`,
     `[assembly: AssemblyInformationalVersion("${escapeCSharpString(version)}")]`,
@@ -87,8 +87,8 @@ function compileWatcherBinary({ csc, icoPath, stageDir, watcherOut, verInfo }) {
   fs.writeFileSync(
     watcherAsmInfoPath,
     generateAssemblyInfoCs({
-      title: 'EFRA HARNESS Watcher',
-      description: 'EFRA HARNESS Background Optical Bridge Watcher for Antigravity',
+      title: 'Obsidian Prism Watcher',
+      description: 'Obsidian Prism Background Optical Bridge Watcher for Antigravity',
       version: verInfo.version,
       windows4: verInfo.windows4,
     }),
@@ -200,7 +200,7 @@ function buildInstaller({
       compileWatcherBinary({ csc, icoPath, stageDir, watcherOut: watcherPath, verInfo });
     }
 
-    const activeConfigFile = resolveActiveConfigFile(configPath);
+    const activeConfigPayload = resolveActiveConfigPayload(configPath);
     const optionalOmniTopEntries = collectOptionalOmniTopEntries();
     const watcherBytes = fs.readFileSync(watcherPath);
 
@@ -208,7 +208,7 @@ function buildInstaller({
       { name: 'obsidian-prism-watcher.exe', data: watcherBytes },
       { name: 'manifest.json', data: Buffer.from(manifestJson, 'utf8') },
       { name: 'style.css', data: Buffer.from(cdp.readCss(), 'utf8') },
-      { name: 'config.json', data: fs.readFileSync(activeConfigFile) },
+      { name: 'config.json', data: activeConfigPayload },
       { name: 'config.example.json', data: fs.readFileSync(path.join(ROOT_DIR, 'config.example.json')) },
       ...manifest.parts.map((part) => ({
         name: part,
@@ -216,7 +216,7 @@ function buildInstaller({
       })),
       ...optionalOmniTopEntries,
     ];
-    const nativeEntries = collectNativePluginEntries(activeConfigFile);
+    const nativeEntries = collectNativePluginEntries(activeConfigPayload);
     const installManifestPayload = createInstallManifestPayload({
       version: verInfo.version,
       installEntries: topEntries,
@@ -237,8 +237,8 @@ function buildInstaller({
     fs.writeFileSync(
       installerAsmInfoPath,
       generateAssemblyInfoCs({
-        title: 'EFRA HARNESS Installer',
-        description: 'EFRA CUSTOM UI & EFRA HARNESS Standalone Installer & Uninstaller for Antigravity',
+        title: 'Obsidian Prism Installer',
+        description: 'Obsidian Prism Standalone Installer & Uninstaller for Antigravity',
         version: verInfo.version,
         windows4: verInfo.windows4,
       }),

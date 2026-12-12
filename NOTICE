@@ -1,18 +1,18 @@
-Koda UI (formerly EFRA CUSTOM UI & EFRA HARNESS) — Optical UI, Terminal Overlay & Runtime Harness for Antigravity
-Copyright (C) 2026 EFRA (https://github.com/efracode/EFRA-HARNESS)
+Obsidian Prism (黑曜棱镜) — Optical UI, Motion & Thought Suite for Antigravity
+Copyright (C) 2026 RMvdesi (https://github.com/RMvdesi/obsidian-prism)
 
 ================================================================================
 1. PRIMARY LICENSE & DOWNSTREAM DERIVATIVE OBLIGATIONS (GPL-3.0 + Section 7)
 ================================================================================
 
-EFRA CUSTOM UI and EFRA HARNESS as a unified work and all original modules
-authored for this project are licensed under the GNU General Public License v3.0
-(GPL-3.0-only). See the `LICENSE` file in the root directory for the full text.
+Obsidian Prism as a unified work and all original modules authored for this
+project are licensed under the GNU General Public License v3.0 (GPL-3.0-only).
+See the `LICENSE` file in the root directory for the full license text.
 
 Pursuant to Sections 4, 5, and 7 of the GNU General Public License v3.0, any
 person or entity distributing copies, modified versions, ports, repackaged
-installers, or derivative works based on EFRA CUSTOM UI / EFRA HARNESS MUST
-comply with all of the following conditions:
+installers, or derivative works based on Obsidian Prism MUST comply with all of
+the following conditions:
 
   (a) Copyleft / Open-Source Reciprocity (Sections 5 & 6):
       Any modified or derivative work distributed in source, bundled script, or
@@ -24,46 +24,28 @@ comply with all of the following conditions:
   (b) Preservation of Legal & Attribution Notices (Section 7(b)):
       You MUST retain all copyright notices, this `NOTICE` file, the
       `THIRD_PARTY_NOTICES.md` file, and visible attribution crediting the
-      project and author:
-        - Project: EFRA CUSTOM UI & EFRA HARNESS
-        - Author:  EFRA
-        - Source:  https://github.com/efracode/EFRA-HARNESS
+      original project and author:
+        - Project: Obsidian Prism
+        - Author:  RMvdesi
+        - Source:  https://github.com/RMvdesi/obsidian-prism
       If the derivative work includes an interactive settings or "About" UI
       where legal notices or credits are displayed, equivalent attribution to
-      EFRA CUSTOM UI / EFRA HARNESS (EFRA) and its upstream contributors MUST
-      be preserved.
+      Obsidian Prism (RMvdesi) and its upstream contributors MUST be preserved.
 
   (c) Prominent Modification Marking & Non-Endorsement (Sections 5(a), 7(c)-(e)):
       Modified files and derivative distributions MUST carry prominent notices
       stating that you changed the files and the date of modification. You may
-      NOT use the names "EFRA CUSTOM UI", "EFRA HARNESS", or the author handle
-      "EFRA" to endorse or promote derived products or misrepresent modified
-      versions as official releases without prior written permission.
+      NOT use the name "Obsidian Prism" or the author handle "RMvdesi" to
+      endorse or promote derived products or misrepresent modified versions as
+      official releases without prior written permission.
 
 ================================================================================
-2. UPSTREAM CODEBASE COPYRIGHT — OBSIDIAN PRISM (GPL-3.0-ONLY)
+2. ABSORBED UPSTREAM OPEN-SOURCE COMPONENTS (MIT LICENSE — GPL-3.0 COMPATIBLE)
 ================================================================================
 
-EFRA CUSTOM UI & EFRA HARNESS is a modified and rebranded derivative work based
-on the upstream open-source codebase **Obsidian Prism**:
-
-  - Upstream Repository: https://github.com/RMvdesi/obsidian-prism
-  - Copyright:           Copyright (C) 2026 RMvdesi
-  - License:             GNU General Public License v3.0 (GPL-3.0-only)
-
-Pursuant to GPL-3.0 Section 5(a), this derivative work was forked, rebranded,
-and further modified by **EFRA** (https://github.com/efracode/EFRA-HARNESS)
-starting December 2026 (including the Hacker-Green Optical UI, Terminal Overlay,
-EFRA brand identity, and runtime/installer enhancements). All original copyright
-notices of RMvdesi / Obsidian Prism are preserved in full.
-
-================================================================================
-3. ABSORBED UPSTREAM OPEN-SOURCE COMPONENTS (MIT LICENSE — GPL-3.0 COMPATIBLE)
-================================================================================
-
-EFRA CUSTOM UI & EFRA HARNESS incorporates and adapts components from the
-following permissively licensed (MIT) open-source projects, whose original
-copyright and permission notices are preserved in full in `THIRD_PARTY_NOTICES.md`:
+Obsidian Prism incorporates and adapts components from the following permissively
+licensed (MIT) open-source projects, whose original copyright and permission
+notices are preserved in full in `THIRD_PARTY_NOTICES.md`:
 
   - 0DNANCY/agy-claude-style (https://github.com/0DNANCY/agy-claude-style)
     Copyright (c) 2026 0DNANCY — MIT License (compatible with GPL-3.0-only)
@@ -85,10 +67,9 @@ Design & interaction inspiration is also gratefully credited to:
   - wp3171216237/dsh-TUI (Deepy DeepSeek pixel whale design & water-spout inspiration, MIT License)
 
 ================================================================================
-4. NON-AFFILIATION DISCLAIMER
+3. NON-AFFILIATION DISCLAIMER
 ================================================================================
 
-EFRA CUSTOM UI & EFRA HARNESS is an independent open-source project by EFRA and
-is not affiliated with or endorsed by Google LLC. "Antigravity" and "Google"
-are trademarks or product names of Google LLC, referenced solely to describe
-compatibility.
+Obsidian Prism is an independent open-source project and is not affiliated with
+or endorsed by Google LLC. "Antigravity" and "Google" are trademarks or product
+names of Google LLC, referenced solely to describe compatibility.

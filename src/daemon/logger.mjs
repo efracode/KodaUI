@@ -1,4 +1,4 @@
-// EFRA HARNESS 守护进程日志子组件（0o600 权限、高频突发合并缓冲、错误级同步直写、双文件安全轮转与脱敏，Tier 0）
+// Obsidian Prism 守护进程日志子组件（0o600 权限、高频突发合并缓冲、错误级同步直写、双文件安全轮转与脱敏，Tier 0）
 import fs from 'node:fs';
 import { sanitizeSecretText, sanitizeLogLine } from '../../sidecars/daemon/redact.mjs';
 

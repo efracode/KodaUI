@@ -14,7 +14,7 @@ const {
 } = require('../utils/fs-safe.cjs');
 const { isEligibleTarget, isSwarmSidecarUrl } = require('../cdp/transport.cjs');
 const { parseWindowsTasklistCsv } = require('./process-probe.cjs');
-const { CDP_OPT_IN_SWITCH, isAntigravityShortcutTarget, isAntigravityLinuxTarget } = require('./shortcut-flags.cjs');
+const { CDP_OPT_IN_SWITCH, isAntigravityShortcutTarget } = require('./shortcut-flags.cjs');
 const {
   resolveWindowsDetachedNodeRuntime,
   normalizeLoopbackPort,
@@ -352,13 +352,10 @@ function createRelaunchHelper({ rootDir = path.resolve(__dirname, '..', '..'), c
   async function runWindowsDetachedRelaunchTask(task = {}, hooks = {}) {
     const hostPid = Number(task && task.hostPid) || 0;
     const exePath = String((task && task.exePath) || '').trim() || resolveInstalledAntigravityExeWin();
-    if (!exePath || !isAntigravityShortcutTarget(exePath)) {
-      return { ok: false, relaunched: false, reason: 'untrusted-exe-path' };
-    }
-    const safeArgs = Array.isArray(task && task.args)
-      ? task.args.map((a) => String(a)).filter((a) => a === CDP_OPT_IN_SWITCH || /^--remote-debugging-port=\d{1,5}$/.test(a))
-      : [];
-    const launchArgs = safeArgs.length > 0 ? safeArgs : [CDP_OPT_IN_SWITCH];
+    const launchArgs =
+      Array.isArray(task && task.args) && task.args.length > 0
+        ? task.args.map((a) => String(a))
+        : [CDP_OPT_IN_SWITCH];
     const maxWaitMs = Math.max(200, Math.min(180000, Number(task && task.maxWaitMs) || 25000));
     const pollMs = Math.max(20, Math.min(2000, Number(task && task.pollMs) || 250));
     const settleMs = Math.max(0, Math.min(10000, Number((task && task.settleMs) ?? 350)));
@@ -581,10 +578,6 @@ function createRelaunchHelper({ rootDir = path.resolve(__dirname, '..', '..'), c
 
     if (effectivePlatform === 'linux') {
       const exePath = String(task.exePath || '').trim();
-      const base = path.posix.basename(exePath.replace(/\\/g, '/'));
-      if (!exePath || !/^antigravity(?:[-_.a-z0-9]*)?$/i.test(base)) {
-        return { spawned: false, reason: 'untrusted-exe-path' };
-      }
       const cleanEnv = { ...(opts.env || process.env) };
       delete cleanEnv.ELECTRON_RUN_AS_NODE;
       const child = spawnFn('/bin/sh', ['-c', LINUX_DETACHED_RELAUNCH_SH, '--', String(hostPid), exePath], {

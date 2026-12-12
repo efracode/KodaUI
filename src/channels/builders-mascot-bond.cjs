@@ -13,7 +13,7 @@ const { reconcileConfigAliases } = require('../config/schema.cjs');
 const { minifySingleSource } = require('../compiler/js-string-pool.cjs');
 const { resolveBundleCachePathOption } = require('../compiler/cache-validate.cjs');
 const { CHANNEL_MAIN_FRAME_HOST_GUARD } = require('./host-guard.cjs');
-const tagChannelExpressionHash = (expr) => expr;
+const { tagChannelExpressionHash } = require('./channel-spec.cjs');
 
 const DEFAULT_ROOT_DIR = path.resolve(__dirname, '..', '..');
 

@@ -1,21 +1,18 @@
 cff-version: 1.2.0
-message: "If you build upon, fork, or reference Koda UI (formerly EFRA CUSTOM UI & EFRA HARNESS) in derivative software or publications, please cite this repository and preserve attribution per GPL-3.0 and NOTICE."
+message: "If you build upon, fork, or reference Obsidian Prism in derivative software or publications, please cite this repository and preserve attribution per GPL-3.0 and NOTICE."
 type: software
-title: "Koda UI"
-abstract: "Koda UI (by EFRA) — Modular hacker-green optical UI themes, ASCII terminal overlay, split-rate WebGL2 rendering, host workbench enhancements, dual-window quota telemetry, reasoning effort slider, and dual-mode thought translator plugin for Antigravity."
+title: "Obsidian Prism"
+abstract: "Modular optical UI themes, split-rate WebGL2 rendering, host workbench enhancements, dual-window quota telemetry, reasoning effort slider, and dual-mode thought translator plugin for Antigravity."
 authors:
-  - name: "EFRA"
-    website: "https://github.com/efracode"
-version: 1.0.14
+  - name: "RMvdesi"
+    website: "https://github.com/RMvdesi"
+version: 1.1.0-beta.1
 date-released: "2026-11-28"
 license: GPL-3.0-only
-repository-code: "https://github.com/efracode/KodaUI"
-url: "https://github.com/efracode/KodaUI"
+repository-code: "https://github.com/RMvdesi/obsidian-prism"
+url: "https://github.com/RMvdesi/obsidian-prism"
 keywords:
   - antigravity
-  - efra
-  - efra-custom-ui
-  - efra-harness
   - optical-ui
   - spring-animation
   - webgl2
