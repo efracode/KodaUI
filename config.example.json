@@ -66,5 +66,10 @@
   "pollIntervalMs": 2500,
   "themeOverride": "auto",
   "hiddenDockTabs": "",
-  "prismDockPinned": false
+  "prismDockPinned": false,
+  "composerDrafts": "on",
+  "hostPerf": "on",
+  "codexFlow": "on",
+  "sideStage": "on",
+  "sideStageMiniPod": "off"
 }

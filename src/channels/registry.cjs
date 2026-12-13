@@ -3,6 +3,7 @@
 
 const { reconcileConfigAliases } = require('../config/schema.cjs');
 const { CHANNEL_TEARDOWN_MAP } = require('./channel-teardowns.cjs');
+const { buildV11ChannelSpecs } = require('./specs-v11.cjs');
 
 // Ch8 3D 元素周期表模块文件清单（唯一声明源，打破 registry <-> builders-studio 环依赖）
 const PERIODIC_PICKER_MODULE_FILES = Object.freeze([
@@ -527,6 +528,7 @@ const CHANNEL_STATIC_SPECS = Object.freeze([
     defaultShouldEnable: (cfg) => cfg?.contextGuard === 'on' || cfg?.contextGuard === true,
     cfgSig: (cfg) => (cfg?.contextGuard === 'on' || cfg?.contextGuard === true ? `on:${String(cfg?.compactThreshold || '80')}:${resolveChannelLocaleSig(cfg)}` : 'off'),
   }),
+  ...buildV11ChannelSpecs({ defineSpec, resolveChannelLocaleSig }),
 ]);
 
 // 从唯一真相源自动派生：磁盘缓存键清单、缓存格式映射、Runtime 下沉通道 ID 清单
@@ -637,6 +639,10 @@ function createChannelRegistry({ builders, readConfig }) {
     bindEntry('projectPartitions', builders.shouldEnableProjectPartitions, builders.buildProjectPartitionsExpression),
     bindEntry('prismDock', builders.shouldEnablePrismDock, builders.buildPrismDockExpression),
     bindEntry('contextGuard', builders.shouldEnableContextGuard, builders.buildContextGuardChannel),
+    bindEntry('composerDrafts', builders.shouldEnableComposerDrafts, builders.buildComposerDraftsChannel),
+    bindEntry('hostPerf', builders.shouldEnableHostPerf, builders.buildHostPerfChannel),
+    bindEntry('codexFlow', builders.shouldEnableCodexFlow, builders.buildCodexFlowChannel),
+    bindEntry('sideStage', builders.shouldEnableSideStage, builders.buildSideStageChannel),
   ]);
 
   const registryById = new Map(CHANNEL_REGISTRY.map((ch) => [ch.id, ch]));
