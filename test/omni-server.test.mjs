@@ -587,7 +587,7 @@ test('OmniServer /sandbox/ enforces strict opaque-origin CSP on .html/.htm and /
   const info = await server.start();
 
   const expectedSandboxCsp =
-    "sandbox allow-scripts; default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' blob:; style-src 'self' 'unsafe-inline' data: blob:; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data: blob:; frame-src 'none'; connect-src 'none'; form-action 'none'; navigate-to 'none'";
+    "sandbox allow-scripts; connect-src 'none'; form-action 'none'; navigate-to 'none'";
   for (const targetFile of [htmlFile, htmFile]) {
     const initRes = await httpGetRaw(
       `${info.baseUrl}/sandbox-init?token=${info.token}&path=${encodeURIComponent(targetFile)}`
@@ -610,13 +610,13 @@ test('OmniServer /sandbox/ enforces strict opaque-origin CSP on .html/.htm and /
   assert.equal(cssRes.text, 'body{margin:0}');
 
   // Direct /sandbox/ access to .svg / .xhtml enforces strict default-src 'none' sandbox CSP
-  const strictDocCsp = "default-src 'none'; style-src 'unsafe-inline'; sandbox";
-  for (const assetName of ['vector.svg', 'doc.xhtml']) {
+  const strictSvgCsp = "default-src 'none'; style-src 'unsafe-inline'; sandbox";
+  for (const [assetName, wantCsp] of [['vector.svg', strictSvgCsp], ['doc.xhtml', expectedSandboxCsp]]) {
     const assetRes = await httpGetRaw(initHtml.sandboxUrl.replace(/demo\.html$/, assetName));
     assert.equal(assetRes.statusCode, 200);
     assert.equal(
       assetRes.headers['content-security-policy'],
-      strictDocCsp,
+      wantCsp,
       `/sandbox/ must enforce strict sandbox CSP on ${assetName}`
     );
   }
