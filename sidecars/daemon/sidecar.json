@@ -1,7 +1,7 @@
 {
   "command": "node",
   "args": [
-    "main.mjs"
+    "boot.mjs"
   ],
   "restart_policy": "always",
   "display_name": "Koda UI Daemon",

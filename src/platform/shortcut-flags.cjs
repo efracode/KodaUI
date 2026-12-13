@@ -149,6 +149,8 @@ function isMainAntigravityProcessSignature(imageName, commandLine = '') {
     normCmd.includes('register_loader.js') ||
     normCmd.includes('sidecars/daemon/main.mjs') ||
     normCmd.includes('/daemon/main.mjs') ||
+    normCmd.includes('sidecars/daemon/boot.mjs') ||
+    normCmd.includes('/daemon/boot.mjs') ||
     normCmd.includes('/watch.js') ||
     normCmd.includes('--run-guard') ||
     normCmd.includes('antigravity-tools') ||

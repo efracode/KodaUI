@@ -1739,7 +1739,8 @@ async function installPlugin(opts = {}) {
   let liveCheck = { cdpPort: null, attachedPages: [] };
 
   if (startDaemon) {
-    const daemonScript = path.join(targetDir, "sidecars", "daemon", "main.mjs");
+    const bootScript = path.join(targetDir, "sidecars", "daemon", "boot.mjs");
+  const daemonScript = fs.existsSync(bootScript) ? bootScript : path.join(targetDir, "sidecars", "daemon", "main.mjs");
     const daemonArgs = [daemonScript, "--root", targetDir, "--repo", sourceDir];
     if (cdpPort) daemonArgs.push("--port", String(cdpPort));
 
