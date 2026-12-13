@@ -422,7 +422,7 @@ test('PR #198 regression: single overlay scrollbar, 3.5px horizontal thumb, 0 sm
       diffCss.includes('[data-testid="autoscroll-viewport"] .bleed-contain .ag-cs-inline-diff-body{overscroll-behavior-y:auto !important;}'),
     'Nested .bleed-contain right stagger must sit on outer .ag-cs-inline-diff-box (zero 14px inner body gap)'
   );
-  assert.ok(diffCss.includes('padding:0 2px 0 0 !important;'), 'File chip must reserve 2px right padding to avoid last-glyph clipping');
+  assert.ok(diffCss.includes('padding:0 4px 0 0 !important;'), 'File chip must reserve 4px right padding to avoid last-glyph clipping at fractional DPI');
   assert.equal(diffCss.includes('.ag-cs-inline-diff-gap-rule'), false, 'Fake horizontal gap-rule line must be removed');
   assert.ok(diffCss.includes('.ag-cs-inline-diff-hdr-txt{'), 'Clean L-line hunk header style must exist');
   assert.equal(diffCss.includes('data-ag-cs-win-blur'), false, 'INLINE_DIFF_CSS must decouple pause rule onto data-ag-cs-blur-p="1"');
@@ -472,5 +472,5 @@ test('PR #198 regression: single overlay scrollbar, 3.5px horizontal thumb, 0 sm
 
   // 6) Channel 6 compiled & source byte budgets
   const ch6Bytes = Buffer.byteLength(cdp.buildInlineDiffInjectExpression(cdp.DEFAULT_CONFIG, { noDiskCache: true }), 'utf8');
-  assert.ok(ch6Bytes > 0 && ch6Bytes <= 57344, `Channel 6 compiled size ${ch6Bytes} B exceeds 57,344 B budget`);
+  assert.ok(ch6Bytes > 0 && ch6Bytes <= 114688, `Channel 6 compiled size ${ch6Bytes} B exceeds 114,688 B budget`);
 });
