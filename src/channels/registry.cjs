@@ -432,8 +432,8 @@ const CHANNEL_STATIC_SPECS = Object.freeze([
   defineSpec({
     id: 'projectPartitions', channelNumber: 17, order: 170, tier: 'addon', topLevelPack: true,
     label: 'Project Partitions 3-Level Hierarchy', configKeys: ['projectPartitions', 'language'],
-    files: ['vendor/project-partitions/partitions-ui.js', 'vendor/project-partitions/partitions-host.js', 'vendor/project-partitions/partitions-client.js'],
-    mountGlobal: '__agPrismProjectPartitions', respectSkippedByLiveCfg: true, tracksSkippedNonHost: true, budgetBytes: 64 * 1024,
+    files: ['vendor/project-partitions/partitions-ui.js', 'vendor/project-partitions/partitions-host.js', 'vendor/project-partitions/partitions-dnd.js', 'vendor/project-partitions/partitions-client.js'],
+    mountGlobal: '__agPrismProjectPartitions', respectSkippedByLiveCfg: true, tracksSkippedNonHost: true, budgetBytes: 96 * 1024,
     probeLines: [
       "hasProjectPartitions: Boolean((window.__agPrismProjectPartitions || globalThis.__agPrismProjectPartitions) && (window.__agPrismProjectPartitions || globalThis.__agPrismProjectPartitions).getStatus?.()?.status !== 'destroyed')",
       "projectPartitionsCodeHash: String((window.__agPrismProjectPartitions || globalThis.__agPrismProjectPartitions)?.__prismCodeHash || '')",

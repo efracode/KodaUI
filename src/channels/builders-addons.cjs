@@ -634,6 +634,7 @@ ${CHANNEL_MAIN_FRAME_HOST_GUARD}
     const rels = [
       'vendor/project-partitions/partitions-ui.js',
       'vendor/project-partitions/partitions-host.js',
+      'vendor/project-partitions/partitions-dnd.js',
       'vendor/project-partitions/partitions-client.js',
     ];
     const absPaths = rels.map((rel) => path.join(rootDir, ...rel.split('/')));
