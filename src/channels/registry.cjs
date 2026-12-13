@@ -223,9 +223,17 @@ const CHANNEL_STATIC_SPECS = Object.freeze([
   }),
   defineSpec({
     id: 'inlineDiff', cacheFormat: 'minCode', channelNumber: 6, order: 60, tier: 'core', topLevelPack: true,
-    label: 'Inline Diff Preview', files: ['vendor/inline-diff/inline-diff-client.js'],
+    label: 'Inline Diff Preview', files: [
+      'src/runtime/host-ls-bridge.js',
+      'src/runtime/annotation-basket.js',
+      'vendor/inline-diff/inline-diff-i18n.js',
+      'vendor/inline-diff/inline-diff-styles.js',
+      'vendor/inline-diff/inline-diff-syntax.js',
+      'vendor/inline-diff/inline-diff-renderer.js',
+      'vendor/inline-diff/inline-diff-client.js',
+    ],
     mountGlobal: '__agPrismInlineDiff', bindingConst: 'INLINE_DIFF_BINDING',
-    probeHashKey: '', tracksSkippedNonHost: true, budgetBytes: 56 * 1024,
+    probeHashKey: '', tracksSkippedNonHost: true, budgetBytes: 112 * 1024,
     probeExpr: 'hasInlineDiff: Boolean(window.__agPrismInlineDiff && !window.__agPrismInlineDiff.getDebugState?.()?.destroyed)',
     fieldOverrides: {
       sigField: 'lastInlineDiffHash', scriptSigField: 'lastInlineDiffScriptHash',

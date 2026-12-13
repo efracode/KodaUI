@@ -433,11 +433,24 @@ ${CHANNEL_OMNI_SIDEBAR_HOST_GUARD}
   }
 
   function readCompiledInlineDiffClient(opts = null) {
-    const clientPath = path.join(rootDir, 'vendor', 'inline-diff', 'inline-diff-client.js');
+    const rels = [
+      'src/runtime/host-ls-bridge.js',
+      'src/runtime/annotation-basket.js',
+      'vendor/inline-diff/inline-diff-i18n.js',
+      'vendor/inline-diff/inline-diff-styles.js',
+      'vendor/inline-diff/inline-diff-syntax.js',
+      'vendor/inline-diff/inline-diff-renderer.js',
+      'vendor/inline-diff/inline-diff-client.js',
+    ];
+    const absPaths = rels.map((rel) => path.join(rootDir, ...rel.split('/')));
+    const clientPath = absPaths[absPaths.length - 1];
     if (!fs.existsSync(clientPath)) {
       return { sig: '', minCode: '', codeHash: '' };
     }
-    const sig = getFileSig(clientPath);
+    const fileEntries = rels
+      .map((rel, i) => ({ rel, fullPath: absPaths[i] }))
+      .filter((e) => fs.existsSync(e.fullPath));
+    const sig = fileEntries.map((e) => `${e.rel}:${getFileSig(e.fullPath)}`).join('|');
     const cachePath = resolveBundleCachePathOption(opts);
     const curMem = bundleCache.getChannelMemCache('inlineDiff');
     if (!cachePath && curMem && curMem.sig === sig && curMem.codeHash) {
@@ -446,10 +459,11 @@ ${CHANNEL_OMNI_SIDEBAR_HOST_GUARD}
     return bundleCache.resolveChannelAssetsWithDiskCache({
       channelName: 'inlineDiff',
       sig,
-      fileEntries: [{ rel: 'vendor/inline-diff/inline-diff-client.js', fullPath: clientPath }],
+      fileEntries,
       opts,
       compileFn: () => {
-        const minCode = minifySingleSource(fs.readFileSync(clientPath, 'utf8'), { allowMemberProps: false });
+        const rawCombined = fileEntries.map((e) => fs.readFileSync(e.fullPath, 'utf8')).join(';\n');
+        const minCode = minifySingleSource(rawCombined, { allowMemberProps: false });
         const codeHash = computeHash(minCode);
         return { minCode, codeHash };
       },
