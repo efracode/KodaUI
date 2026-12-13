@@ -3,9 +3,10 @@
 // Strictly read-only allowlist; projects numeric/structural telemetry in-renderer and strips all prompts,
 // message text, snippets, tool payloads, and token breakdown trees before crossing CDP.
 import crypto from 'node:crypto';
+import { RENDERER_FORK_HELPERS_SRC } from './ephemeral-fork.mjs';
 
 const GUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const ALLOWED_METHODS = new Set(['Probe', 'PeekContextState', 'CheckHostIdleState', 'GetUserStatus', 'RetrieveUserQuotaSummary', 'GetAllCascadeTrajectories', 'GetCascadeTrajectory']);
+const ALLOWED_METHODS = new Set(['Probe', 'PeekContextState', 'CheckHostIdleState', 'GetUserStatus', 'GetAllCascadeTrajectories', 'GetCascadeTrajectory']);
 
 export {
   protoTimestampToIso,
@@ -13,6 +14,7 @@ export {
   camelToUpperSnake,
   normalizeApiProvider,
   extractModelLabelMap,
+  extractModelEnums,
   normalizeRendererUserStatus,
   normalizeRendererQuotaSummary,
   normalizeRendererSummaries,
@@ -39,9 +41,6 @@ function buildRendererRpcParams(method, body = {}) {
       if (Number.isInteger(lsc) && lsc >= 0 && lsc <= 1000000) safeParams.lastStepCount = lsc;
       if (typeof body?.lastStepSig === 'string' && body.lastStepSig.length > 0 && body.lastStepSig.length <= 512) safeParams.lastStepSig = body.lastStepSig;
     }
-  } else if (method === 'RetrieveUserQuotaSummary') {
-    safeParams.forceRefresh = body?.forceRefresh === true;
-    if (body?.remote === true) safeParams.remote = true;
   } else if (method === 'GetAllCascadeTrajectories') {
     const rawMax = Number(body?.maxEntries);
     if (Number.isInteger(rawMax) && rawMax >= 1 && rawMax <= 4096) safeParams.maxEntries = rawMax;
@@ -107,78 +106,26 @@ const clearCachedLs = () => clearCachedRef('__agPrismLsRef');
 const saveCachedLs = (v) => saveCachedRef('__agPrismLsRef', v);
 const saveCachedStore = (st) => saveCachedRef('__agPrismStoreRef', st);
 const saveCachedAgentMgr = (mgr) => saveCachedRef('__agPrismAgentMgrRef', mgr);
-const rendererFiberRoot = () => (typeof document !== 'undefined' ? (document.getElementById('root') || document.body) : null);
-const findFiberMatch = (root, visit) => {
+const rendererFiberRoot = () => {
+  const root = document.getElementById('root') || document.body;
+  const fk = root && Object.keys(root).find((k) => k.startsWith('__reactContainer$') || k.startsWith('__reactFiber$'));
+  return fk ? root[fk] : null;
+};
+const findFiberMatch = (root, match) => {
   if (!root) return null;
-  const fk = Object.keys(root).find((k) => k.startsWith('__reactContainer$') || k.startsWith('__reactFiber$'));
-  if (!fk || !root[fk]) return null;
-  const q = [root[fk]];
+  const q = [root];
   let qi = 0;
   const seen = new Set();
-  let visited = 0;
-  while (qi < q.length && visited < fiberMax) {
+  while (qi < q.length && seen.size < fiberMax) {
     const f = q[qi++];
     if (!f || seen.has(f)) continue;
     seen.add(f);
-    visited += 1;
-    const hit = visit(f);
-    if (hit) return hit;
+    const found = match(f);
+    if (found) return found;
     if (f.child) q.push(f.child);
     if (f.sibling) q.push(f.sibling);
   }
   return null;
-};
-const getQuotaSvcCache = () => {
-  if (!g) return null;
-  if (g.__agPrismQuotaSvcCache instanceof WeakMap) return g.__agPrismQuotaSvcCache;
-  try {
-    const m = new WeakMap();
-    Object.defineProperty(g, '__agPrismQuotaSvcCache', { value: m, configurable: true, writable: true, enumerable: false });
-    return m;
-  } catch { return null; }
-};
-const isFiberAttachedToProvider = (fiber, activeLs) => {
-  if (!fiber) return false;
-  let cur = fiber;
-  for (let depth = 0; cur && depth < 60; depth += 1) {
-    const val = cur.memoizedProps && cur.memoizedProps.value;
-    if (isLs(val)) return val === activeLs;
-    const parent = cur.return;
-    if (!parent) return false;
-    let c = parent.child;
-    let foundChild = false;
-    for (let s = 0; c && s < 64; s += 1, c = c.sibling) {
-      if (c === cur) { foundChild = true; break; }
-    }
-    if (!foundChild) return false;
-    cur = parent;
-  }
-  return false;
-};
-const findHostQuotaService = (activeLs) => {
-  const root = rendererFiberRoot();
-  if (!root) return null;
-  const cache = getQuotaSvcCache();
-  const cached = cache && activeLs && typeof activeLs === 'object' ? cache.get(activeLs) : null;
-  if (cached && cached.root === root) {
-    const svc = cached.fiber?.memoizedProps?.value?.core?.cloudCodeService;
-    if (typeof svc?.retrieveUserQuotaSummary === 'function' && isFiberAttachedToProvider(cached.fiber, activeLs)) {
-      return svc;
-    }
-  }
-  const hit = findFiberMatch(root, (fiber) => {
-    const svc = fiber.memoizedProps?.value?.core?.cloudCodeService;
-    if (typeof svc?.retrieveUserQuotaSummary !== 'function') return null;
-    for (let provider = fiber, depth = 0; provider && depth < 60; provider = provider.return, depth += 1) {
-      const val = provider.memoizedProps && provider.memoizedProps.value;
-      if (isLs(val)) return val === activeLs ? { fiber, svc } : null;
-    }
-    return null;
-  });
-  if (hit && cache && activeLs && typeof activeLs === 'object') {
-    try { cache.set(activeLs, { root, fiber: hit.fiber }); } catch {}
-  }
-  return hit ? hit.svc : null;
 };
 let usedCache = false;
 const findLs = (forceRescan = false) => {
@@ -210,6 +157,10 @@ const ts = (v) => {
     if (!Number.isFinite(n) || n <= 0) return undefined;
     const d = new Date(n > 1e11 ? n : n * 1000);
     return Number.isFinite(d.getTime()) ? d.toISOString() : undefined;
+  }
+  if (typeof v === 'object' && typeof v.toISOString === 'function') {
+    const ms = typeof v.getTime === 'function' ? v.getTime() : NaN;
+    return Number.isFinite(ms) ? v.toISOString() : undefined;
   }
   if (typeof v === 'object' && (v.seconds !== undefined || v.nanos !== undefined)) {
     return { seconds: String(v.seconds ?? 0), nanos: Number(v.nanos ?? 0) };
@@ -268,6 +219,52 @@ const estStrTok = (str) => {
   }
   return Math.ceil((str.length - nonAscii) / 4 + nonAscii / 1.5);
 };
+${RENDERER_FORK_HELPERS_SRC}
+const isReduxStore = (st) => {
+  if (!st || typeof st.getState !== 'function') return false;
+  try {
+    const s = st.getState();
+    if (!s || typeof s !== 'object') return false;
+    return Boolean(
+      (s.trajectorySummaries && typeof s.trajectorySummaries.summaries === 'object' && !Array.isArray(s.trajectorySummaries.summaries)) ||
+      (s.modelQuotaApi && s.modelQuotaApi.queries && typeof s.modelQuotaApi.queries === 'object')
+    );
+  } catch {}
+  return false;
+};
+const findReduxStore = () => {
+  try {
+    const cached = readCachedRef('__agPrismStoreRef');
+    if (isReduxStore(cached)) return cached;
+    if (g && g.__agPrismStoreRef) clearCachedRef('__agPrismStoreRef');
+  } catch {}
+  const pickStore = (obj) => {
+    if (!obj || typeof obj !== 'object') return null;
+    const st = obj.store || (obj.value && obj.value.store);
+    if (isReduxStore(st)) {
+      saveCachedStore(st);
+      return st;
+    }
+    return null;
+  };
+  try {
+    if (typeof document === 'undefined' || !document || typeof document.querySelectorAll !== 'function') return null;
+    const anchors = document.querySelectorAll('[data-testid="new-conversation-button"], [data-testid="home-greeting"], [data-testid="agent-input-box"], [data-testid="conversation-view"], [data-testid="conversation-row-sidebar"]');
+    for (let i = 0; i < anchors.length; i += 1) {
+      const el = anchors[i];
+      const fk = el && Object.keys(el).find((k) => k.startsWith('__reactFiber$'));
+      for (let f = fk && el[fk], depth = 0; f && depth < 60; f = f.return, depth += 1) {
+        const hit = pickStore(f.memoizedProps);
+        if (hit) return hit;
+        for (let d = f.dependencies && f.dependencies.firstContext; d; d = d.next) {
+          const ctxHit = pickStore(d.memoizedValue);
+          if (ctxHit) return ctxHit;
+        }
+      }
+    }
+  } catch {}
+  return null;
+};
 const extractReduxSums = (st) => {
   if (!st || typeof st.getState !== 'function') return null;
   try {
@@ -277,13 +274,92 @@ const extractReduxSums = (st) => {
   } catch {}
   return null;
 };
-const findReduxSummaries = () => {
+const findReduxSummaries = () => extractReduxSums(findReduxStore());
+const projectQuotaGroups = (rawGroups) => {
+  if (!Array.isArray(rawGroups) || rawGroups.length === 0) return undefined;
+  const safePrim = (v) => (typeof v === 'bigint' ? String(v) : typeof v === 'number' ? (Number.isFinite(v) ? v : undefined) : typeof v === 'string' ? v : undefined);
+  const safeRem = (r) => {
+    if (!r || typeof r !== 'object') return safePrim(r);
+    const out = {};
+    if (typeof r.case === 'string') out.case = r.case;
+    const val = safePrim(r.value);
+    if (val !== undefined) out.value = val;
+    const rf = safePrim(r.remainingFraction);
+    if (rf !== undefined) out.remainingFraction = rf;
+    const ra = safePrim(r.remainingAmount);
+    if (ra !== undefined) out.remainingAmount = ra;
+    return out;
+  };
+  const groups = rawGroups
+    .filter((gr) => gr && typeof gr === 'object')
+    .slice(0, 32)
+    .map((gr) => ({
+      displayName: typeof gr.displayName === 'string' ? gr.displayName : '',
+      description: typeof gr.description === 'string' ? gr.description : '',
+      buckets: Array.isArray(gr.buckets)
+        ? gr.buckets
+            .filter((b) => b && typeof b === 'object')
+            .slice(0, 32)
+            .map((b) => {
+              const rf = safePrim(b.remainingFraction);
+              const ra = safePrim(b.remainingAmount);
+              const rem = b.remaining !== undefined ? safeRem(b.remaining) : undefined;
+              const rt = ts(b.resetTime);
+              return {
+                bucketId: typeof b.bucketId === 'string' ? b.bucketId : '',
+                ...(typeof b.window === 'string' && b.window ? { window: b.window } : {}),
+                ...(typeof b.displayName === 'string' && b.displayName ? { displayName: b.displayName } : {}),
+                ...(typeof b.description === 'string' && b.description ? { description: b.description } : {}),
+                disabled: b.disabled === true,
+                ...(rf !== undefined ? { remainingFraction: rf } : {}),
+                ...(ra !== undefined ? { remainingAmount: ra } : {}),
+                ...(rem !== undefined ? { remaining: rem } : {}),
+                ...(rt !== undefined ? { resetTime: rt } : {}),
+              };
+            })
+        : [],
+    }));
+  return groups.length > 0 ? { groups } : undefined;
+};
+const inspectReduxQuota = () => {
   try {
-    const cached = readCachedRef('__agPrismStoreRef');
-    const cachedSums = extractReduxSums(cached);
-    if (cachedSums) return cachedSums;
-    if (g && g.__agPrismStoreRef) clearCachedRef('__agPrismStoreRef');
+    const st = findReduxStore();
+    const s = st && typeof st.getState === 'function' ? st.getState() : null;
+    const queries = s && s.modelQuotaApi && s.modelQuotaApi.queries;
+    if (!queries || typeof queries !== 'object') return { summary: undefined, emptyCold: false };
+    let best = null;
+    let bestScore = -1;
+    let hasQuotaQuery = false;
+    const keys = Object.keys(queries);
+    for (let i = 0; i < keys.length; i += 1) {
+      const k = keys[i];
+      const q = queries[k];
+      if (!q || typeof q !== 'object') continue;
+      const isExact = q.endpointName === 'getModelQuota' || /getModelQuota/i.test(k);
+      if (isExact) hasQuotaQuery = true;
+      if (q.status !== 'fulfilled' || !q.data || !Array.isArray(q.data.groups) || q.data.groups.length === 0) continue;
+      const ft = Number(q.fulfilledTimeStamp || 0);
+      const score = (isExact ? 1e15 : 0) + (Number.isFinite(ft) && ft > 0 ? ft : 0);
+      if (score > bestScore) { bestScore = score; best = q.data.groups; }
+    }
+    if (!best) return { summary: undefined, emptyCold: !hasQuotaQuery };
+    return { summary: projectQuotaGroups(best), emptyCold: false };
   } catch {}
+  return { summary: undefined, emptyCold: false };
+};
+const isCloudSvc = (v) => Boolean(v && typeof v === 'object' && typeof v.retrieveUserQuotaSummary === 'function');
+const findCloudCodeService = () => {
+  try {
+    const cached = readCachedRef('__agPrismCloudRef');
+    if (isCloudSvc(cached)) return cached;
+    if (g && g.__agPrismCloudRef) clearCachedRef('__agPrismCloudRef');
+  } catch {}
+  const pickCloud = (obj) => {
+    if (!obj || typeof obj !== 'object') return null;
+    const cand = (obj.core && obj.core.cloudCodeService) || obj.cloudCodeService || (obj.value && obj.value.core && obj.value.core.cloudCodeService) || (obj.value && obj.value.cloudCodeService);
+    if (isCloudSvc(cand)) { saveCachedRef('__agPrismCloudRef', cand); return cand; }
+    return null;
+  };
   try {
     if (typeof document === 'undefined' || !document || typeof document.querySelectorAll !== 'function') return null;
     const anchors = document.querySelectorAll('[data-testid="new-conversation-button"], [data-testid="home-greeting"], [data-testid="agent-input-box"], [data-testid="conversation-view"], [data-testid="conversation-row-sidebar"]');
@@ -291,23 +367,11 @@ const findReduxSummaries = () => {
       const el = anchors[i];
       const fk = el && Object.keys(el).find((k) => k.startsWith('__reactFiber$'));
       for (let f = fk && el[fk], depth = 0; f && depth < 60; f = f.return, depth += 1) {
-        const mp = f.memoizedProps;
-        if (mp && mp.store && typeof mp.store.getState === 'function') {
-          const sums = extractReduxSums(mp.store);
-          if (sums) {
-            saveCachedStore(mp.store);
-            return sums;
-          }
-        }
+        const hit = pickCloud(f.memoizedProps);
+        if (hit) return hit;
         for (let d = f.dependencies && f.dependencies.firstContext; d; d = d.next) {
-          const v = d.memoizedValue;
-          if (v && v.store && typeof v.store.getState === 'function') {
-            const sums = extractReduxSums(v.store);
-            if (sums) {
-              saveCachedStore(v.store);
-              return sums;
-            }
-          }
+          const ctxHit = pickCloud(d.memoizedValue);
+          if (ctxHit) return ctxHit;
         }
       }
     }
@@ -661,7 +725,7 @@ const collectVisibleSubagentIds = (mainIds) => {
         const explicitParent = String(
           st.parentConversationId || st.parentCascadeId || (tm && (tm.parentConversationId || tm.parentCascadeId)) || ''
         ).trim().toLowerCase();
-        if (st.isSubagent === true || (tm && tm.isSubagent === true) || (guidRe.test(explicitParent) && explicitParent !== selfId)) {
+        if (!isForkSum(st) && (st.isSubagent === true || (tm && tm.isSubagent === true) || (guidRe.test(explicitParent) && explicitParent !== selfId))) {
           if (selfId) addSub(selfId, explicitParent);
         }
         const parentId = selfId;
@@ -719,55 +783,59 @@ const execWithLs = async (activeLs, retry = false) => {
     const r = await activeLs.getUserStatus({});
     const us = (r && r.userStatus) || {};
     const cfgs = (us.cascadeModelConfigData && us.cascadeModelConfigData.clientModelConfigs) || [];
+    const rx = inspectReduxQuota();
+    let quotaSummary = rx.summary;
+    if (quotaSummary) {
+      clearCachedRef('__agPrismLazyQuota');
+    } else if (rx.emptyCold) {
+      const now = Date.now();
+      const lazy = g && g.__agPrismLazyQuota;
+      if (lazy && now - lazy.at < 300000) {
+        quotaSummary = lazy.summary || undefined;
+      } else {
+        const setLazy = (summary) => {
+          const val = { at: now, summary };
+          try { if (g) Object.defineProperty(g, '__agPrismLazyQuota', { value: val, configurable: true, writable: true, enumerable: false }); }
+          catch { try { if (g) g.__agPrismLazyQuota = val; } catch {} }
+        };
+        setLazy(lazy ? lazy.summary : undefined);
+        try {
+          const cloud = findCloudCodeService();
+          if (cloud && typeof cloud.retrieveUserQuotaSummary === 'function') {
+            const rawQs = await cloud.retrieveUserQuotaSummary(false);
+            const rawGroups = (rawQs && Array.isArray(rawQs.groups) && rawQs.groups) || (rawQs && rawQs.response && Array.isArray(rawQs.response.groups) && rawQs.response.groups) || null;
+            const projected = rawGroups ? projectQuotaGroups(rawGroups) : undefined;
+            if (projected) {
+              quotaSummary = projected;
+              setLazy(projected);
+            }
+          }
+        } catch {}
+      }
+    }
     return {
       ok: true,
       data: {
         userStatus: {
           email: typeof us.email === 'string' ? us.email : undefined,
           name: typeof us.name === 'string' ? us.name : undefined,
+          ...(typeof us.isUsingLocalGeminiApiKey === 'boolean' ? { isUsingLocalGeminiApiKey: us.isUsingLocalGeminiApiKey } : {}),
           cascadeModelConfigData: {
             clientModelConfigs: cfgs.slice(0, 256).map((c) => ({
               label: c && c.label,
               modelId: c && c.modelId,
-              modelOrAlias: c && c.modelOrAlias && c.modelOrAlias.choice ? { choice: { case: c.modelOrAlias.choice.case, value: choiceVal(c.modelOrAlias.choice.value) } } : undefined,
-              quotaInfo: c && c.quotaInfo ? { remainingFraction: c.quotaInfo.remainingFraction, resetTime: ts(c.quotaInfo.resetTime) } : undefined,
+              modelOrAlias: c && c.modelOrAlias ? (c.modelOrAlias.choice ? { choice: { case: c.modelOrAlias.choice.case, value: choiceVal(c.modelOrAlias.choice.value) } } : c.modelOrAlias.model !== undefined ? { model: choiceVal(c.modelOrAlias.model) } : undefined) : undefined,
+              quotaInfo: c && c.quotaInfo ? {
+                remainingFraction: c.quotaInfo.remainingFraction,
+                resetTime: ts(c.quotaInfo.resetTime),
+                ...(typeof c.quotaInfo.window === 'string' && c.quotaInfo.window ? { window: c.quotaInfo.window } : {}),
+              } : undefined,
             })),
           },
         },
+        ...(quotaSummary ? { quotaSummary } : {}),
       },
     };
-  }
-  if (params.method === 'RetrieveUserQuotaSummary') {
-    const forceRefresh = !retry && params.forceRefresh === true;
-    let r;
-    if (typeof activeLs?.retrieveUserQuotaSummary === 'function') {
-      r = await activeLs.retrieveUserQuotaSummary(forceRefresh ? { forceRefresh: true } : {});
-    } else if (activeLs?.cloudCodeService && typeof activeLs.cloudCodeService.retrieveUserQuotaSummary === 'function') {
-      r = await activeLs.cloudCodeService.retrieveUserQuotaSummary(forceRefresh ? { forceRefresh: true } : {});
-    } else {
-      const service = isRemoteWin ? null : findHostQuotaService(activeLs);
-      if (!service) {
-        return { ok: false, error: 'renderer_quota_summary_unavailable', nonTransport: true };
-      }
-      r = await service.retrieveUserQuotaSummary(forceRefresh);
-    }
-    const root = (r && r.response) || r || {};
-    const groups = Array.isArray(root.groups) ? root.groups.map((g) => ({
-      displayName: g && g.displayName,
-      description: g && g.description,
-      buckets: Array.isArray(g && g.buckets) ? g.buckets.map((b) => ({
-        bucketId: b && b.bucketId,
-        displayName: b && b.displayName,
-        description: b && b.description,
-        window: b && b.window,
-        disabled: Boolean(b && b.disabled),
-        remaining: b && b.remaining ? { case: b.remaining.case, value: b.remaining.value !== undefined ? numVal(b.remaining.value) : undefined } : undefined,
-        remainingFraction: b && b.remainingFraction,
-        remainingAmount: b && b.remainingAmount !== undefined ? numStr(b.remainingAmount) : undefined,
-        resetTime: ts(b && b.resetTime),
-      })) : [],
-    })) : [];
-    return { ok: true, data: { response: { groups } } };
   }
   if (params.method === 'GetAllCascadeTrajectories') {
     const maxEntries = Number.isInteger(params.maxEntries) && params.maxEntries >= 1 && params.maxEntries <= 4096 ? params.maxEntries : 1024;
@@ -776,6 +844,7 @@ const execWithLs = async (activeLs, retry = false) => {
     const addStrs = (src, dst, ks) => { for (const k of ks) if (typeof src[k] === 'string' && src[k]) dst[k] = src[k]; return dst; };
     const projectSummaryEntry = (v) => {
       const tm = v.trajectoryMetadata && typeof v.trajectoryMetadata === 'object' ? v.trajectoryMetadata : null;
+      const vt = nnInt(v.trajectoryType), pRefs = projectParentRefs(v.parentReferences), tmt = tm ? nnInt(tm.trajectoryType) : undefined;
       return addStrs(v, {
         summary: typeof v.summary === 'string' && v.summary ? v.summary : undefined,
         stepCount: numVal(v.stepCount !== undefined ? v.stepCount : v.numTotalSteps),
@@ -785,17 +854,21 @@ const execWithLs = async (activeLs, retry = false) => {
         workspaces: Array.isArray(v.workspaces) ? v.workspaces.slice(0, 4).map((w) => ({ workspaceFolderAbsoluteUri: w && w.workspaceFolderAbsoluteUri })) : undefined,
         ...(v.subagent === true ? { subagent: true } : {}),
         ...(v.isSubagent === true ? { isSubagent: true } : {}),
+        ...(v.ephemeralFork === true ? { ephemeralFork: true } : {}),
+        ...(vt !== undefined ? { trajectoryType: vt } : {}),
+        ...(pRefs.length ? { parentReferences: pRefs } : {}),
         trajectoryMetadata: tm ? addStrs(tm, {
           parentConversationId: tm.parentConversationId,
           parentCascadeId: tm.parentCascadeId,
           rootConversationId: tm.rootConversationId,
           nestingDepth: numVal(tm.nestingDepth),
+          ...(tmt !== undefined ? { trajectoryType: tmt } : {}),
           ...(tm.isSubagent === true ? { isSubagent: true } : {}),
         }, ['subagentName', 'swarmId']) : undefined,
       }, ['parentConversationId', 'parentId', 'parentCascadeId', 'rootConversationId', 'swarmId', 'subagentName']);
     };
     const isSubSum = (v, k) => {
-      if (!v || typeof v !== 'object') return 0;
+      if (!v || typeof v !== 'object' || isForkSum(v)) return 0;
       const lo = k.toLowerCase(), tm = v.trajectoryMetadata;
       const pid = String(v.parentConversationId || tm?.parentConversationId || v.parentId || v.parentCascadeId || tm?.parentCascadeId || '').trim().toLowerCase();
       const rid = String(v.rootConversationId || tm?.rootConversationId || '').trim().toLowerCase();
@@ -904,7 +977,7 @@ const execWithLs = async (activeLs, retry = false) => {
       typeof params.lastStepCount === 'number' &&
       typeof params.lastStepSig === 'string' &&
       Boolean(params.lastStepSig) &&
-      params.lastStepCount === base?.totalSteps &&
+      (params.lastStepCount === base?.totalSteps || params.lastStepCount === base?.ownStepCount) &&
       params.lastStepSig === base?.lastStepSig;
     if (
       base &&
@@ -928,8 +1001,9 @@ const execWithLs = async (activeLs, retry = false) => {
         data: {
           unchanged: true,
           status: base.rawStatus,
-          numTotalSteps: base.totalSteps,
-          numTotalGeneratorMetadata: base.totalGms,
+          numTotalSteps: base.ownStepCount ?? base.totalSteps,
+          numTotalGeneratorMetadata: base.ownGmCount ?? base.totalGms,
+          ...(base.rawTotalSteps !== undefined ? { rawTotalSteps: base.rawTotalSteps } : {}),
           lastStepSig: base.lastStepSig,
           ...(cwuHit ? { contextWindowUsage: cwuHit } : {}),
           ...(cmpHit ? { compactedAtStepIndices: cmpHit } : {}),
@@ -940,17 +1014,23 @@ const execWithLs = async (activeLs, retry = false) => {
     const traj = (t && t.trajectory) || {}, rawSteps = Array.isArray(traj.steps) ? traj.steps : [], rawGms = Array.isArray(traj.generatorMetadata) ? traj.generatorMetadata : [];
     const liveState = readLiveAgentState(params.cascadeId), rawStatus = typeof (t && t.status) === 'bigint' ? Number(t.status) : (t && t.status);
     const totalSteps = numVal(t && t.numTotalSteps) ?? rawSteps.length, totalGms = numVal(t && t.numTotalGeneratorMetadata) ?? rawGms.length;
-    const contextWindowUsage = (liveState && liveState.contextWindowUsage) || projectContextWindowUsage((t && t.contextWindowUsage) || traj.contextWindowUsage);
-    const compactedAtStepIndices = (liveState && liveState.compactedAtStepIndices) || projectCompactedIndices((t && (t.compactedAtStepIndices || t.compactionInfo)) || traj.compactedAtStepIndices || traj.compactionInfo);
+    const selfId = String(traj.cascadeId || params.cascadeId || '').trim().toLowerCase();
+    const fk = sliceForkRenderer(
+      traj, selfId, rawSteps, rawGms,
+      (liveState && liveState.contextWindowUsage) || projectContextWindowUsage((t && t.contextWindowUsage) || traj.contextWindowUsage),
+      (liveState && liveState.compactedAtStepIndices) || projectCompactedIndices((t && (t.compactedAtStepIndices || t.compactionInfo)) || traj.compactedAtStepIndices || traj.compactionInfo)
+    );
+    const { forkBase, trajectoryType, rawTm, rawRefs, cwu: contextWindowUsage, cmp: compactedAtStepIndices, postGms, getCm } = fk;
+    const ownStepCount = forkBase > 0 ? rawSteps.length - forkBase : totalSteps, ownGmCount = forkBase > 0 ? postGms.length : totalGms;
     const lRaw = rawSteps.length > 0 ? rawSteps[rawSteps.length - 1] : null, lM = (lRaw && lRaw.metadata) || {};
-    const lGm = rawGms.length > 0 ? rawGms[rawGms.length - 1] : null, lCm = lGm && ((lGm.metadata && lGm.metadata.case === 'chatModel' && lGm.metadata.value) || lGm.chatModel), lU = lCm && lCm.usage;
+    const lGm = rawGms.length > 0 ? rawGms[rawGms.length - 1] : null, lCm = getCm(lGm), lU = lCm && lCm.usage;
     const lSt = typeof (lRaw && lRaw.status) === 'bigint' ? Number(lRaw.status) : (lRaw && lRaw.status) ?? '';
     const lastStepSig = [rawStatus ?? '', rawSteps.length, totalGms, ((lRaw && lRaw.step && lRaw.step.case) || '') + ':' + lSt + ':' + tsSec(lM.completedAt) + ':' + tsSec(lM.startedAt) + ':' + tsSec(lM.createdAt), lU ? (numStr(lU.inputTokens) || '') + ':' + (numStr(lU.outputTokens) || '') : '', contextWindowUsage ? contextWindowUsage.estimatedTokensUsed + ':' + (contextWindowUsage.maxContextTokens ?? '') + ':' + (contextWindowUsage.estimatedAfterCompaction ? 1 : 0) + ':' + (contextWindowUsage.lastStepIndex ?? '') : '', compactedAtStepIndices ? compactedAtStepIndices.length + ':' + compactedAtStepIndices[compactedAtStepIndices.length - 1] : ''].join('|');
-    saveTrajBaseline({ rawStatus, totalSteps, totalGms, lastStepSig, contextWindowUsage, compactedAtStepIndices });
-    if (params.force !== true && typeof params.lastStepCount === 'number' && typeof params.lastStepSig === 'string' && params.lastStepSig && params.lastStepCount === totalSteps && params.lastStepSig === lastStepSig) {
-      return { ok: true, data: { unchanged: true, status: rawStatus, numTotalSteps: totalSteps, numTotalGeneratorMetadata: totalGms, lastStepSig, ...(contextWindowUsage ? { contextWindowUsage } : {}), ...(compactedAtStepIndices ? { compactedAtStepIndices } : {}) } };
+    saveTrajBaseline({ rawStatus, totalSteps, totalGms, ownStepCount, ownGmCount, ...(forkBase > 0 ? { rawTotalSteps: totalSteps } : {}), lastStepSig, contextWindowUsage, compactedAtStepIndices });
+    if (params.force !== true && typeof params.lastStepCount === 'number' && typeof params.lastStepSig === 'string' && params.lastStepSig && params.lastStepSig === lastStepSig && (params.lastStepCount === ownStepCount || params.lastStepCount === totalSteps)) {
+      return { ok: true, data: { unchanged: true, status: rawStatus, numTotalSteps: ownStepCount, numTotalGeneratorMetadata: ownGmCount, ...(forkBase > 0 ? { rawTotalSteps: totalSteps } : {}), lastStepSig, ...(contextWindowUsage ? { contextWindowUsage } : {}), ...(compactedAtStepIndices ? { compactedAtStepIndices } : {}) } };
     }
-    const steps = rawSteps.map((s) => {
+    const steps = (forkBase > 0 ? rawSteps.slice(forkBase) : rawSteps).map((s) => {
       const sc = (s && s.step && s.step.case) || '';
       const sv = (s && s.step && s.step.value) || null;
       const m = (s && s.metadata) || {};
@@ -1007,83 +1087,44 @@ const execWithLs = async (activeLs, retry = false) => {
       }
       return item;
     });
-    const gms = [];
-    for (let i = 0; i < rawGms.length; i += 1) {
-      const g = rawGms[i];
-      const cm = g && ((g.metadata && g.metadata.case === 'chatModel' && g.metadata.value) || g.chatModel);
-      if (!cm || !cm.usage) continue;
-      const u = cm.usage;
-      const csm = cm.chatStartMetadata;
-      const cw = csm && csm.contextWindowMetadata;
-      const cmMeta = cm.customMetadata && typeof cm.customMetadata === 'object'
-        ? { used_claude: cm.customMetadata.used_claude, used_non_gemini_model: cm.customMetadata.used_non_gemini_model }
-        : undefined;
-      gms.push({
-        stepIndices: Array.isArray(g.stepIndices) ? g.stepIndices.map(Number) : [],
+    const mapGm = (cm, si) => {
+      const u = cm.usage, csm = cm.chatStartMetadata, cw = csm && csm.contextWindowMetadata;
+      const cmMeta = cm.customMetadata && typeof cm.customMetadata === 'object' ? { used_claude: cm.customMetadata.used_claude, used_non_gemini_model: cm.customMetadata.used_non_gemini_model, ...(typeof cm.customMetadata.model_enum === 'string' && cm.customMetadata.model_enum ? { model_enum: cm.customMetadata.model_enum } : {}) } : undefined;
+      const rawStart = csm ? numVal(csm.startStepIndex) : undefined;
+      const startStepIndex = rawStart !== undefined ? (forkBase > 0 ? (rawStart >= forkBase ? rawStart - forkBase : 0) : rawStart) : undefined;
+      return {
+        stepIndices: si,
         chatModel: {
-          model: numVal(cm.model),
-          modelDisplayName: typeof cm.modelDisplayName === 'string' ? cm.modelDisplayName : undefined,
-          responseModel: typeof cm.responseModel === 'string' ? cm.responseModel : undefined,
-          responseModelFull: typeof cm.responseModelFull === 'string' ? cm.responseModelFull : undefined,
-          customMetadata: cmMeta,
-          timeToFirstToken: dur(cm.timeToFirstToken),
-          streamingDuration: dur(cm.streamingDuration),
-          usage: {
-            model: numVal(u.model),
-            inputTokens: numStr(u.inputTokens),
-            outputTokens: numStr(u.outputTokens),
-            thinkingOutputTokens: numStr(u.thinkingOutputTokens),
-            responseOutputTokens: numStr(u.responseOutputTokens),
-            cacheWriteTokens: numStr(u.cacheWriteTokens),
-            cacheReadTokens: numStr(u.cacheReadTokens),
-            apiProvider: u.apiProvider,
-            messageId: typeof u.messageId === 'string' ? u.messageId : undefined,
-            responseId: typeof u.responseId === 'string' ? u.responseId : undefined,
-          },
-          retryInfos: Array.isArray(cm.retryInfos)
-            ? cm.retryInfos
-                .filter((ri) => ri && ri.usage)
-                .map((ri) => ({
-                  usage: {
-                    outputTokens: numStr(ri.usage.outputTokens),
-                    responseOutputTokens: numStr(ri.usage.responseOutputTokens),
-                    thinkingOutputTokens: numStr(ri.usage.thinkingOutputTokens),
-                  },
-                }))
-            : [],
-          chatStartMetadata: csm
-            ? {
-                createdAt: ts(csm.createdAt),
-                startStepIndex: numVal(csm.startStepIndex),
-                checkpointIndex: numVal(csm.checkpointIndex),
-                stepsCoveredByCheckpoint: numVal(csm.stepsCoveredByCheckpoint),
-                contextWindowMetadata: cw
-                  ? {
-                      estimatedTokensUsed: numVal(cw.estimatedTokensUsed ?? (cw.tokenBreakdown && cw.tokenBreakdown.totalTokens)),
-                      maxContextTokens: numVal(cw.maxContextTokens),
-                    }
-                  : undefined,
-              }
-            : undefined,
+          model: numVal(cm.model), modelDisplayName: typeof cm.modelDisplayName === 'string' ? cm.modelDisplayName : undefined,
+          responseModel: typeof cm.responseModel === 'string' ? cm.responseModel : undefined, responseModelFull: typeof cm.responseModelFull === 'string' ? cm.responseModelFull : undefined,
+          customMetadata: cmMeta, timeToFirstToken: dur(cm.timeToFirstToken), streamingDuration: dur(cm.streamingDuration),
+          usage: { model: numVal(u.model), inputTokens: numStr(u.inputTokens), outputTokens: numStr(u.outputTokens), thinkingOutputTokens: numStr(u.thinkingOutputTokens), responseOutputTokens: numStr(u.responseOutputTokens), cacheWriteTokens: numStr(u.cacheWriteTokens), cacheReadTokens: numStr(u.cacheReadTokens), apiProvider: u.apiProvider, messageId: typeof u.messageId === 'string' ? u.messageId : undefined, responseId: typeof u.responseId === 'string' ? u.responseId : undefined },
+          retryInfos: Array.isArray(cm.retryInfos) ? cm.retryInfos.filter((ri) => ri && ri.usage).map((ri) => ({ usage: { outputTokens: numStr(ri.usage.outputTokens), responseOutputTokens: numStr(ri.usage.responseOutputTokens), thinkingOutputTokens: numStr(ri.usage.thinkingOutputTokens) } })) : [],
+          chatStartMetadata: csm ? { createdAt: ts(csm.createdAt), startStepIndex, checkpointIndex: numVal(csm.checkpointIndex), stepsCoveredByCheckpoint: numVal(csm.stepsCoveredByCheckpoint), contextWindowMetadata: cw ? { estimatedTokensUsed: numVal(cw.estimatedTokensUsed ?? (cw.tokenBreakdown && cw.tokenBreakdown.totalTokens)), maxContextTokens: numVal(cw.maxContextTokens) } : undefined } : undefined,
         },
-      });
-    }
-    return {
-      ok: true,
-      data: {
-        status: rawStatus,
-        numTotalSteps: numVal(t && t.numTotalSteps),
-        numTotalGeneratorMetadata: numVal(t && t.numTotalGeneratorMetadata),
-        lastStepSig,
-        ...(contextWindowUsage ? { contextWindowUsage } : {}),
-        ...(compactedAtStepIndices ? { compactedAtStepIndices } : {}),
-        trajectory: {
-          cascadeId: traj.cascadeId || params.cascadeId,
-          steps,
-          generatorMetadata: gms,
-        },
+      };
+    };
+    const gms = [];
+    if (forkBase > 0) for (let i = 0; i < postGms.length; i += 1) gms.push(mapGm(postGms[i].cm, postGms[i].si));
+    else for (let i = 0; i < rawGms.length; i += 1) { const g = rawGms[i], cm = getCm(g); if (cm && cm.usage) gms.push(mapGm(cm, Array.isArray(g.stepIndices) ? g.stepIndices.map(Number) : [])); }
+    const trajMeta = projectTrajMeta(rawTm), parentReferences = projectParentRefs(rawRefs);
+    const dataObj = {
+      status: rawStatus,
+      numTotalSteps: forkBase > 0 ? steps.length : numVal(t && t.numTotalSteps),
+      numTotalGeneratorMetadata: forkBase > 0 ? gms.length : numVal(t && t.numTotalGeneratorMetadata),
+      ...(forkBase > 0 ? { rawTotalSteps: totalSteps } : {}),
+      lastStepSig,
+      ...(contextWindowUsage ? { contextWindowUsage } : {}),
+      ...(compactedAtStepIndices ? { compactedAtStepIndices } : {}),
+      trajectory: {
+        cascadeId: traj.cascadeId || params.cascadeId, steps, generatorMetadata: gms,
+        ...(trajectoryType !== undefined ? { trajectoryType } : {}),
+        ...(trajMeta ? { metadata: trajMeta } : {}),
+        ...(parentReferences.length ? { parentReferences } : {}),
+        ...(forkBase > 0 ? { _forkSliced: true } : {}),
       },
     };
+    return steps.length >= 256 || gms.length >= 128 ? { ok: true, packed: JSON.stringify(dataObj) } : { ok: true, data: dataObj };
   }
   return { ok: false, error: 'unsupported_method' };
 };

@@ -1,4 +1,4 @@
-// EFRA HARNESS 遥测子系统（TelemetrySubsystem：封装 UsageService、4MB LRU 盘缓存、LS-RPC 60s 冷却与 Scope 隔离，无原型 Mixin）
+// Obsidian Prism 遥测子系统（TelemetrySubsystem：封装 UsageService、4MB LRU 盘缓存、LS-RPC 60s 冷却与 Scope 隔离，无原型 Mixin）
 import { QuotaForceRefreshGuard } from './quota-guard.mjs';
 import { resolveUsageCachePath } from './constants.mjs';
 import {

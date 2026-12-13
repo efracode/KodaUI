@@ -117,7 +117,8 @@ const CAPACITY_SOURCES=new Set([
  'model-reference',
  'default-fallback',
 ]);
-export function contextMetrics(metadata,{model=null,sampledAt=null,compacted=false,estimatedAfterCompaction=false,source=null,capacitySource=null}={}){
+const cleanRouteTag=v=>typeof v==='string'&&v.trim()?v.trim().replace(/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/g,'').slice(0,256):null;
+export function contextMetrics(metadata,{model=null,sampledAt=null,compacted=false,estimatedAfterCompaction=false,source=null,capacitySource=null,routedModel=null,selectedModel=null,modelEnum=null,routeMismatch=false}={}){
  if(!metadata||typeof metadata!=='object'||Array.isArray(metadata))return null;
  const usedTokens=count(metadata.estimatedTokensUsed),rawMax=count(metadata.maxContextTokens);
  if(usedTokens===null)return null;
@@ -132,6 +133,7 @@ export function contextMetrics(metadata,{model=null,sampledAt=null,compacted=fal
  const providerCapacityLabel=keepExplicitRef?rawMax.toLocaleString('en-US'):(reference?.label??null);
  const isCompacted=compacted===true||estimatedAfterCompaction===true;
  const resolvedSource=typeof source==='string'&&CONTEXT_SOURCES.has(source)?source:'Antigravity context window metadata';
+ const rm=cleanRouteTag(routedModel),sm=cleanRouteTag(selectedModel),me=cleanRouteTag(modelEnum);
  return {
   usedTokens,maxTokens,remainingTokens:maxTokens===null?null:Math.max(0,maxTokens-usedTokens),
   usedFraction:maxTokens===null?null:usedTokens/maxTokens,
@@ -145,6 +147,8 @@ export function contextMetrics(metadata,{model=null,sampledAt=null,compacted=fal
   sampledAt:typeof sampledAt==='string'&&Number.isFinite(Date.parse(sampledAt))?new Date(sampledAt).toISOString():null,
   source:resolvedSource,estimated:true,
   ...(isCompacted?{compacted:true,estimatedAfterCompaction:true}:{}),
+  ...(rm?{routedModel:rm}:{}),...(sm?{selectedModel:sm}:{}),...(me?{modelEnum:me}:{}),
+  ...(routeMismatch===true?{routeMismatch:true}:{}),
  };
 }
 export function safeContext(value){
@@ -156,6 +160,7 @@ export function safeContext(value){
  const capacitySource=typeof value.capacitySource==='string'&&CAPACITY_SOURCES.has(value.capacitySource)?value.capacitySource:null;
  return contextMetrics(
   {estimatedTokensUsed:value.usedTokens,maxContextTokens:value.maxTokens},
-  {model:value.model,sampledAt:value.sampledAt,compacted:isCompacted,estimatedAfterCompaction:isCompacted,source,capacitySource}
+  {model:value.model,sampledAt:value.sampledAt,compacted:isCompacted,estimatedAfterCompaction:isCompacted,source,capacitySource,
+   routedModel:value.routedModel,selectedModel:value.selectedModel,modelEnum:value.modelEnum,routeMismatch:value.routeMismatch===true}
  );
 }
