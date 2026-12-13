@@ -428,8 +428,17 @@ const CHANNEL_STATIC_SPECS = Object.freeze([
   defineSpec({
     id: 'contextMenu', channelNumber: 16, order: 160, tier: 'runtime', topLevelPack: true, staticRuntimePack: true,
     label: 'Context Menu & /btw Side Chat', configKeys: ['contextMenu', 'language', 'motionLevel'],
-    files: ['context-menu-btw.js'], mountGlobal: '__agPrismContextMenu',
-    respectSkippedByLiveCfg: true, budgetBytes: 28 * 1024,
+    files: [
+      'src/runtime/host-ls-bridge.js',
+      'vendor/context-menu/context-menu-i18n.js',
+      'vendor/context-menu/context-menu-styles.js',
+      'vendor/context-menu/context-menu-share-card.js',
+      'vendor/context-menu/context-menu-actions.js',
+      'vendor/context-menu/context-menu-zones.js',
+      'vendor/context-menu/context-menu-turn-bar.js',
+      'context-menu-btw.js',
+    ], mountGlobal: '__agPrismContextMenu',
+    respectSkippedByLiveCfg: true, budgetBytes: 120 * 1024,
     probeLines: [
       'hasContextMenu: Boolean((window.__agPrismContextMenu || globalThis.__agPrismContextMenu) && !(window.__agPrismContextMenu || globalThis.__agPrismContextMenu).getState?.()?.destroyed)',
       "contextMenuCodeHash: String((window.__agPrismContextMenu || globalThis.__agPrismContextMenu)?.__prismCodeHash || '')",

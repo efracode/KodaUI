@@ -460,11 +460,25 @@ ${CHANNEL_MAIN_FRAME_HOST_GUARD}
   }
 
   function readCompiledContextMenuAssets(opts = null) {
-    const filePath = path.join(rootDir, 'context-menu-btw.js');
+    const rels = [
+      'src/runtime/host-ls-bridge.js',
+      'vendor/context-menu/context-menu-i18n.js',
+      'vendor/context-menu/context-menu-styles.js',
+      'vendor/context-menu/context-menu-share-card.js',
+      'vendor/context-menu/context-menu-actions.js',
+      'vendor/context-menu/context-menu-zones.js',
+      'vendor/context-menu/context-menu-turn-bar.js',
+      'context-menu-btw.js',
+    ];
+    const absPaths = rels.map((rel) => path.join(rootDir, ...rel.split('/')));
+    const filePath = absPaths[absPaths.length - 1];
     if (!fs.existsSync(filePath)) {
       return { sig: '', minRuntime: '', codeHash: '' };
     }
-    const sig = getFileSig(filePath);
+    const fileEntries = rels
+      .map((rel, i) => ({ rel, fullPath: absPaths[i] }))
+      .filter((e) => fs.existsSync(e.fullPath));
+    const sig = fileEntries.map((e) => `${e.rel}:${getFileSig(e.fullPath)}`).join('|');
     const cachePath = resolveBundleCachePathOption(opts);
     const curMem = bundleCache.getChannelMemCache('contextMenu');
     if (!cachePath && curMem && curMem.sig === sig && curMem.codeHash) {
@@ -473,10 +487,11 @@ ${CHANNEL_MAIN_FRAME_HOST_GUARD}
     return bundleCache.resolveChannelAssetsWithDiskCache({
       channelName: 'contextMenu',
       sig,
-      fileEntries: [{ rel: 'context-menu-btw.js', fullPath: filePath }],
+      fileEntries,
       opts,
       compileFn: () => {
-        const minRuntime = minifySingleSource(fs.readFileSync(filePath, 'utf8'), { allowMemberProps: false });
+        const rawCombined = fileEntries.map((e) => fs.readFileSync(e.fullPath, 'utf8')).join(';\n');
+        const minRuntime = minifySingleSource(rawCombined, { allowMemberProps: false });
         const codeHash = computeHash(minRuntime);
         return { minRuntime, codeHash };
       },
