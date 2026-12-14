@@ -134,6 +134,7 @@ export {
   computeConfigFingerprint,
   extractSignificantTargetUrl,
   evaluateTargetInfoChange,
+  runDaemonCli,
 };
 
 if (isMainEntry(process.argv[1], __filename)) {
