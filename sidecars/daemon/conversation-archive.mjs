@@ -1138,6 +1138,12 @@ function buildStorageScanReport({
 
   const subagentMinAgeMs = safeSubagentMaxAgeHours * 3600000;
   const mainMinAgeMs = safeMainMaxAgeDays * 86400000;
+  const activeProtectedParentIds = new Set();
+  for (const it of mainItems) {
+    if (it.running || it.excluded || (it.protectedMain && now - it.mtimeMs < subagentMinAgeMs)) {
+      activeProtectedParentIds.add(it.id);
+    }
+  }
 
   const archivableSubagents = [];
   const archivableOldMain = [];
@@ -1152,7 +1158,8 @@ function buildStorageScanReport({
     if (it.kind === 'subagent') {
       subagentCount++;
       subagentBytes += it.bytes;
-      if (!it.excluded && !it.running && now - it.mtimeMs >= subagentMinAgeMs) {
+      const parentId = String(it.parentId || '').trim().toLowerCase();
+      if (!it.excluded && !it.running && (!parentId || !activeProtectedParentIds.has(parentId)) && now - it.mtimeMs >= subagentMinAgeMs) {
         archivableSubagents.push(it);
       }
     } else if (it.kind === 'main') {

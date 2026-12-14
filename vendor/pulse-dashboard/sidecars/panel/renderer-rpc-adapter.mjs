@@ -326,9 +326,10 @@ const inspectReduxQuota = () => {
     const st = findReduxStore();
     const s = st && typeof st.getState === 'function' ? st.getState() : null;
     const queries = s && s.modelQuotaApi && s.modelQuotaApi.queries;
-    if (!queries || typeof queries !== 'object') return { summary: undefined, emptyCold: false };
+    if (!queries || typeof queries !== 'object') return { summary: undefined, at: 0, emptyCold: false };
     let best = null;
     let bestScore = -1;
+    let bestAt = 0;
     let hasQuotaQuery = false;
     const keys = Object.keys(queries);
     for (let i = 0; i < keys.length; i += 1) {
@@ -339,13 +340,48 @@ const inspectReduxQuota = () => {
       if (isExact) hasQuotaQuery = true;
       if (q.status !== 'fulfilled' || !q.data || !Array.isArray(q.data.groups) || q.data.groups.length === 0) continue;
       const ft = Number(q.fulfilledTimeStamp || 0);
-      const score = (isExact ? 1e15 : 0) + (Number.isFinite(ft) && ft > 0 ? ft : 0);
-      if (score > bestScore) { bestScore = score; best = q.data.groups; }
+      const safeFt = Number.isFinite(ft) && ft > 0 ? ft : 0;
+      const score = (isExact ? 1e15 : 0) + safeFt;
+      if (score > bestScore) { bestScore = score; best = q.data.groups; bestAt = safeFt; }
     }
-    if (!best) return { summary: undefined, emptyCold: !hasQuotaQuery };
-    return { summary: projectQuotaGroups(best), emptyCold: false };
+    if (!best) return { summary: undefined, at: 0, emptyCold: !hasQuotaQuery };
+    return { summary: projectQuotaGroups(best), at: bestAt, emptyCold: false };
   } catch {}
-  return { summary: undefined, emptyCold: false };
+  return { summary: undefined, at: 0, emptyCold: false };
+};
+const calcLiveQuotaSignals = (cfgs) => {
+  if (!Array.isArray(cfgs) || cfgs.length === 0) return { sig: '', minResetMs: 0 };
+  const parts = [];
+  let minResetMs = 0;
+  for (let i = 0; i < cfgs.length; i += 1) {
+    const c = cfgs[i];
+    const qi = c && c.quotaInfo;
+    if (!qi || typeof qi !== 'object') continue;
+    const f = Number(qi.remainingFraction);
+    const fStr = Number.isFinite(f) ? f.toFixed(4) : '';
+    const rtSec = tsSec(qi.resetTime);
+    const rtMs = rtSec > 0 ? Math.round(rtSec * 1000) : 0;
+    if (rtMs > 0 && (minResetMs === 0 || rtMs < minResetMs)) minResetMs = rtMs;
+    parts.push(String((c && (c.modelId || c.label)) || i) + ':' + fStr + ':' + rtMs);
+  }
+  return { sig: parts.join('|'), minResetMs };
+};
+const calcTrajMark = () => {
+  const sums = findReduxSummaries();
+  if (!sums || typeof sums !== 'object') return '';
+  const keys = Object.keys(sums);
+  if (keys.length === 0) return '';
+  let maxStep = 0;
+  let maxMod = 0;
+  for (let i = 0; i < keys.length; i += 1) {
+    const s = sums[keys[i]];
+    if (!s || typeof s !== 'object') continue;
+    const st = Number(s.stepCount !== undefined ? s.stepCount : s.numTotalSteps);
+    if (Number.isFinite(st) && st > maxStep) maxStep = st;
+    const m = tsSec(s.lastModifiedTime);
+    if (m > maxMod) maxMod = m;
+  }
+  return keys.length + ':' + maxStep + ':' + maxMod;
 };
 const isCloudSvc = (v) => Boolean(v && typeof v === 'object' && typeof v.retrieveUserQuotaSummary === 'function');
 const findCloudCodeService = () => {
@@ -783,35 +819,81 @@ const execWithLs = async (activeLs, retry = false) => {
     const r = await activeLs.getUserStatus({});
     const us = (r && r.userStatus) || {};
     const cfgs = (us.cascadeModelConfigData && us.cascadeModelConfigData.clientModelConfigs) || [];
-    const rx = inspectReduxQuota();
-    let quotaSummary = rx.summary;
-    if (quotaSummary) {
+    const email = typeof us.email === 'string' ? us.email : '';
+    const now = Date.now();
+    let lazy = g && g.__agPrismLazyQuota;
+    if (lazy && lazy.email !== email) {
       clearCachedRef('__agPrismLazyQuota');
-    } else if (rx.emptyCold) {
-      const now = Date.now();
-      const lazy = g && g.__agPrismLazyQuota;
-      if (lazy && now - lazy.at < 300000) {
-        quotaSummary = lazy.summary || undefined;
-      } else {
-        const setLazy = (summary) => {
-          const val = { at: now, summary };
-          try { if (g) Object.defineProperty(g, '__agPrismLazyQuota', { value: val, configurable: true, writable: true, enumerable: false }); }
-          catch { try { if (g) g.__agPrismLazyQuota = val; } catch {} }
-        };
-        setLazy(lazy ? lazy.summary : undefined);
-        try {
-          const cloud = findCloudCodeService();
-          if (cloud && typeof cloud.retrieveUserQuotaSummary === 'function') {
-            const rawQs = await cloud.retrieveUserQuotaSummary(false);
-            const rawGroups = (rawQs && Array.isArray(rawQs.groups) && rawQs.groups) || (rawQs && rawQs.response && Array.isArray(rawQs.response.groups) && rawQs.response.groups) || null;
-            const projected = rawGroups ? projectQuotaGroups(rawGroups) : undefined;
-            if (projected) {
-              quotaSummary = projected;
-              setLazy(projected);
-            }
-          }
-        } catch {}
+      lazy = null;
+    }
+    const rx = inspectReduxQuota();
+    const { sig: liveQuotaSig, minResetMs } = calcLiveQuotaSignals(cfgs);
+    const trajMark = calcTrajMark();
+    const saveLazy = (val) => {
+      try { if (g) Object.defineProperty(g, '__agPrismLazyQuota', { value: val, configurable: true, writable: true, enumerable: false }); }
+      catch { try { if (g) g.__agPrismLazyQuota = val; } catch {} }
+      lazy = val;
+    };
+    const lazyAt = Number(lazy?.at || 0);
+    let quotaSummary;
+    let activeAt = 0;
+    let bestSig = lazy?.sig;
+    let bestTraj = lazy?.traj;
+    if (rx.summary && (!lazy?.summary || rx.at > lazyAt)) {
+      quotaSummary = rx.summary;
+      activeAt = rx.at;
+      bestSig = liveQuotaSig;
+      bestTraj = trajMark;
+      if (rx.at > 0 && (!lazy || rx.at > lazyAt)) {
+        saveLazy({
+          at: rx.at,
+          attemptAt: Math.max(rx.at, Number(lazy?.attemptAt || 0)),
+          email,
+          summary: rx.summary,
+          sig: liveQuotaSig,
+          traj: trajMark,
+        });
       }
+    } else if (lazy?.summary) {
+      quotaSummary = lazy.summary;
+      activeAt = lazyAt;
+    }
+    const consumedOrReset =
+      !quotaSummary ||
+      (activeAt > 0 && bestSig !== undefined && liveQuotaSig !== bestSig) ||
+      (activeAt > 0 && bestTraj !== undefined && trajMark !== bestTraj) ||
+      (minResetMs > 0 && activeAt > 0 && activeAt < minResetMs && now >= minResetMs);
+    const isVisibleFg = !isRemoteWin && (typeof document === 'undefined' || document.visibilityState !== 'hidden');
+    const lastAttempt = Math.max(activeAt, Number(lazy?.attemptAt || 0));
+    if (consumedOrReset && isVisibleFg && now - lastAttempt >= 300000) {
+      saveLazy({
+        at: activeAt,
+        attemptAt: now,
+        email,
+        summary: quotaSummary,
+        sig: bestSig,
+        traj: bestTraj,
+      });
+      try {
+        const cloud = findCloudCodeService();
+        if (cloud && typeof cloud.retrieveUserQuotaSummary === 'function') {
+          const rawQs = await cloud.retrieveUserQuotaSummary(false);
+          const rawGroups = (rawQs && Array.isArray(rawQs.groups) && rawQs.groups) || (rawQs && rawQs.response && Array.isArray(rawQs.response.groups) && rawQs.response.groups) || null;
+          const projected = rawGroups ? projectQuotaGroups(rawGroups) : undefined;
+          if (projected) {
+            quotaSummary = projected;
+            activeAt = now;
+            saveLazy({
+              at: now,
+              attemptAt: now,
+              email,
+              summary: projected,
+              sig: liveQuotaSig,
+              traj: trajMark,
+            });
+          }
+        }
+      } catch {}
     }
     return {
       ok: true,
@@ -833,7 +915,7 @@ const execWithLs = async (activeLs, retry = false) => {
             })),
           },
         },
-        ...(quotaSummary ? { quotaSummary } : {}),
+        ...(quotaSummary ? { quotaSummary, ...(activeAt > 0 ? { quotaSummaryAt: activeAt } : {}) } : {}),
       },
     };
   }

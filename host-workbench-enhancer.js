@@ -220,7 +220,7 @@
     let localDestroyed = false;
     const isDead = () => localDestroyed || extIsDestroyed();
 
-    // ── Internal State & Cleanups ──────────────────────────────────────────
+    // Internal State & Cleanups
     let cachedAttrKey = '';
     let cachedThemeSample = null;
     let lastSyncedLang = '';
@@ -271,7 +271,7 @@
     let foldFeedbackTimer = 0;
     const sonarTimers = new Set();
 
-    // Dedicated timer/rAF sets for non-Diff animations (strictly decoupled from Channel 6 Inline Diff)
+    // Non-Diff timer/rAF sets
     const nonDiffAnimTimers = new Set();
     const ovSecAnimRafs = new Set();
     let scrollGlideRaf = 0, scrollGlideCleanup = null, lastAmbientSyncAt = 0, ambientThrottleTimer = 0;
@@ -374,7 +374,7 @@
       return qs(findPrimaryConvView(startEl), S_VP) || qs(doc, S_VP);
     }
 
-    // ── 1. Sidecar (`plugin://*`) 4-Theme PostMessage Bridge ───────────────
+    // 1. Sidecar (`plugin://*`) 4-Theme PostMessage Bridge
     function readRootAttrKey() {
       const html = doc?.documentElement;
       if (!html) return '';
@@ -583,7 +583,7 @@
       } catch {}
     }
 
-    // ── 2. Code Block Sticky Header & Manual Fold (>= 48 Lines) ────────────
+    // 2. Code Block Sticky Header & Manual Fold (>= 48 Lines)
     function resolveCodeCardParts(pre) {
       if (!isElementLike(pre)) return null;
       const card = pre.firstElementChild;
@@ -1243,8 +1243,17 @@ if (ha(cur, 'data-autoscroll-overlay-host') || isM(cur, S_PANE_SCOPE)) break;
 }
 return null;
 }
+const TOP_BTN_RE=/scroll\s*to\s*top|back\s*to\s*top|\u9876\u90e8|\u9802\u90e8|\u5148\u982d|\ub9e8\s*\uc704|arriba|haut|oben|yukari|topo/i;
+function isScrollTopBtn(e){
+if(!e)return false;
+const c=typeof e.className==='string'?e.className:ga(e,'class')||'';
+if(/\bbottom-\d+\b/.test(c))return false;
+if(/\btop-\d+\b/.test(c)||TOP_BTN_RE.test((ga(e,'aria-label')||'')+(ga(e,'title')||'')+(ga(e,'data-testid')||''))||(e.style?.top&&!e.style?.bottom))return true;
+const d=ga(qs(e,'path'),'d')||'';
+return Boolean(d&&d.includes('L480-780')&&!d.includes('L480-180'));
+}
 function runFastScrollToBottom(btnEl) {
-if (isDead() || !doc || !win) return false;
+if (isDead() || !doc || !win || isScrollTopBtn(btnEl)) return false;
 const cfg = getConfig() || {};
 if (cfg.scrollBottomMotion === 'instant' || isReducedMotionNow()) return false;
 const vp = findLocalScrollViewport(btnEl);
@@ -1500,7 +1509,7 @@ win?.requestAnimationFrame?.(() => { if (!isDead()) syncPermissionsMenuState(); 
 schedNonDiffTimer(syncPermissionsMenuState, 20); schedNonDiffTimer(syncPermissionsMenuState, 90); return;
 }
 const sb = cl(t, '.agy-scroll-bottom');
-if (sb) { if (runFastScrollToBottom(sb)) stopEv(ev); return; }
+if (sb) { if (!isScrollTopBtn(sb) && runFastScrollToBottom(sb)) stopEv(ev); return; }
 if (handleOverviewSectionClick(ev)) return;
 const qb = cl(t, 'button'), qc = cl(qb, '[data-testid="queued-messages-card"]');
 if (qb && qc) return triggerQueuedRowActionFeedback(qb, qc);
@@ -1524,7 +1533,7 @@ if (win && typeof win.addEventListener === 'function') {
 win.addEventListener('click', onDocClickCapture, true);
 win.addEventListener('keydown', onWinKeyDown);
 }
-// ── Public Lifecycle API ───────────────────────────────────────────────
+// Public Lifecycle API
 function sync(flags = null) {
 if (isDead()) return;
 const hasFlags = Boolean(flags && typeof flags === 'object');
