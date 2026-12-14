@@ -211,7 +211,9 @@ for(let i=0;i<imgs.length;i++){
 const img=imgs[i];
 if(!img||img.closest?.('.ag-cf-gallery')||isInUserZone(img))continue;
 const src=St(ga(img,'src')||img.src||'').trim(),isStatic=isDirectStaticUrl(src);
-if(!src||(!isStatic&&!src.startsWith('data:image/')&&!src.startsWith('blob:')&&!src.startsWith('http://127.0.0.1')))continue;
+const LOOPBACK_URL_RE=/^http:\/\/127\.0\.0\.1(?::\d+)?\//i;
+const SAFE_LB_SRC_RE=/^(?:blob:|data:image\/|\/static\/artifacts\/|http:\/\/127\.0\.0\.1(?::\d+)?\/|https:\/\/)/i;
+if(!src||(!isStatic&&!src.startsWith('data:image/')&&!src.startsWith('blob:')&&!LOOPBACK_URL_RE.test(src)))continue;
 let inTarget=isStatic;
 for(let cur=img.parentElement,d=0;!inTarget&&cur&&cur!==turnEl&&d<10;cur=cur.parentElement,d++){
 if(/generate|media|browser|subagent|screenshot|view-file/.test(St(ga(cur,'data-testid')||'').toLowerCase()))inTarget=true;
@@ -243,7 +245,7 @@ if(dead||!item)return Promise.resolve('');
 if(item.fullBlobUrl)return Promise.resolve(item.fullBlobUrl);
 if(item._fullPromise)return item._fullPromise;
 const url=item.httpUrl;
-if((!url||!/^http:\/\/127\.0\.0\.1/i.test(url))&&!(item.kind==='path'&&item.path&&!item._fullRetried))return Promise.resolve(item.fullUrl||item.thumbUrl||'');
+if((!url||!/^http:\/\/127\.0\.0\.1(?::\d+)?\//i.test(url))&&!(item.kind==='path'&&item.path&&!item._fullRetried))return Promise.resolve(item.fullUrl||item.thumbUrl||'');
 const cid=item._cid||item.cascadeId||lastCid,ck=item._cacheKey||itemCacheKey(item,cid);
 const run=(async()=>{
 let blob=url?await fetchBlob(url):null;
@@ -319,6 +321,7 @@ while(mCache.size>=MAX_CACHE){
 const fk=mCache.keys().next().value;
 if(fk===undefined)break;
 const old=mCache.get(fk);mCache.delete(fk);
+if(old?.mediaId)mById.delete(old.mediaId);
 if(old?.thumbUrl)rvBlob(old.thumbUrl);
 if(old?.fullUrl&&old.fullUrl!==old.thumbUrl)rvBlob(old.fullUrl);
 if(old?.fullBlobUrl&&old.fullBlobUrl!==old.fullUrl&&old.fullBlobUrl!==old.thumbUrl)rvBlob(old.fullBlobUrl);
@@ -618,6 +621,7 @@ if(!isStreaming)stM.set(te,turnSig(te,cid,po,lK,fe));
 function destroy(){
 if(dead)return;
 dead=true;closeLightbox();
+if(activeLightboxOpener===myOpener)activeLightboxOpener=null;
 for(const e of pRpc.values()){if(e?.timer)clearTimeout(e.timer);safe(()=>e?.resolve?.(null));}
 pRpc.clear();revokeAllBlobs();mCache.clear();mById.clear();inHyd.clear();fKeys.clear();revokeRegisteredMedia();
 if(win?.__agPrismCodexMediaResolve===onRpcResolve)safe(()=>{delete win.__agPrismCodexMediaResolve;});
@@ -627,15 +631,16 @@ const apiObj={
 syncTurns,collectTurnImages,hydrateItem,rehydrateItem,markFailed,ensureFullBlobUrl,bindNode,openLightbox,closeLightbox,ensurePortal,resolveFallbackWsRoot,destroy,
 getStats:()=>({trackedBlobs:tBlobs.size,cachedMedia:mCache.size,registeredMedia:regIds.size,lightboxOpen:Boolean(lbClean)}),
 };
-activeLightboxOpener=(spec={})=>{
+const myOpener=(spec={})=>{
 const s=isStr(spec)?{src:spec}:(spec||{}),node=s.node||null,mid=St(s.mediaId||ga(node,'data-ag-cf-media-id')||'').trim();
 const tracked=(node&&nMap.get(node))||(mid&&mById.get(mid))||null;
 if(tracked&&!dead){ensureFlowCss(doc,win);openLightbox([tracked],0);return true;}
 const src=St(s.fullSrc||ga(node,'data-ag-cf-full')||s.src||node?.currentSrc||node?.src||ga(node,'src')||'').trim();
-if(!src||dead)return false;
+if(!src||dead||!/^(?:blob:|data:image\/|\/static\/artifacts\/|http:\/\/127\.0\.0\.1(?::\d+)?\/|https:\/\/)/i.test(src))return false;
 ensureFlowCss(doc,win);openLightbox([{fullUrl:src,thumbUrl:src,displayName:St(s.alt||node?.alt||safeBasename(src)),sourceEl:node}],0);
 return true;
 };
+activeLightboxOpener=myOpener;
 return apiObj;
 }
 

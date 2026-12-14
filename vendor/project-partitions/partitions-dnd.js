@@ -145,7 +145,9 @@
     if (!wasHid || collapsed) applyProjectsCollapseState(rootEl, collapsed);
     rootEl.style?.setProperty?.('--ag-pp-anchor-y', y + 'px'); if (rootEl.style) rootEl.style.top = y + 'px';
     const shiftH = !collapsed && boxH > 0 ? boxH + 4 : 0;
-    canvas.setAttribute?.('data-ag-pp-virtual-host', '1'); canvas.style?.setProperty?.('--ag-pp-shift-y', shiftH + 'px');
+    const nextShift = shiftH + 'px';
+    if (canvas.getAttribute?.('data-ag-pp-virtual-host') !== '1') canvas.setAttribute?.('data-ag-pp-virtual-host', '1');
+    if (canvas.style?.getPropertyValue?.('--ag-pp-shift-y')?.trim() !== nextShift) canvas.style?.setProperty?.('--ag-pp-shift-y', nextShift);
     const items = [...(canvas.children || [])];
     for (let i = 0; i < items.length; i++) {
       const ch = items[i];
@@ -398,6 +400,11 @@
       if (!drag) return;
       const d = drag, drop = d.drop;
       clearVisuals(); drag = null;
+      if (d.active && doc?.addEventListener) {
+        const stopClick = (ev) => { ev?.preventDefault?.(); ev?.stopPropagation?.(); doc.removeEventListener('click', stopClick, true); };
+        doc.addEventListener('click', stopClick, true);
+        setTimeout(() => { try { doc.removeEventListener('click', stopClick, true); } catch {} }, 0);
+      }
       if (!d.active || !drop) return;
       if (drop.kind === 'partition-order') onReorderPart(d.id, drop.targetPartId, drop.before);
       else if (drop.kind === 'project-order') onReorderProj(d.id, drop.targetPartId, drop.targetProjectId, drop.before);
@@ -458,7 +465,7 @@
       syncVirtualCanvasShift(canvas, rootEl);
       const MO = win?.MutationObserver || G.MutationObserver, RO = win?.ResizeObserver || G.ResizeObserver;
       if (isFn(MO)) {
-        vCanvasMo = new MO(() => { if (!dead) { if (vCanvasEl && vRootEl?.isConnected !== false) syncVirtualCanvasShift(vCanvasEl, vRootEl); else detachVirtualObservers(); } });
+        vCanvasMo = new MO(() => { if (!dead) { if (vCanvasEl && vRootEl?.isConnected !== false) { syncVirtualCanvasShift(vCanvasEl, vRootEl); try { vCanvasMo?.takeRecords?.(); } catch {} } else detachVirtualObservers(); } });
         try { vCanvasMo.observe(canvas, { childList: true, attributes: true, subtree: false, attributeFilter: ['style'] }); } catch {}
       }
       if (isFn(RO)) {

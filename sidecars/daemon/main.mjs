@@ -75,7 +75,7 @@ try {
   ) {
     const compileCacheDir =
       resolveDefaultCompileCacheDir(os.homedir()) ||
-      path.join(os.homedir(), '.gemini', 'antigravity', 'sidecar_data', 'obsidian-prism', 'compile-cache');
+      path.join(os.homedir(), '.gemini', 'antigravity', 'sidecar_data', 'koda-ui', 'compile-cache');
     module.enableCompileCache(compileCacheDir);
   }
 } catch {}

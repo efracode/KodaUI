@@ -136,10 +136,15 @@
       }
       btnEl.setAttribute('data-floating', isFloating ? '1' : '0');
       const lbl = tr('back'), tip = tr('backTitle');
-      btnEl.setAttribute('title', tip); btnEl.setAttribute('aria-label', tip);
-      while (btnEl.firstChild) btnEl.removeChild(btnEl.firstChild);
-      btnEl.appendChild(mkBackSvg(doc));
-      const sp = doc.createElement('span'); sp.textContent = lbl; btnEl.appendChild(sp);
+      if (btnEl.getAttribute('title') !== tip) { btnEl.setAttribute('title', tip); btnEl.setAttribute('aria-label', tip); }
+      const existingSp = btnEl.querySelector?.('span');
+      if (existingSp && btnEl.querySelector?.('svg')) {
+        if (existingSp.textContent !== lbl) existingSp.textContent = lbl;
+      } else {
+        while (btnEl.firstChild) btnEl.removeChild(btnEl.firstChild);
+        btnEl.appendChild(mkBackSvg(doc));
+        const sp = doc.createElement('span'); sp.textContent = lbl; btnEl.appendChild(sp);
+      }
     }
 
     function sync() {

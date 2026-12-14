@@ -81,7 +81,7 @@ export async function validateCompileCacheDir(dirPath, { allowedBaseDir = '' } =
   }
   const parentName = path.basename(path.dirname(absDir)).toLowerCase();
   if (!allowedBaseDir) {
-    if (parentName !== 'obsidian-prism') {
+    if (parentName !== 'koda-ui' && parentName !== 'obsidian-prism') {
       return { ok: false, reason: 'invalid-parent' };
     }
   } else if (!isPathInsideDir(allowedBaseDir, absDir)) {
@@ -108,7 +108,8 @@ export async function validateCompileCacheDir(dirPath, { allowedBaseDir = '' } =
   if (path.basename(realDir).toLowerCase() !== 'compile-cache') {
     return { ok: false, reason: 'realpath-escape' };
   }
-  if (path.basename(path.dirname(realDir)).toLowerCase() !== 'obsidian-prism') {
+  const realParent = path.basename(path.dirname(realDir)).toLowerCase();
+  if (realParent !== 'koda-ui' && realParent !== 'obsidian-prism') {
     return { ok: false, reason: 'realpath-invalid-parent' };
   }
   if (allowedBaseDir) {

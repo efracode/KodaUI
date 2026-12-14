@@ -1124,6 +1124,7 @@ function buildStorageScanReport({
       stepCount: info?.stepCount || 0,
       title: info?.title || '',
       parentId: info?.parentId || '',
+      protectedMain: Boolean(info?.protectedMain),
       files: g.files,
       excluded: excluded.has(g.id),
     });
@@ -1140,7 +1141,7 @@ function buildStorageScanReport({
   const mainMinAgeMs = safeMainMaxAgeDays * 86400000;
   const activeProtectedParentIds = new Set();
   for (const it of mainItems) {
-    if (it.running || it.excluded || (it.protectedMain && now - it.mtimeMs < subagentMinAgeMs)) {
+    if (it.running || it.excluded || ((it.protectedMain || protectedMainIds.has(it.id)) && now - it.mtimeMs < subagentMinAgeMs)) {
       activeProtectedParentIds.add(it.id);
     }
   }

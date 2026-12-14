@@ -53,6 +53,7 @@ export function releaseIdleTelemetry(tel, force = false) {
     tel._lazyLsClient ||
     tel._backendSummariesCache ||
     tel._scopedTrajCache?.size ||
+    tel._scopedSummariesCache?.size ||
     tel._usageDiskCache;
   if (!hasAny) {
     return false;
@@ -93,6 +94,10 @@ export function releaseIdleTelemetry(tel, force = false) {
   tel._backendSummariesAt = 0;
   tel._scopedTrajCache?.clear?.();
   tel._scopedTrajInFlight?.clear?.();
+  tel._scopedSummariesCache?.clear?.();
+  tel._scopedSummariesInFlight?.clear?.();
+  tel._rendererEvalInFlight?.clear?.();
+  tel._rendererModelEnums?.clear?.();
   flushUsageDiskCache(tel);
   // 无论内存缓存是否已为空，均再次确保飞行中异步刷盘代数失效并解除引用，杜绝释后晚到覆盖
   if (tel._usageCacheFlushPromise || tel._usageCacheTimer) {
@@ -503,11 +508,12 @@ export function putUsageDiskCache(tel, id, stepCount, lastModifiedSec, record, s
   const lm = Math.max(0, Number(lastModifiedSec || cleanRec.lastModifiedSec || 0));
   const dbMtimeSec = Math.max(0, Number(diskMeta?.dbMtimeSec || cleanRec.dbMtimeSec || 0));
   const dbSize = Math.max(0, Number(diskMeta?.dbSize || cleanRec.dbSize || 0));
-  if (lm <= 0 || (sc <= 0 && !(dbMtimeSec > 0 && dbSize > 0) && !hasRealUsageRecord(cleanRec) && !(diskMeta?.forkSliced && existing))) return;
+  if (lm <= 0) return;
   const safeScope = normalizeUsageScopeKey(scopeKey) || 'local';
   const bucket = getUsageDiskCacheScope(tel, safeScope, true);
   const key = id.toLowerCase();
   const existing = bucket.get(key);
+  if (sc <= 0 && !(dbMtimeSec > 0 && dbSize > 0) && !hasRealUsageRecord(cleanRec) && !(diskMeta?.forkSliced && existing)) return;
   const wsResolved = Boolean(diskMeta?.wsResolved || existing?.wsResolved);
   const forkSliced = Boolean(diskMeta?.forkSliced || existing?.forkSliced);
   if (existing && !(diskMeta?.forkSliced && !existing.forkSliced) && hasRealUsageRecord(existing.record) && !hasRealUsageRecord(cleanRec)) {

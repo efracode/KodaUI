@@ -105,10 +105,10 @@ function matchesExpectedDaemonSignature(imageName, commandLine = '', opts = null
   if (/(?:antigravity|electron|agy)(?:\.exe|\b)/.test(img)) {
     if (!cmd) return false;
     const hasPrismOwner = /(?:koda-ui|efra-custom-ui|obsidian-prism|antigravity-prism|agy-claude-style)/.test(cmd);
-    const hasDaemonEntry = /(?:sidecars\/daemon\/main\.mjs|\/daemon\/main\.mjs|\/watch\.js)\b/.test(cmd);
+    const hasDaemonEntry = /(?:sidecars\/daemon\/(?:main|boot)\.mjs|\/daemon\/(?:main|boot)\.mjs|\/watch\.js)\b/.test(cmd);
     if (hasPrismOwner && hasDaemonEntry) return true;
-    // 宿主以插件子目录为 cwd 拉起 Sidecar 时命令行为 `Antigravity --import=.../sidecar_sdk/register_loader.js main.mjs`
-    if (matchedLockPid && /sidecar_sdk\/register_loader\.js\b/.test(cmd) && /(?:^|\s|\/)main\.mjs(?:\s|"|'|$)/.test(cmd)) {
+    // 宿主以插件子目录为 cwd 拉起 Sidecar 时命令行为 `Antigravity --import=.../sidecar_sdk/register_loader.js boot.mjs`
+    if (matchedLockPid && /sidecar_sdk\/register_loader\.js\b/.test(cmd) && /(?:^|\s|\/)(?:main|boot)\.mjs(?:\s|"|'|$)/.test(cmd)) {
       return true;
     }
     return false;

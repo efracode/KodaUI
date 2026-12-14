@@ -465,7 +465,7 @@
           const row = rows[j];
           if (!row || row.querySelector?.('.ag-af-recall-btn')) continue;
           const nativeBtns = Array.from(row.querySelectorAll?.('button') || []).filter((b) => b.getAttribute?.('data-ag-owned') !== '1');
-          const delBtn = nativeBtns.find((b) => /delete|remove|cancel|trash|close|删除|移除|取消/i.test(String(b.getAttribute?.('data-testid') || '') + ' ' + String(b.getAttribute?.('aria-label') || '') + ' ' + String(b.getAttribute?.('title') || '') + ' ' + String(b.textContent || ''))) || nativeBtns[nativeBtns.length - 1];
+          const delBtn = nativeBtns.find((b) => /delete|remove|cancel|trash|close|删除|移除|取消|削除|삭제|eliminar|supprimer|löschen|sil/i.test(String(b.getAttribute?.('data-testid') || '') + ' ' + String(b.getAttribute?.('aria-label') || '') + ' ' + String(b.getAttribute?.('title') || '') + ' ' + String(b.textContent || ''))) || (nativeBtns.length === 1 ? nativeBtns[0] : null);
           if (!delBtn) continue;
           const btn = markOwned(doc.createElement('button'));
           btn.type = 'button';
@@ -501,7 +501,8 @@
           targetEl.classList?.toggle?.('ag-af-perm-folded', !expanded);
         }
       };
-      applyFold(false);
+      // Keep approval commands/paths expanded by default so approving users always inspect full scope
+      applyFold(true);
       const tog = markOwned(doc.createElement('button'));
       tog.type = 'button';
       tog.className = 'ag-af-perm-toggle';

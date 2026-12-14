@@ -165,12 +165,13 @@
     const auxBody = target.closest?.(AUX_BODY);
     if (auxBody && !target.closest?.(CONV_BOX)) {
       const isArtifact = Boolean(auxBody.closest?.('[data-testid="artifact-view"]') || auxBody.querySelector?.('[data-testid="artifact-view"]'));
-      const linkEl = target.closest?.('a[href]'), href = str(linkEl?.getAttribute?.('href'));
-      const imgEl = !linkEl ? (target.tagName === 'IMG' ? target : target.closest?.('img')) : null;
+      const linkEl = target.closest?.('a[href]'), rawHref = str(linkEl?.getAttribute?.('href'));
+      const href = /^https?:\/\//i.test(rawHref) ? rawHref : '';
+      const imgEl = !href ? (target.tagName === 'IMG' ? target : target.closest?.('img')) : null;
       if (imgEl && !imgEl.closest?.(AUX_STRIP)) {
         return { zone: 'aux', kind: 'aux-image', target, node: imgEl, bodyEl: auxBody, isArtifact, src: str(imgEl.getAttribute?.('src') || imgEl.src || imgEl.currentSrc), alt: str(imgEl.getAttribute?.('alt') || imgEl.alt), selectedText, ...meta };
       }
-      const codeEl = !linkEl ? target.closest?.('pre code, pre, [data-testid="code-block"]') : null;
+      const codeEl = !href ? target.closest?.('pre code, pre, [data-testid="code-block"]') : null;
       const langCls = codeEl ? String(codeEl.className || '').match(/\blanguage-([a-z0-9_+-]+)/i) : null;
       const codeText = codeEl ? String(codeEl.textContent || '') : '';
       const filePath = readFileRef(target) || readFileRef(auxBody);

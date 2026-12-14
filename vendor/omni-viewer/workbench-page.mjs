@@ -1507,7 +1507,7 @@ function bootPrismWorkbench(INIT_STATE, I18N_TABLE) {
   // ── Master Loader & Dispatcher ────────────────────────────────────────────
   let loadSeq = 0;
 
-  async function mountCurrentResource() {
+  async function mountCurrentResource({ reuseBuffer = false } = {}) {
     const seq = ++loadSeq;
     state.onThemeRefresh = null;
     if (typeof state.cleanupFn === 'function') {
@@ -1522,7 +1522,7 @@ function bootPrismWorkbench(INIT_STATE, I18N_TABLE) {
     if (typeof document !== 'undefined') document.title = displayTitle;
 
     // Fetch /meta when path is given and not pure in-memory payload
-    if (state.path && !state.rawContent) {
+    if (state.path && !state.rawContent && !reuseBuffer) {
       stageEl.replaceChildren(el('div', 'wb-empty', tr('loading')));
       try {
         const res = await fetch(buildApiUrl('/meta', { headBytes: 262144, offset: 0 }));
@@ -1613,7 +1613,7 @@ function bootPrismWorkbench(INIT_STATE, I18N_TABLE) {
             state.textBuffer += nextMeta.textSlice;
             state.truncated = Boolean(nextMeta.truncated);
             state.nextOffset = Number(nextMeta.nextOffset || 0);
-            void mountCurrentResource();
+            void mountCurrentResource({ reuseBuffer: true });
           }
         } catch {} finally {
           if (loadSeq === mountSeq) btnMore.disabled = false;

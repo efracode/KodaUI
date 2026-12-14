@@ -57,10 +57,11 @@ const syncQuotaGroups=(s,box,fr=false)=>{
   if(!s||typeof s!=="object"||isLocalEst(s))return s;
   const isM=typeof box?.get==="function",qc=s.quotaContext||"",cur=isM?box.qg:box.q;
   let cQc=isM?(box.quotaContext||""):(cur?.qc||"");
-  if(qc&&cQc&&qc!==cQc){if(isM){box.clear();delete box.qg}else box.q=null;cQc=""}
+  if(qc&&cQc&&qc!==cQc){if(isM){box.clear();delete box.qg;box.quotaContext=qc}else box.q=null;cQc=""}
   const hasG=Array.isArray(s.groups)&&s.groups.length>0,qt=tsMs(s?.quotaUpdatedAt,0),c2=isM?box.qg:box.q;
-  const setQ=(q0,s0,g0)=>{if(isM)box.qg={qt:q0,iso:s0,gs:g0};else box.q={qc:qc||cQc,qt:q0,iso:s0,gs:g0}};
+  const setQ=(q0,s0,g0)=>{if(isM){box.qg={qt:q0,iso:s0,gs:g0};if(qc)box.quotaContext=qc}else box.q={qc:qc||cQc,qt:q0,iso:s0,gs:g0}};
   const mQ=()=>s.groups!==c2.gs||s.quotaUpdatedAt!==c2.iso?{...s,groups:c2.gs,...(c2.iso?{quotaUpdatedAt:c2.iso}:{})}:s;
+  if(s.isUsingLocalGeminiApiKey===true&&!hasG){if(!qc||!cQc||qc===cQc){if(isM)delete box.qg;else box.q=null}return s}
   if(hasG){
     if(!c2||(qc&&!cQc))setQ(qt,s.quotaUpdatedAt||null,s.groups);
     else if(qt>0?(c2.qt<=0||qt>=c2.qt):(!(c2.qt>0&&c2.gs?.length)&&fr))setQ(qt>0?qt:0,qt>0?s.quotaUpdatedAt:null,s.groups);

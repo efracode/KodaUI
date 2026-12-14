@@ -573,11 +573,13 @@ test('OmniServer /sandbox/ enforces strict opaque-origin CSP on .html/.htm and /
   const cssFile = path.join(tmpDir, 'app.css');
   const svgFile = path.join(tmpDir, 'vector.svg');
   const xhtmlFile = path.join(tmpDir, 'doc.xhtml');
+  const xmlFile = path.join(tmpDir, 'feed.xml');
   fs.writeFileSync(htmlFile, '<!doctype html><link rel="stylesheet" href="./app.css"><script>window.__ok=1;</script>', 'utf8');
   fs.writeFileSync(htmFile, '<!doctype html><h1>HTM</h1>', 'utf8');
   fs.writeFileSync(cssFile, 'body{margin:0}', 'utf8');
   fs.writeFileSync(svgFile, '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>', 'utf8');
   fs.writeFileSync(xhtmlFile, '<html xmlns="http://www.w3.org/1999/xhtml"><body>x</body></html>', 'utf8');
+  fs.writeFileSync(xmlFile, '<?xml version="1.0"?><root><item>x</item></root>', 'utf8');
 
   const server = new OmniServer({ rootDir: tmpDir });
   t.after(async () => {
@@ -587,7 +589,7 @@ test('OmniServer /sandbox/ enforces strict opaque-origin CSP on .html/.htm and /
   const info = await server.start();
 
   const expectedSandboxCsp =
-    "sandbox allow-scripts; connect-src 'none'; form-action 'none'; navigate-to 'none'";
+    "sandbox allow-scripts; default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' blob:; style-src 'self' 'unsafe-inline' data: blob:; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data: blob:; frame-src 'none'; connect-src 'none'; form-action 'none'; navigate-to 'none'";
   for (const targetFile of [htmlFile, htmFile]) {
     const initRes = await httpGetRaw(
       `${info.baseUrl}/sandbox-init?token=${info.token}&path=${encodeURIComponent(targetFile)}`
@@ -609,9 +611,9 @@ test('OmniServer /sandbox/ enforces strict opaque-origin CSP on .html/.htm and /
   assert.equal(cssRes.statusCode, 200);
   assert.equal(cssRes.text, 'body{margin:0}');
 
-  // Direct /sandbox/ access to .svg / .xhtml enforces strict default-src 'none' sandbox CSP
+  // Direct /sandbox/ access to .svg / .xhtml / .xml enforces strict default-src 'none' sandbox CSP
   const strictSvgCsp = "default-src 'none'; style-src 'unsafe-inline'; sandbox";
-  for (const [assetName, wantCsp] of [['vector.svg', strictSvgCsp], ['doc.xhtml', expectedSandboxCsp]]) {
+  for (const [assetName, wantCsp] of [['vector.svg', strictSvgCsp], ['doc.xhtml', strictSvgCsp], ['feed.xml', strictSvgCsp]]) {
     const assetRes = await httpGetRaw(initHtml.sandboxUrl.replace(/demo\.html$/, assetName));
     assert.equal(assetRes.statusCode, 200);
     assert.equal(

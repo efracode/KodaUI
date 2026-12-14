@@ -103,7 +103,11 @@
     const clean = cleanFileRef(rawRef);
     return [
       { id: 'openInSidebar', icon: 'sidebarPanel', label: t('openInSidebar'), run: () => openSidebarTarget(ctx, rawRef, omni) },
-      { id: 'openExternalRun', icon: 'play', label: t('openExternalRun'), run: () => (omni?.openExternal ? omni.openExternal(stripLineSuffix(clean)) : win?.open?.(ctx.uri || clean, '_blank', 'noopener,noreferrer')) },
+      { id: 'openExternalRun', icon: 'play', label: t('openExternalRun'), run: () => {
+        if (!clean) return false;
+        if (omni?.openExternal) return omni.openExternal(stripLineSuffix(clean));
+        return /^https?:\/\//i.test(clean) ? win?.open?.(clean, '_blank', 'noopener,noreferrer') : false;
+      } },
       { id: 'revealFolder', icon: 'revealFolder', label: t('revealFolder'), run: () => (omni?.revealInFolder ? omni.revealInFolder(stripLineSuffix(clean), ctx.rawUri || ctx.uri) : openSidebarTarget(ctx, rawRef, omni)) },
       { separator: true },
       { id: 'copyFilePath', icon: 'copy', label: t('copyFilePath'), run: () => copyPath(ctx, 'abs', deps) },

@@ -9,6 +9,7 @@ import { quotaAccountHash, quotaContextKey } from '../../../../src/daemon/quota-
 import { AntigravityClient } from './client.mjs';
 import { quotaMetrics, trajectoryMetrics } from './metrics.mjs';
 import { extractModelEnums, extractModelLabelMap } from './renderer-rpc-normalizers.mjs';
+import { quotaModelFamily } from './usage-keys.mjs';
 import { SessionHistory, usableMetrics, reconcileMetrics, safeMetrics } from './history.mjs';
 import { TranscriptReader } from './transcript.mjs';
 import { DelegatedUsage } from './delegated-usage.mjs';
@@ -383,11 +384,12 @@ export class MetricsStore {
       const isCachedSummary = summaryAt > 0 && summaryAt < nowTs - 2000;
       let fbQuota = !hasValidSummary ? liveUsQuota : (!isCachedSummary || !liveUsQuota.length) ? summaryQuota : null;
       if (!fbQuota) {
-        const liveById = new Map(liveUsQuota.map((g) => [g.id, g]));
+        const liveById = new Map(liveUsQuota.map((g) => [g.id, g])), fam = (g) => quotaModelFamily(`${g?.id || ''} ${g?.name || ''} ${g?.description || ''}`);
         fbQuota = summaryQuota.map((sg) => {
-          const lg = liveById.get(sg.id);
+          const sf = fam(sg);
+          const lg = liveById.get(sg.id) || (sf ? [...liveById.values()].find((c) => fam(c) === sf) : null);
           if (!lg) return sg;
-          liveById.delete(sg.id);
+          liveById.delete(lg.id);
           const w5h = isUsableWin(lg.windows?.['5h']) ? lg.windows['5h'] : sg.windows?.['5h'];
           const wWeek = isUsableWin(sg.windows?.weekly) ? sg.windows.weekly : (isUsableWin(lg.windows?.weekly) ? lg.windows.weekly : sg.windows?.weekly);
           return { ...sg, windows: { ...sg.windows, ...(w5h ? { '5h': w5h } : {}), ...(wWeek ? { weekly: wWeek } : {}) } };

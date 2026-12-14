@@ -181,12 +181,12 @@ losttime|1647000|追忆似水年华|追憶似水年華|失われた時を求め�
   const qKindOf = (s) => (Q_CL.test(s) ? 'claude' : Q_GM.test(s) ? 'gemini' : '');
   const quotaGroupKind = (g) => (!isObj(g) ? 'other' : qKindOf([g.id, g.groupId, g.name, g.label, g.displayName, g.windows?.['5h']?.id || g.fiveHour?.id, g.windows?.weekly?.id || g.weekly?.id].join(' ')) || (g.description && qKindOf(g.description)) || 'other');
   const Q_KIND_LBL = { claude: 'Claude / GPT', gemini: 'Gemini' };
-  const rstMs = (t, r = numOr(t)) => (isN(r) ? (r > 1e11 ? r : r * 1000) : (tsToMs(t) || NaN));
+  const rstMs = (t, r = numOr(t)) => (isN(r) ? (r > 0 ? (r > 1e11 ? r : r * 1e3) : NaN) : tsToMs(t) || NaN);
   const quotaRemaining = (b, n0 = Date.now()) => {
-    if (!isObj(b) || b.available === false || b.disabled === true) return null;
+    if (!isObj(b) || b.available === !1 || b.disabled === !0) return null;
     const nw = numOr(n0), rMs = rstMs(b.resetAt ?? b.resetTime);
-    if (b.expired === true || (fin(rMs) && rMs <= (fin(nw) ? nw : Date.now()))) return 1;
-    const r = numOr(b.remaining ?? b.remainingFraction), n = isN(r) ? r : isS(r) && r.trim() ? Number(r) : NaN;
+    if (b.expired === !0 || (fin(rMs) && rMs <= (fin(nw) ? nw : Date.now()))) return 1;
+    const r = numOr(b.remaining ?? b.remainingFraction), n = isN(r) ? r : isS(r) && r.trim() ? +r : NaN;
     return fin(n) ? mx(0, mn(1, n)) : null;
   };
   const quotaWindows = (g) => (isObj(g) ? [['5h', g.windows?.['5h'] || g.fiveHour], ['weekly', g.windows?.weekly || g.weekly]].filter(([, b]) => b && quotaRemaining(b) !== null) : []);

@@ -145,27 +145,31 @@
     var count = typeof totalCount === 'number' ? totalCount : 1;
     var localCid = sanitizeScopeId(pickLocalAttr(edEl, rootEl, 'data-cascade-id'));
     if (localCid) return 'c:' + localCid;
+
+    if (count === 1) {
+      var loc = safeLocation(win, doc);
+      if (loc) {
+        var match = /\/c\/([a-zA-Z0-9_-]+)/.exec(loc.pathname + loc.hash);
+        var urlCid = match ? sanitizeScopeId(match[1]) : '';
+        if (urlCid) return 'c:' + urlCid;
+      }
+      var cleanDocCid = '';
+      if (cachedDocCid) {
+        cleanDocCid = sanitizeScopeId(cachedDocCid);
+      } else if (cachedDocCid !== false && doc && isFn(doc.querySelectorAll)) {
+        var hit = findUniqueAttr(doc.querySelectorAll(CASCADE_SEL), 'data-cascade-id');
+        cleanDocCid = sanitizeScopeId(hit.val);
+        if (cleanDocCid && docOut) { docOut.cid = cleanDocCid; docOut.node = hit.node; }
+      }
+      if (cleanDocCid) return 'c:' + cleanDocCid;
+    }
+
     for (var pIdx = 0; pIdx < PROJECT_ATTRS.length; pIdx++) {
       var localPid = sanitizeScopeId(pickLocalAttr(edEl, rootEl, PROJECT_ATTRS[pIdx]));
       if (localPid) return 'home:' + localPid;
     }
     if (count !== 1) return '';
-
     var loc = safeLocation(win, doc);
-    if (loc) {
-      var match = /\/c\/([a-zA-Z0-9_-]+)/.exec(loc.pathname + loc.hash);
-      var urlCid = match ? sanitizeScopeId(match[1]) : '';
-      if (urlCid) return 'c:' + urlCid;
-    }
-    var cleanDocCid = '';
-    if (cachedDocCid) {
-      cleanDocCid = sanitizeScopeId(cachedDocCid);
-    } else if (cachedDocCid !== false && doc && isFn(doc.querySelectorAll)) {
-      var hit = findUniqueAttr(doc.querySelectorAll(CASCADE_SEL), 'data-cascade-id');
-      cleanDocCid = sanitizeScopeId(hit.val);
-      if (cleanDocCid && docOut) { docOut.cid = cleanDocCid; docOut.node = hit.node; }
-    }
-    if (cleanDocCid) return 'c:' + cleanDocCid;
     var project = '';
     if (loc) {
       for (var qi = 0; qi < 2; qi++) {
@@ -332,6 +336,7 @@
         }
       }
       if (!ok) {
+        if (isLexical && otherFocused) return false;
         if (text.indexOf('\n') >= 0 && isFn(doc.createElement) && isFn(doc.createTextNode) && isFn(ed.appendChild) && isFn(ed.removeChild)) {
           wrMl(doc, ed, text);
         } else {
@@ -369,6 +374,7 @@
   function exLn(d, s) {
     if (!isFn(d?.execCommand)) return false;
     try {
+      if (s === '') return Boolean(d.execCommand('delete', false, ''));
       var ls = s.split('\n'), i = 0;
       for (; i < ls.length; i++) {
         if (i > 0 && !d.execCommand('insertLineBreak', false, '')) break;

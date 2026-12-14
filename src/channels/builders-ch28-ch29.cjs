@@ -31,7 +31,7 @@ const SIDE_STAGE_CLEANUP_SNIPPET = `
         });
       } catch {}
       try { document.documentElement?.removeAttribute?.('data-ag-prism-side-stage'); } catch {}
-      for (const k of ['__agPrismSideStage', '__agPrismSideStageFactory', '__agPrismSideStagePending', '__agPrismSideStageI18n', '__agPrismSideStageStyles', '__agPrismSideStageCapture']) {
+      for (const k of ['__agPrismSideStage', '__agPrismSideStageFactory', '__agPrismSideStagePending', '__agPrismSideStageI18n', '__agPrismSideStageCss', '__agPrismSideStageStyleId', '__agPrismSideStageIcons', '__agPrismSideStageStyles', '__agPrismSideStageCapture', '__agPrismVisualCapturePending', '__agPrismVisualCaptureResolve', '__agPrismLastVisualShot']) {
         try { if (typeof window !== 'undefined') delete window[k]; } catch {}
         try { delete globalThis[k]; } catch {}
       }`;

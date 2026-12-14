@@ -220,12 +220,8 @@ ${CHANNEL_MAIN_FRAME_HOST_GUARD}
       let mounted = (typeof window !== 'undefined' && window.${globalKey}) || globalThis.${globalKey};
       const factory = (typeof window !== 'undefined' && window.${factoryKey}) || globalThis.${factoryKey};
       if (!mounted && typeof factory === 'function') {
-        try {
-          const rootWin = typeof window !== 'undefined' ? window : globalThis;
-          mounted = factory(Object.assign({}, syncOpts, { window: rootWin, document, root: rootWin, doc: document, win: rootWin, config: syncOpts, syncOpts }));
-        } catch {
-          mounted = null;
-        }
+        const rootWin = typeof window !== 'undefined' ? window : globalThis;
+        mounted = factory(Object.assign({}, syncOpts, { window: rootWin, document, root: rootWin, doc: document, win: rootWin, config: syncOpts, syncOpts }));
       }
       if (!mounted || typeof mounted !== 'object') {
         cleanupChannel();
@@ -234,10 +230,7 @@ ${CHANNEL_MAIN_FRAME_HOST_GUARD}
       mounted.__prismCodeHash = targetHash;
       try { if (typeof window !== 'undefined') window.${globalKey} = mounted; } catch {}
       try { globalThis.${globalKey} = mounted; } catch {}
-      try { mounted.sync?.(syncOpts); } catch {
-        cleanupChannel();
-        return { ok: false, status: 'sync-failed', codeHash: targetHash };
-      }
+      mounted.sync?.(syncOpts);
       return { ok: true, status: 'mounted', codeHash: targetHash };
     };
     if ((needDomMarkerOnReady || !document.documentElement) && typeof document.addEventListener === 'function') {

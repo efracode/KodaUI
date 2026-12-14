@@ -71,7 +71,7 @@
             im.removeAttribute?.('data-ag-cf-blob');
           } else {
             const cur = im.getAttribute?.('src') || im.src || '';
-            if (cur && (cur.startsWith('blob:') || cur.startsWith('http://127.0.0.1'))) {
+            if (cur && (cur.startsWith('blob:') || /^http:\/\/127\.0\.0\.1(?::\d+)?\//i.test(cur))) {
               ioImgSrc.set(im, cur);
               if (cur.startsWith('blob:')) im.setAttribute?.('data-ag-cf-blob', cur);
               im.removeAttribute?.('src');
@@ -458,7 +458,7 @@
         const found = scanElImages(step, turnEl, cid, wsRoot, eager, nodeItemsMap, candPush);
         const prev = stepStrips.get(step);
         if (!found.length) {
-          if (prev?.strip) { try { prev.strip.remove(); } catch {} mountedCards.delete(prev.strip); stepStrips.delete(step); }
+          if (prev?.strip) { try { io?.unobserve?.(prev.strip); prev.strip.remove(); } catch {} mountedCards.delete(prev.strip); stepStrips.delete(step); }
           continue;
         }
         const sig = found.map((c) => c.canonKey).join('|');
@@ -548,7 +548,7 @@
         const img = imgs[i];
         if (!img || img.closest?.('[data-ag-owned="1"]') || img.closest?.('.ag-cf-gallery') || img.closest?.(USER_EXCL)) continue;
         const src = String(img.getAttribute?.('src') || img.src || '').trim(), isStatic = isStaticUrl(src);
-        if (!src || (!isStatic && !src.startsWith('data:image/') && !src.startsWith('blob:') && !src.startsWith('http://127.0.0.1'))) continue;
+        if (!src || (!isStatic && !src.startsWith('data:image/') && !src.startsWith('blob:') && !/^http:\/\/127\.0\.0\.1(?::\d+)?\//i.test(src))) continue;
         let inTarget = isStatic;
         for (let cur = img.parentElement, d = 0; !inTarget && cur && cur !== turnEl && d < 10; cur = cur.parentElement, d++) {
           const tid = String(cur.getAttribute?.('data-testid') || '').toLowerCase();
@@ -567,6 +567,7 @@
       const preScannedMap = opts?.preScannedMap instanceof Map ? opts.preScannedMap : new Map();
       excludeMap.preScannedMap = preScannedMap;
       if (dead || !Array.isArray(turns)) return excludeMap;
+      for (const mc of [...mountedCards]) { if (!mc || mc.isConnected === false) { try { io?.unobserve?.(mc); } catch {} mountedCards.delete(mc); } }
       ensureHoverDelegation();
       const langKey = String(getLang() || 'en');
       const activeTurn = resolveActiveTurn(turns, opts);
@@ -617,7 +618,7 @@
           }
           const prev = blockCards.get(blk);
           if (!uniqueForBlock.length) {
-            if (prev?.card) { try { prev.card.remove(); } catch {} mountedCards.delete(prev.card); blockCards.delete(blk); }
+            if (prev?.card) { try { io?.unobserve?.(prev.card); prev.card.remove(); } catch {} mountedCards.delete(prev.card); blockCards.delete(blk); }
             continue;
           }
           const sig = langKey + '::' + uniqueForBlock.map((c) => c.canonKey).join('|');
