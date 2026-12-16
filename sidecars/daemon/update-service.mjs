@@ -732,88 +732,44 @@ export class UpdateService {
         }
         const buf = await readResponseBufferWithLimit(dlRes, this.maxAssetBytes);
 
-        // 写盘前先在内存中完成 SHA-256 验签，杜绝未验签二进制落盘
         const actualSha256 = crypto.createHash('sha256').update(buf).digest('hex').toLowerCase();
-        if (actualSha256 !== expectedSha256) {
-          throw new Error('sha256_mismatch');
-        }
-
+        if (actualSha256 !== expectedSha256) throw new Error('sha256_mismatch');
         const rootStat = this.lstatSyncFn(this.tmpRoot);
-        if (
-          !rootStat ||
-          (typeof rootStat.isSymbolicLink === 'function' && rootStat.isSymbolicLink()) ||
-          (typeof rootStat.isDirectory === 'function' && !rootStat.isDirectory())
-        ) {
+        if (!rootStat || rootStat.isSymbolicLink?.() || (typeof rootStat.isDirectory === 'function' && !rootStat.isDirectory())) {
           throw new Error('refused_symlink_tmproot');
         }
         tmpDir = fs.mkdtempSync(path.join(this.tmpRoot, 'ag-prism-upd-'));
-        const dirStat = this.lstatSyncFn(tmpDir);
-        if (dirStat && typeof dirStat.isSymbolicLink === 'function' && dirStat.isSymbolicLink()) {
-          throw new Error('refused_symlink_tmpdir');
-        }
+        if (this.lstatSyncFn(tmpDir)?.isSymbolicLink?.()) throw new Error('refused_symlink_tmpdir');
 
         if (this.platform === 'linux') {
           stageAndSpawnLinuxUpgrade({ buf, tmpDir, targetDir: this.targetDir, lstatSyncFn: this.lstatSyncFn, spawnFn: this.spawnFn });
         } else {
           const exePath = path.join(tmpDir, 'obsidian-prism-installer.exe');
           const fd = fs.openSync(exePath, 'wx', 0o700);
-          try {
-            fs.writeFileSync(fd, buf);
-          } finally {
-            fs.closeSync(fd);
-          }
-
+          try { fs.writeFileSync(fd, buf); } finally { fs.closeSync(fd); }
           const exeStat = this.lstatSyncFn(exePath);
-          if (!exeStat || (typeof exeStat.isSymbolicLink === 'function' && exeStat.isSymbolicLink()) || (typeof exeStat.isFile === 'function' && !exeStat.isFile())) {
+          if (!exeStat || exeStat.isSymbolicLink?.() || (typeof exeStat.isFile === 'function' && !exeStat.isFile())) {
             throw new Error('refused_symlink_installer');
           }
-          if (exeStat.size > this.maxAssetBytes) {
-            throw new Error('asset_too_large');
-          }
-
-          const spawnCwd =
-            this.platform === 'win32'
-              ? path.join(process.env.SystemRoot || 'C:\\Windows', 'System32')
-              : path.dirname(exePath);
-          const child = this.spawnFn(exePath, ['--install', '--silent', '--no-relaunch-prompt'], {
-            detached: true,
-            cwd: spawnCwd,
-            stdio: 'ignore',
-            windowsHide: true,
-          });
+          if (exeStat.size > this.maxAssetBytes) throw new Error('asset_too_large');
+          const spawnCwd = this.platform === 'win32' ? path.join(process.env.SystemRoot || 'C:\\Windows', 'System32') : path.dirname(exePath);
+          const child = this.spawnFn(exePath, ['--install', '--silent', '--no-relaunch-prompt'], { detached: true, cwd: spawnCwd, stdio: 'ignore', windowsHide: true });
           child?.on?.('error', () => {});
           child?.unref?.();
         }
 
         this._lastError = null;
         return {
-          ok: true,
-          applied: true,
-          scheduled: true,
-          hotReloadExpected: true,
-          needsHardReloadHint: true,
-          mode: 'installer',
-          targetVersion: status.latestVersion,
-          latestTag,
-          sha256: actualSha256,
-          sha256Verified: Boolean(expectedSha256),
+          ok: true, applied: true, scheduled: true, hotReloadExpected: true, needsHardReloadHint: true,
+          mode: 'installer', targetVersion: status.latestVersion, latestTag,
+          sha256: actualSha256, sha256Verified: Boolean(expectedSha256),
         };
       } catch (err) {
-        if (tmpDir) {
-          try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch {}
-        }
+        if (tmpDir) { try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch {} }
         const msg = String(err?.message || err || 'apply_failed');
         this._lastError = msg;
-        if (auto && latestTag) {
-          this._failedAutoTags.add(latestTag);
-        }
-        return {
-          ok: false,
-          applied: false,
-          error: msg,
-          targetVersion: this._lastCheckResult?.latestVersion || null,
-          latestTag,
-        };
+        if (auto && latestTag) this._failedAutoTags.add(latestTag);
+        return { ok: false, applied: false, error: msg, targetVersion: this._lastCheckResult?.latestVersion || null, latestTag };
       } finally {
         this.applying = false;
         this._applyInFlight = null;
