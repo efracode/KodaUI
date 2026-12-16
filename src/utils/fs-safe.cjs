@@ -42,6 +42,37 @@ function normalizeFsComparePath(p) {
   return IS_WIN ? resolved.toLowerCase() : resolved;
 }
 
+const WIN_TRUSTED_GEMINI_SUBDIRS = ['config', 'antigravity', 'antigravity-cli'];
+const WIN_SYSTEM_SENSITIVE_DIR_RE = /^[a-z]:[\\/](?:windows|programdata|system volume information|\$recycle\.bin)(?:[\\/]|$)/i;
+
+function resolveTrustedWindowsGeminiRootJunction(dirPath, { platform = process.platform, fsImpl = fs, homeDir = os.homedir() } = {}) {
+  if (platform !== 'win32') return null;
+  const normDir = path.resolve(String(dirPath || '')).toLowerCase();
+  const geminiRoot = path.join(path.resolve(homeDir), '.gemini');
+  const matched = WIN_TRUSTED_GEMINI_SUBDIRS.some(
+    (sub) => path.resolve(path.join(geminiRoot, sub)).toLowerCase() === normDir
+  );
+  if (!matched) return null;
+  try {
+    const lst = fsImpl.lstatSync(dirPath);
+    if (!lst || !lst.isSymbolicLink()) return null;
+    const st = fsImpl.statSync(dirPath);
+    if (!st || !st.isDirectory()) return null;
+    const rawReal = typeof fsImpl.realpathSync?.native === 'function'
+      ? fsImpl.realpathSync.native(dirPath)
+      : fsImpl.realpathSync(dirPath);
+    const real = String(rawReal || '').replace(/^\\\\\?\\(?=[a-zA-Z]:\\)/, '');
+    if (!real || real.startsWith('\\\\') || WIN_SYSTEM_SENSITIVE_DIR_RE.test(real)) return null;
+    return real;
+  } catch {
+    return null;
+  }
+}
+
+function isTrustedWindowsGeminiRootJunction(dirPath, opts = {}) {
+  return Boolean(resolveTrustedWindowsGeminiRootJunction(dirPath, opts));
+}
+
 function assertSafeRegularFileSync(filePath, maxBytes = DEFAULT_MAX_SAFE_FILE_BYTES, opts = null) {
   const resolved = path.resolve(String(filePath || ''));
   if (!resolved) throw new Error('Empty file path');
@@ -209,6 +240,8 @@ module.exports = {
   PORT_FILE,
   readPkgVersionSafe,
   isSymlinkPathSync,
+  resolveTrustedWindowsGeminiRootJunction,
+  isTrustedWindowsGeminiRootJunction,
   normalizeFsComparePath,
   assertSafeRegularFileSync,
   writeFileAtomicNoSymlinkSync,
