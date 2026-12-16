@@ -28,9 +28,9 @@ function renderGen(ph,d,ctx,st,stale){
   const tog=(key,tk,checked,def,onChange,onReset,ex)=>k?.toggleRow?.(ux,{key,fieldId:key,title:s(tk),checked,defaultValue:def,rowClass:'dock-row',switchClass:'dock-switch',onChange,onReset:onReset||(()=>void setC(key,def)),...ex});
   const mkHb=(l,a,tid,cl)=>{const n=bt(l,a,()=>onD(n,a,{},(r)=>{if(r?.navigated===false&&r?.openedSettings===true)say(T('dock.ai.bridgeFallbackToast'),'info');},(r)=>r||{code:'host_bridge_unavailable'}),cl,{'data-testid':tid});return n;};
 
-  const curL=cfg.language||cfg.lang||'auto',nL=(v)=>b?.normalizeLang?.(v,d,ctx?.win)||(/* CH20_ELIDE_START */(String(v||'').toLowerCase().startsWith('tr')?'tr':(/^zh(?:-|$)/i.test(String(v||''))&&!/tw|hk|hant/i.test(String(v||''))?'zh-CN':'en'))/* CH20_ELIDE_END */||'en');
+  const curL=cfg.language||cfg.lang||'auto',nL=(v)=>b?.normalizeLang?.(v,d,ctx?.win)||(/* CH20_ELIDE_START */(String(v||'').toLowerCase().startsWith('tr')?'tr':(/^zh-(?:tw|hk|mo|hant)(?:-|$)/i.test(String(v||'').replace(/_/g,'-'))?'zh-TW':(/^zh(?:-|$)/i.test(String(v||''))?'zh-CN':'en')))/* CH20_ELIDE_END */||'en');
   const nav=ctx?.win?.navigator,sysRaw=curL==='auto'?[st.resolvedHostLocale,nav?.languages?.[0],nav?.language].find((v)=>typeof v==='string'&&v.trim()&&!/^auto$/i.test(v.trim())):'';
-  const effL=curL==='auto'?(sysRaw?nL(sysRaw):(b?.normalizeLang?.('auto',d,ctx?.win)||'en')):nL(curL),locOk=effL==='zh-CN'||effL==='tr';
+  const effL=curL==='auto'?(sysRaw?nL(sysRaw):(b?.normalizeLang?.('auto',d,ctx?.win)||'en')):nL(curL),locOk=effL==='zh-CN'||effL==='zh-TW'||effL==='tr';
   const lS=E('select',{class:'prism-select dock-input','data-dock-setting':'language',on:{change:()=>{void setC('language',lS.value).then((r)=>{if(!r||r.ok!==false)say(s('langUpdated'),'ok');if(!stale())renderGen(ph,d,ctx,st,stale);});}}},opt(LANGS,curL));
   lS.value=curL;
 

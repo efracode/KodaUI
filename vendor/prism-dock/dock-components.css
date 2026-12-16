@@ -262,7 +262,6 @@
 .wp-card-title{font-size:11px;line-height:1.3;color:oklch(0.96 0.004 255);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wp-card-tag{font-size:9.5px;padding:1px 5px;border-radius:4px;background:oklch(0.95 0.004 255 / 0.16);color:oklch(0.94 0.004 255);flex-shrink:0}
 
-/* Wallpaper dual-zone layout, DLC guided flow and card states */
 .wp-gallery-host,.wp-zone,.wp-subblock,.wp-dlc-progress{display:flex;flex-direction:column}
 .wp-gallery-host{gap:12px}
 .wp-zone{gap:14px}
@@ -307,6 +306,7 @@
 .we-props-actions{display:flex;align-items:center;gap:6px;flex-shrink:0}
 .we-props-head .micro-badge{height:auto;min-height:20px;line-height:1.4;padding:2px 8px;flex-shrink:0}
 .we-props-badges .micro-badge{white-space:normal;flex-shrink:1}
+.is-stacked>.dock-badge,.is-stacked>.micro-badge,.is-stacked>.dock-row-info>.dock-badge,.is-stacked>.dock-row-info>.micro-badge{align-self:flex-start;max-width:100%;height:auto;min-height:20px;padding:3px 8px;line-height:1.4;white-space:normal;overflow-wrap:anywhere}
 .wp-zone-title-wrap{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1 1 auto}
 .we-props-badges{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
 .we-wgc-hint,.we-prop-note,.we-prog-text{font-size:11px;font-variant-numeric:tabular-nums}
