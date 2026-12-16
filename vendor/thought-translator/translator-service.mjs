@@ -2626,6 +2626,16 @@ export class ThoughtTranslatorService {
 
   async _request(url, init = {}, proxyOverride = null) {
     const safeInit = { ...(init && typeof init === 'object' ? init : {}), redirect: 'error' };
+    try {
+      const host = new URL(url).hostname.toLowerCase().replace(/\.$/, '');
+      if (host === 'opencode.ai' || host.endsWith('.opencode.ai')) {
+        const hdrs = { ...(safeInit.headers && typeof safeInit.headers === 'object' ? safeInit.headers : {}) };
+        if (!Object.keys(hdrs).some((k) => k.toLowerCase() === 'x-opencode-session')) {
+          hdrs['x-opencode-session'] = this._opencodeSessionId || (this._opencodeSessionId = `ses_${crypto.randomBytes(12).toString('hex')}`);
+        }
+        safeInit.headers = hdrs;
+      }
+    } catch {}
     const proxy = !this._hasCustomFetch ? await this._resolveProxyForUrlAsync(url, proxyOverride) : null;
     const isSocks5 = Boolean(proxy && (proxy.protocol === 'socks5:' || proxy.protocol === 'socks5h:'));
     await verifyOutboundUrlSafety(url, {

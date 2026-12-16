@@ -62,9 +62,6 @@
     return wave > 0 ? M.pow(wave, 16) : 0;
   }
 
-  /**
-   * 零分配版本：把 4 路星芒强度写入调用方提供的定长缓冲（渲染循环每帧复用）。
-   */
   function fillGlintIntensities(timeSec, reduceMotion, out) {
     if (reduceMotion) {
       for (let i = 0; i < 4; i++) out[i] = REDUCED_GLINT_INTENSITY[i];
@@ -75,10 +72,7 @@
     return out;
   }
 
-  /**
-   * 评估 4 路异步晶体顶点星芒微闪（避免整条跑马灯式扫描）。
-   * 对外导出版本每次返回全新数组（语义安全，便于测试 deepEqual 比较）；渲染循环使用 fillGlintIntensities。
-   */
+  // Evaluate 4 async glint peaks (returns fresh array for external callers).
   function evaluateDeterministicGlints(timeSec, reduceMotion = false) {
     const t = M.max(0, Number(timeSec) || 0);
     return GLINT_ANCHORS.map((a, idx) => ({
@@ -781,10 +775,13 @@ void main() {
       rendererMode = '2d';
     }
 
+    let contextLost = false;
     const onContextLost = (e) => {
+      contextLost = true;
       if (e && typeof e.preventDefault === 'function') e.preventDefault();
     };
     const onContextRestored = () => {
+      contextLost = false;
       if (glState && glState.gl) {
         try {
           glState = initWebGL2(glState.gl);
@@ -812,6 +809,7 @@ void main() {
     };
 
     const step = (dtSec = 0.016) => {
+      if (rendererMode === 'webgl2' && (contextLost || Boolean(glState?.gl?.isContextLost?.()))) return false;
       const dt = clamp(Number(dtSec) || 0.016, 0.001, 0.08);
       if (!reduceMotion) {
         elapsedTime += dt;
@@ -1028,6 +1026,7 @@ void main() {
     return {
       step,
       isIdle,
+      isContextLost: () => contextLost || Boolean(glState?.gl?.isContextLost?.()),
       isMotionHot: () => wakeT >= 0 || fillSettleSec > 0 || currentProximity > 0.001 || targetProximity > 0.001 || wasProximityActive || wasWaking || wasLiquidFlow,
       setReduceMotion(flag) {
         const next = Boolean(flag);

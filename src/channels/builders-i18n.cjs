@@ -15,7 +15,7 @@ const { packTextJsExpr } = require('../compiler/js-serializer.cjs');
 const { minifySingleSource } = require('../compiler/js-string-pool.cjs');
 const { CHANNEL_MAIN_FRAME_HOST_GUARD } = require('./host-guard.cjs');
 
-const DICT_COMPRESS_THRESHOLD_BYTES = 470000;
+const DICT_COMPRESS_THRESHOLD_BYTES = 450000;
 
 function createI18nChannelBuilders({ rootDir, readConfig, detectSystemUiLocale, bundleCache }) {
   function resolveHostI18nLocale(language, hostLocaleHint = null) {
@@ -24,21 +24,23 @@ function createI18nChannelBuilders({ rootDir, readConfig, detectSystemUiLocale, 
       raw === 'auto'
         ? String(hostLocaleHint || detectSystemUiLocale() || '').trim().split(/[.@]/)[0].toLowerCase().replace(/_/g, '-')
         : raw;
-    return effective === 'tr' || effective.startsWith('tr-') || effective === 'turkish' || effective === 'türkçe' || effective === 'turkce'
-      ? 'tr'
-      : 'zh-CN';
+    if (effective === 'tr' || effective.startsWith('tr-') || effective === 'turkish' || effective === 'türkçe' || effective === 'turkce') return 'tr';
+    if (/^zh-(?:tw|hk|mo|hant)(?:-|$)/.test(effective)) return 'zh-TW';
+    return 'zh-CN';
   }
 
   function getHostI18nDictionaryPath(config, hostLocaleHint = null) {
     const cfg = config && typeof config === 'object' ? reconcileConfigAliases(config) : readConfig();
     const effective = resolveHostI18nLocale(cfg.language || cfg.lang || 'auto', hostLocaleHint);
-    return path.join(rootDir, 'vendor', 'host-i18n', effective === 'tr' ? 'tr.json' : 'zh-CN.json');
+    const file = effective === 'tr' ? 'tr.json' : effective === 'zh-TW' ? 'zh-TW.json' : 'zh-CN.json';
+    return path.join(rootDir, 'vendor', 'host-i18n', file);
   }
 
   function getSwarmI18nDictionaryPath(config, hostLocaleHint = null) {
     const cfg = config && typeof config === 'object' ? reconcileConfigAliases(config) : readConfig();
     const effective = resolveHostI18nLocale(cfg.language || cfg.lang || 'auto', hostLocaleHint);
-    return path.join(rootDir, 'vendor', 'host-i18n', effective === 'tr' ? 'swarm-tr.json' : 'swarm-zh-CN.json');
+    const file = effective === 'tr' ? 'swarm-tr.json' : effective === 'zh-TW' ? 'swarm-zh-TW.json' : 'swarm-zh-CN.json';
+    return path.join(rootDir, 'vendor', 'host-i18n', file);
   }
 
   function shouldEnableHostI18n(config, hostLocaleHint = null) {
@@ -53,12 +55,13 @@ function createI18nChannelBuilders({ rootDir, readConfig, detectSystemUiLocale, 
     // off 模式挂载第四通道进入反向英文还原（温和压制外部运行时 DOM 汉化，零 app.asar 修改）
     if (mode === 'off') return true;
     if (mode === 'on') return true;
+    if (effective === 'zh-TW') return fs.existsSync(path.join(rootDir, 'vendor', 'host-i18n', 'zh-TW.json'));
     if (lang === 'zh-CN') return true;
     if (lang === 'auto') {
       const sysLocale = hostLocaleHint || detectSystemUiLocale();
       const stripped = String(sysLocale || '').trim().split(/[.@]/)[0];
       const norm = stripped.toLowerCase().replace(/_/g, '-');
-      return norm === 'zh' || /^zh-(?:cn|hans|sg)(?:-|$)/.test(norm);
+      return norm === 'zh' || /^zh-(?:cn|hans|sg|tw|hk|mo|hant)(?:-|$)/.test(norm);
     }
     return false;
   }
@@ -97,7 +100,7 @@ function createI18nChannelBuilders({ rootDir, readConfig, detectSystemUiLocale, 
         const parsedDict = JSON.parse(fs.readFileSync(dictPath, 'utf8'));
         const plainJson = JSON.stringify(parsedDict).replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
         const dictRaw =
-          effectiveLang === 'tr' || Buffer.byteLength(plainJson, 'utf8') > DICT_COMPRESS_THRESHOLD_BYTES
+          effectiveLang === 'tr' || effectiveLang === 'zh-TW' || Buffer.byteLength(plainJson, 'utf8') > DICT_COMPRESS_THRESHOLD_BYTES
             ? `JSON.parse(${packTextJsExpr(plainJson, 5600)})`
             : plainJson;
         const codeHash = computeHash(`${minRuntime}:${dictRaw}`);
@@ -142,7 +145,7 @@ function createI18nChannelBuilders({ rootDir, readConfig, detectSystemUiLocale, 
     }
     const mode = cfg.hostLocalization === 'on' ? 'on' : cfg.hostLocalization === 'off' ? 'off' : 'auto';
     const modeJson = serializeJsonForEval(mode);
-    const localeOption = effectiveHostLang === 'tr' ? 'locale: "tr",' : '';
+    const localeOption = effectiveHostLang === 'tr' || effectiveHostLang === 'zh-TW' ? `locale: "${effectiveHostLang}",` : '';
     const effectiveLangJson = serializeJsonForEval(effectiveHostLang);
     const hashJson = serializeJsonForEval(codeHash);
 
