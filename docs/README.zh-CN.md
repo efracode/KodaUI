@@ -14,7 +14,7 @@
 
 <p>
   <a href="https://github.com/efracode/KodaUI/releases"><img src="https://img.shields.io/github/v/release/efracode/KodaUI?style=flat-square&color=00e65b&label=Release" alt="Latest Release" /></a>
-  <img src="https://img.shields.io/badge/Version-1.0.14-0f172a?style=flat-square" alt="Version 1.0.14" />
+  <img src="https://img.shields.io/badge/Version-1.1.0-0f172a?style=flat-square" alt="Version 1.1.0" />
   <img src="https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20Universal%20%7C%20Linux-1e293b?style=flat-square" alt="Platform" />
   <a href="../LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-10b981?style=flat-square" alt="License: GPL-3.0" /></a>
   <a href="../NOTICE"><img src="https://img.shields.io/badge/Author-EFRA-00e65b?style=flat-square" alt="Author: EFRA" /></a>
@@ -24,7 +24,7 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/hero-dark.webp" />
   <source media="(prefers-color-scheme: light)" srcset="../assets/screenshots/hero-light.webp" />
-  <img src="../assets/screenshots/hero-dark.webp" width="100%" alt="Koda UI v1.0.14 界面演示" />
+  <img src="../assets/screenshots/hero-dark.webp" width="100%" alt="Koda UI v1.1.0 界面演示" />
 </picture>
 
 <sub>以上画面由离线渲染舞台直接运行本仓库前端源码逐帧录制，示例工作区与对话内容均为虚构。</sub>
@@ -105,7 +105,7 @@
 <details>
 <summary><strong>技术细节：性能、安全边界、遥测与配置（点击展开）</strong></summary>
 
-**Koda UI (`v1.0.14`)** 在不改动宿主业务逻辑、不触碰外部插件锁文件的前提下，通过模块化按需加载插件架构为 Antigravity 桌面端提供极客绿终端叠加、光学视觉界面、工作台交互与行内 Diff 增强、侧边栏内置浏览器与多格式流式检视台、模型配额遥测、思考过程转译及实验性动静态壁纸（Beta）：
+**Koda UI (`v1.1.0`)** 在不改动宿主业务逻辑、不触碰外部插件锁文件的前提下，通过模块化按需加载插件架构为 Antigravity 桌面端提供极客绿终端叠加、光学视觉界面、工作台交互与行内 Diff 增强、侧边栏内置浏览器与多格式流式检视台、模型配额遥测、思考过程转译及实验性动静态壁纸（Beta）：
 
 - **四套深浅配色与细节微调**：内置深色（`obsidian` 深空黑曜、`warm` 暖炭玄岩）与浅色（`crystal` 白昼冷晶、`alabaster` 暖白画册）共四套主题，支持跟随系统/宿主亮暗切换；统一 Smoked Obsidian 烟熏黑曜切面；提供 5 档工业强调色（跟随模型 / 钴蓝 `cobalt` / 鸢尾紫 `iris` / 琥珀金 `amber` / 纯银钛单色 `mono`）、3 档全局圆角、4 档代码等宽字体与连字开关、环境光浓度调节。
 - **Wave P3 300Hz 零降质性能优化、五级水墨流式淡入与 `0fps` 语义余晖**：坚持零砍画质——保留核心浮层毛玻璃质感与丝滑 GPU 合成动画，通过作用域 `WeakMap` 可见性缓存与 `ResizeObserver` 消除交互回流（鼠标连续扫过 `92.7 → 300.0 fps`），加载期展开顶层 `:is()`（Blink `universal-via-:is` `230 → 0`、总通用规则 `-85.93%`），将 `overview-panel` 毛玻璃解耦至独立静态 `::before` 层，采用线性光 `lmix()` + 3 通道 TPDF 抖动消除暗部色带；流式吐字基于 `CSS.highlights` 五级水墨淡入（零 DOM 包裹、零回流），推理稳态背景极光限频 `~30fps` 并在空闲 `1.2s` 后进入 `0fps` 休眠。
@@ -200,7 +200,7 @@ npm run build:macos            # 编译 macOS Universal 安装包 (.dmg)
 #### 仓库核心目录结构
 ```text
 KodaUI/
-├── plugin.json                         # Antigravity 原生插件清单 (koda-ui@1.0.14)
+├── plugin.json                         # Antigravity 原生插件清单 (koda-ui@1.1.0)
 ├── LICENSE / NOTICE / CITATION.cff     # GPL-3.0 许可证、附加署名声明与仓库引用元数据
 ├── THIRD_PARTY_NOTICES.md              # 吸收整合的上游 MIT 项目完整版权与许可声明
 ├── assets/                             # 插件矢量图标与说明文档截图资源
@@ -254,7 +254,7 @@ KodaUI/
   author       = {EFRA},
   title        = {{Koda UI: Hacker-Green Optical UI, Terminal Overlay & Runtime Harness for Antigravity}},
   year         = {2026},
-  version      = {1.0.14},
+  version      = {1.1.0},
   license      = {GPL-3.0-only},
   url          = {https://github.com/efracode/KodaUI}
 }

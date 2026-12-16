@@ -5,6 +5,21 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 本项目遵循语义化版本（SemVer）规范，自 **EFRA** 主导维护周期起记录各版本的新增功能、架构变更、安全加固与缺陷修复。
 
+## [1.1.0] - 2026-12-16
+
+### Added & Improved
+- **Telemetry 6h Quota Window, Live Usage Coalescing & Passive Quota Option**: Synced upstream `v1.1.0-beta.3`–`v1.1.0-beta.5` `pulse-dashboard` client/panel/store/rollup pipeline, added `telemetryPassiveQuotaOnly` config & `preAstraPalette` (preserving Koda UI palettes), and stripped CJS wrappers from Ch1 browser runtime.
+- **Native-Feel Silent Context Guard**: Ported redesigned Context Guard (`vendor/context-guard/*`) with AGY `2.40.1` / `2.41.1` session isolation.
+- **Antigravity `v2.40.1` / `v2.41.1` UI & Dock Updates**: Added Clear Home Top Bar (`PR #441`), `.is-stacked` Dock badge wrapping (`PR #445`), `zh-TW` `hostLocalization` toggle, automation badge hover mask (`#446`), `text-box: normal` (`#429`), `contextLost` guard (`#432`), Ch27 inline dedup, and `hostI18n` compression (`573 KB -> 310 KB`).
+- **Hardened Linux `.tar.gz` Silent Updater (`PR #354`)**: Added SHA-256 & PAX/symlink traversal guards in `src/daemon/linux-release-updater.mjs` and `sidecars/daemon/update-service.mjs`.
+
+### Fixed
+- **Cache & Context Window Live Failure**: Exported `resolveTrustedWindowsGeminiRootJunction` and `isTrustedWindowsGeminiRootJunction` in `src/utils/fs-safe.cjs` so `telemetry-rollup-helpers.mjs` no longer throws `is not a function` during `getMetrics()`.
+- **Telemetry Popover Model & Unit Display on AGY `2.41.1`**: Stripped verbose `Select model, current: ... Applies to ...` `aria-label` boilerplate in `inline-fallback.js` & `pulse-vial-bridge.js`, and fixed `0% / 512k` unit mismatch in `telemetry-popover-layout.js`.
+
+### Verification
+- `npm run test:gates` (`29/29` PASS), `npm run version:check` (`37/37` aligned), `test/telemetry-quota-classification.test.mjs` + `test/security-audit-fixes.test.mjs` (`20/20` PASS).
+
 ## [1.0.14] - 2026-12-12
 
 ### Fixed

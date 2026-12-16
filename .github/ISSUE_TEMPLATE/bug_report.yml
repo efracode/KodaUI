@@ -40,7 +40,7 @@ body:
     attributes:
       label: EFRA CUSTOM UI Version / EFRA CUSTOM UI 版本
       description: Version shown in EFRA CUSTOM UI Settings or `package.json` / 设置面板底栏或 `package.json` 中显示的版本号
-      placeholder: "v1.0.14"
+      placeholder: "v1.1.0"
     validations:
       required: true
 

@@ -6,7 +6,7 @@ abstract: "Koda UI (by EFRA) — Modular hacker-green optical UI themes, ASCII t
 authors:
   - name: "EFRA"
     website: "https://github.com/efracode"
-version: 1.0.14
+version: 1.1.0
 date-released: "2026-11-28"
 license: GPL-3.0-only
 repository-code: "https://github.com/efracode/KodaUI"

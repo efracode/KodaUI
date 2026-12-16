@@ -10,7 +10,7 @@
 
 <p>
   <a href="https://github.com/efracode/KodaUI/releases"><img src="https://img.shields.io/github/v/release/efracode/KodaUI?style=flat-square&color=00e65b&label=Release" alt="Latest Release" /></a>
-  <img src="https://img.shields.io/badge/Version-1.0.14-0f172a?style=flat-square" alt="Version 1.0.14" />
+  <img src="https://img.shields.io/badge/Version-1.1.0-0f172a?style=flat-square" alt="Version 1.1.0" />
   <img src="https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20Universal%20%7C%20Linux-1e293b?style=flat-square" alt="Platform" />
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-10b981?style=flat-square" alt="License: GPL-3.0" /></a>
   <a href="./NOTICE"><img src="https://img.shields.io/badge/Author-EFRA-00e65b?style=flat-square" alt="Author: EFRA" /></a>
@@ -30,7 +30,7 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/hero-dark.webp" />
   <source media="(prefers-color-scheme: light)" srcset="assets/screenshots/hero-light.webp" />
-  <img src="assets/screenshots/hero-dark.webp" width="100%" alt="Koda UI v1.0.14 showcase" />
+  <img src="assets/screenshots/hero-dark.webp" width="100%" alt="Koda UI v1.1.0 showcase" />
 </picture>
 
 <sub>Rendered frame-by-frame against this repository's front-end source. All workspaces and conversations shown are fictional.</sub>
@@ -76,7 +76,7 @@
 
 ## Architecture & Engineering Invariants
 
-**Koda UI (`v1.0.14`)** attaches cleanly to Antigravity `v2.33.0+` over local CDP (`--remote-debugging-port=0`) with a lean `Ch1` microkernel and 17 lazy, zero-overhead-when-off channels (`Ch2–Ch17`).
+**Koda UI (`v1.1.0`)** attaches cleanly to Antigravity `v2.33.0+` over local CDP (`--remote-debugging-port=0`) with a lean `Ch1` microkernel and 17 lazy, zero-overhead-when-off channels (`Ch2–Ch17`).
 
 ```mermaid
 flowchart LR
@@ -208,7 +208,7 @@ On Windows PowerShell, you can also run `.\scripts\win\setup-efra-harness.ps1`. 
 
 ```text
 KodaUI/
-├── plugin.json                         # Antigravity native plugin manifest (koda-ui@1.0.14)
+├── plugin.json                         # Antigravity native plugin manifest (koda-ui@1.1.0)
 ├── LICENSE / NOTICE / CITATION.cff     # GPL-3.0-only license, Section 7 attribution & citation metadata
 ├── THIRD_PARTY_NOTICES.md              # Preserved copyright & license notices for MIT upstreams
 ├── assets/                             # Vector logo & documentation screenshots
@@ -264,7 +264,7 @@ KodaUI/
   author       = {EFRA},
   title        = {{Koda UI: Optical Themes, Terminal Overlay, 512K Telemetry Vial & Effort Harness for Antigravity}},
   year         = {2026},
-  version      = {1.0.14},
+  version      = {1.1.0},
   license      = {GPL-3.0-only},
   url          = {https://github.com/efracode/KodaUI}
 }
