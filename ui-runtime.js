@@ -683,7 +683,7 @@ lastCrystalPrismCore = cp || null;
 lastAbsorbedSyncKey = key;
 safe(() => tel?.sync?.(cfg)); safe(() => eff?.sync?.(cfg)); safe(() => W.__agPrismContextGuard?.sync?.(cfg));
 if (crystalArrived) syncMP(latestPrimaryModelInfo);
-safe(() => { if (hiMode === 'auto' && curLang !== 'zh-CN' && curLang !== 'tr') { hiInst?.destroy?.(); ra(de(), 'data-ag-prism-host-i18n'); } else if (isFn(hiInst?.setMode)) hiInst.setMode(hiMode === 'on' ? 'on' : hiMode === 'off' ? 'off' : 'auto'); });
+safe(() => { if (hiMode === 'auto' && curLang !== 'zh-CN' && curLang !== 'zh-TW' && curLang !== 'tr') { hiInst?.destroy?.(); ra(de(), 'data-ag-prism-host-i18n'); } else if (isFn(hiInst?.setMode)) hiInst.setMode(hiMode === 'on' ? 'on' : hiMode === 'off' ? 'off' : 'auto'); });
 safe(() => th?.sync?.(cfg)); safe(() => (onOffMode('omniModule') === 'off' ? omni?.destroy?.() : omni?.sync?.(cfg, meta)));
 safe(() => sb?.sync?.(cfg, sbMeta)); safe(() => ctxMenu?.sync?.({ enabled: ctxEnabled, lang: curLang, motionLevel: motionLv }));
 safe(() => byId(SETTINGS_SEC_ID)?.__prismMountThoughtUi?.());
@@ -1776,7 +1776,7 @@ if (hb) dirtyAddedRoots.add(el);
       if (frc || t) ensurePulseBridge(!!(f || t));
       if (effectiveFull || s || c || o || r) syncOffscreenRunningIo();
     });
-    if (effectiveFull || c || r || routeJumped) safe(() => W.__agPrismPeriodicPicker?.onHostTriggerChanged?.());
+    if (effectiveFull || c || r || routeJumped) { safe(() => W.__agPrismPeriodicPicker?.onHostTriggerChanged?.()); safe(() => W.__agPrismPeriodicStub?.onHostTriggerChanged?.()); }
     if (!deferHeavyConvWork && (frc || l || b || t || s || g || o)) {
       const enhFlags = routeJumped ? { ...flags, f: true } : flags;
       const scopeRoots = !enhFlags.f && (addedRoots.length || collapsibleScope) ? [...addedRoots, ...(collapsibleScope || [])] : null;
