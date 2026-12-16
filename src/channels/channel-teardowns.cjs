@@ -475,7 +475,7 @@ const CONTEXT_GUARD_REMOVE_EXPRESSION = `(() => {
   } catch {}
   try { if (typeof window !== 'undefined' && window.__agSessionGuardOwner === 'obsidian-prism') delete window.__agSessionGuardOwner; } catch {}
   try { if (globalThis.__agSessionGuardOwner === 'obsidian-prism') delete globalThis.__agSessionGuardOwner; } catch {}
-  for (const k of ['__agPrismContextGuard', '__agPrismContextGuardFactory', '__agPrismContextGuardShield', '__agPrismContextGuardI18n', '__agPrismContextGuardPending']) {
+  for (const k of ['__agPrismContextGuard', '__agPrismContextGuardFactory', '__agPrismContextGuardShield', '__agPrismContextGuardUi', '__agPrismContextGuardI18n', '__agPrismContextGuardPending']) {
     try { if (typeof window !== 'undefined') delete window[k]; } catch {}
     try { delete globalThis[k]; } catch {}
   }
