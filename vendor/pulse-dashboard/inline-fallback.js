@@ -459,7 +459,8 @@
       if (c && c.cid === ck && nw - c.at < 5000) return c.snap;
       let model = 'Gemini 4', ch = 0;
       cTry(() => {
-        const tr = qs(sc, MS_S) || qs(D, MS_S), lb = gA(tr, 'aria-label') || tr?.textContent?.trim();
+        const tr = qs(sc, MS_S) || qs(D, MS_S), rawLb = gA(tr, 'aria-label') || tr?.textContent?.trim() || '';
+        const lb = rawLb.replace(/^select\s+model\s*,\s*current\s*:\s*/i, '').replace(/\.\s*applies\s+to\b.*$/i, '').trim();
         if (lb) model = lb;
         const vw = sc && sc !== D ? sc : qs(D, CV_S);
         const ts = qsa(vw, tids('planner-response-text|agent-response|user-message-bubble'));
