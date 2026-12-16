@@ -4,12 +4,14 @@ import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawn } from 'node:child_process';
+import { stageAndSpawnLinuxUpgrade } from '../../src/daemon/linux-release-updater.mjs';
 
 export const GITHUB_REPO = 'efracode/KodaUI';
 const REPO_PATHS = ['/efracode/kodaui/releases/', '/efracode/efra-harness/releases/'];
 export const LATEST_RELEASE_API = `https://api.github.com/repos/${GITHUB_REPO}/releases/latest`;
 export const RELEASES_LIST_API = `https://api.github.com/repos/${GITHUB_REPO}/releases?per_page=15`;
 export const RELEASES_PAGE_URL = `https://github.com/${GITHUB_REPO}/releases`;
+const isSilent = (p) => p === 'win32' || p === 'linux';
 
 export function normalizeUpdateChannel(raw) {
   return raw === 'beta' ? 'beta' : 'stable';
@@ -224,6 +226,7 @@ export class UpdateService {
     maxAssetBytes = MAX_ASSET_BYTES,
     lstatSyncFn = fs.lstatSync,
     nowFn = Date.now,
+    targetDir = '',
   } = {}) {
     this.fetchFn = fetchFn;
     this.spawnFn = spawnFn;
@@ -236,6 +239,7 @@ export class UpdateService {
     this.maxAssetBytes = Math.max(1024, Number(maxAssetBytes) || MAX_ASSET_BYTES);
     this.lstatSyncFn = typeof lstatSyncFn === 'function' ? lstatSyncFn : fs.lstatSync;
     this.nowFn = typeof nowFn === 'function' ? nowFn : Date.now;
+    this.targetDir = typeof targetDir === 'string' && targetDir.trim() ? targetDir.trim() : '';
 
     this._lastCheckAt = 0;
     this._lastManualCheckAt = 0;
@@ -324,9 +328,10 @@ export class UpdateService {
           : this.platform === 'linux'
             ? linuxAsset
             : null;
-    const mode = this.platform === 'win32' ? 'installer' : 'manual';
-    const hotReloadCapable = this.platform === 'win32';
-    const manualRequired = this.platform !== 'win32';
+    const s = isSilent(this.platform);
+    const mode = s ? 'installer' : 'manual';
+    const hotReloadCapable = s;
+    const manualRequired = !s;
 
     let assetDigestSha256 = null;
     const m = DIGEST_SHA256_RE.exec(String(targetAsset?.digest || '').trim());
@@ -418,9 +423,9 @@ export class UpdateService {
       latestVersion: this.currentVersion,
       latestTag: null,
       hasUpdate: false,
-      mode: this.platform === 'win32' ? 'installer' : 'manual',
-      hotReloadCapable: this.platform === 'win32',
-      manualRequired: this.platform !== 'win32',
+      mode: isSilent(this.platform) ? 'installer' : 'manual',
+      hotReloadCapable: isSilent(this.platform),
+      manualRequired: !isSilent(this.platform),
       releaseUrl: RELEASES_PAGE_URL,
       downloadUrl: null,
       checkedAt: null,
@@ -693,7 +698,7 @@ export class UpdateService {
           };
         }
 
-        if (this.platform !== 'win32') {
+        if (!isSilent(this.platform)) {
           return {
             ok: true,
             channel: this.channel,
@@ -747,34 +752,38 @@ export class UpdateService {
           throw new Error('refused_symlink_tmpdir');
         }
 
-        const exePath = path.join(tmpDir, 'obsidian-prism-installer.exe');
-        const fd = fs.openSync(exePath, 'wx', 0o700);
-        try {
-          fs.writeFileSync(fd, buf);
-        } finally {
-          fs.closeSync(fd);
-        }
+        if (this.platform === 'linux') {
+          stageAndSpawnLinuxUpgrade({ buf, tmpDir, targetDir: this.targetDir, lstatSyncFn: this.lstatSyncFn, spawnFn: this.spawnFn });
+        } else {
+          const exePath = path.join(tmpDir, 'obsidian-prism-installer.exe');
+          const fd = fs.openSync(exePath, 'wx', 0o700);
+          try {
+            fs.writeFileSync(fd, buf);
+          } finally {
+            fs.closeSync(fd);
+          }
 
-        const exeStat = this.lstatSyncFn(exePath);
-        if (!exeStat || (typeof exeStat.isSymbolicLink === 'function' && exeStat.isSymbolicLink()) || (typeof exeStat.isFile === 'function' && !exeStat.isFile())) {
-          throw new Error('refused_symlink_installer');
-        }
-        if (exeStat.size > this.maxAssetBytes) {
-          throw new Error('asset_too_large');
-        }
+          const exeStat = this.lstatSyncFn(exePath);
+          if (!exeStat || (typeof exeStat.isSymbolicLink === 'function' && exeStat.isSymbolicLink()) || (typeof exeStat.isFile === 'function' && !exeStat.isFile())) {
+            throw new Error('refused_symlink_installer');
+          }
+          if (exeStat.size > this.maxAssetBytes) {
+            throw new Error('asset_too_large');
+          }
 
-        const spawnCwd =
-          this.platform === 'win32'
-            ? path.join(process.env.SystemRoot || 'C:\\Windows', 'System32')
-            : path.dirname(exePath);
-        const child = this.spawnFn(exePath, ['--install', '--silent', '--no-relaunch-prompt'], {
-          detached: true,
-          cwd: spawnCwd,
-          stdio: 'ignore',
-          windowsHide: true,
-        });
-        child?.on?.('error', () => {});
-        child?.unref?.();
+          const spawnCwd =
+            this.platform === 'win32'
+              ? path.join(process.env.SystemRoot || 'C:\\Windows', 'System32')
+              : path.dirname(exePath);
+          const child = this.spawnFn(exePath, ['--install', '--silent', '--no-relaunch-prompt'], {
+            detached: true,
+            cwd: spawnCwd,
+            stdio: 'ignore',
+            windowsHide: true,
+          });
+          child?.on?.('error', () => {});
+          child?.unref?.();
+        }
 
         this._lastError = null;
         return {

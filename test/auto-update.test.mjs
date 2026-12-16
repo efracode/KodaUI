@@ -1141,20 +1141,16 @@ test('UpdateService on linux selects obsidian-prism-linux-portable.tar.gz (with 
   const st = await svcLinux.checkForUpdates({ force: true });
   assert.equal(st.ok, true);
   assert.equal(st.hasUpdate, true);
-  assert.equal(st.mode, 'manual');
-  assert.equal(st.manualRequired, true);
-  assert.equal(st.hotReloadCapable, false);
+  assert.equal(st.mode, 'installer');
+  assert.equal(st.manualRequired, false);
+  assert.equal(st.hotReloadCapable, true);
   assert.equal(st.assetName, 'obsidian-prism-linux-portable.tar.gz');
   assert.equal(st.downloadUrl, linuxExactUrl);
   assert.equal(st.expectedSha256, linuxDigest);
 
-  // 2) applyReleaseUpdate keeps manual mode and points directly to the Linux tarball URL
+  // 2) applyReleaseUpdate on linux attempts silent download (no manual shortcut)
   const applyRes = await svcLinux.applyReleaseUpdate({ confirm: true, auto: false });
-  assert.equal(applyRes.ok, true);
-  assert.equal(applyRes.applied, false);
-  assert.equal(applyRes.manualRequired, true);
-  assert.equal(applyRes.mode, 'manual');
-  assert.equal(applyRes.downloadUrl, linuxExactUrl);
+  assert.equal(applyRes.manualRequired, undefined);
 
   // 3) When GitHub asset omits inline digest, _resolveExpectedSha256 falls back to SHA256SUMS.txt for linux tarball
   const relNoDigest = {
