@@ -1,4 +1,4 @@
-> **Before Coding / 动手前必读**: Check [`docs/ROADMAP.md`](../docs/ROADMAP.md) for **Current Construction & Freeze Zones** (incl. `Ch9` `settings-panel.js` freeze), the **`Ch18+` Reserved Slot Table**, and live status in [Discussions](https://github.com/efracode/EFRA-HARNESS/discussions). *(动手前请先核对施工冻结区、`Ch18+` 预留槽位表与置顶看板进度，避免重复造轮子或撞号。)*
+> **Before Coding / 动手前必读**: Check [`docs/ROADMAP.md`](../docs/ROADMAP.md) for **Current Construction & Freeze Zones** (incl. `Ch9` `settings-panel.js` freeze), the **`Ch18+` Reserved Slot Table**, and live status in [Discussions #205](https://github.com/RMvdesi/obsidian-prism/discussions/205). *(动手前请先核对施工冻结区、`Ch18+` 预留槽位表与置顶看板进度，避免重复造轮子或撞号。)*
 
 ## Summary / 变更概述
 - 

@@ -239,7 +239,7 @@
       const W = winRef || (typeof window !== 'undefined' ? window : G), bridge = W?.__agPrismHostLsBridge;
       if (bridge && isFn(bridge.readStepMeta)) {
         const m1 = bridge.readStepMeta(badgeEl) || bridge.readStepMeta(rowEl);
-        if (m1) { if (m1.uri) { uri = m1.uri; fileName = baseUri(uri); } if (m1.cascadeId) cascadeId = m1.cascadeId; if (m1.stepIndex !== null && m1.stepIndex !== undefined && m1.stepIndex !== '' && Number.isFinite(Number(m1.stepIndex))) stepIndex = Number(m1.stepIndex); if (m1.workspaceRoot) workspaceRoot = m1.workspaceRoot; }
+        if (m1) { if (m1.uri) { uri = m1.uri; fileName = baseUri(uri); } if (m1.cascadeId) cascadeId = m1.cascadeId; if (Number.isFinite(Number(m1.stepIndex)) && m1.stepIndex !== null) stepIndex = Number(m1.stepIndex); if (m1.workspaceRoot) workspaceRoot = m1.workspaceRoot; }
       }
       const uAttr = ga(badgeEl, 'data-ag-diff-uri') || ga(rowEl, 'data-ag-diff-uri');
       if (!uri && isStr(uAttr) && uAttr.trim()) { uri = uAttr.trim(); fileName = baseUri(uri); }
@@ -255,7 +255,7 @@
             if (typeof p.deletions === 'number') deletions = p.deletions;
             if (p.isCreated === true || p.isNewFile === true) isCreated = true;
             if (p.cascadeId && !cascadeId) cascadeId = String(p.cascadeId);
-            if (p.stepIndex !== null && p.stepIndex !== undefined && p.stepIndex !== '' && Number.isFinite(Number(p.stepIndex)) && stepIndex === null) stepIndex = Number(p.stepIndex);
+            if (Number.isFinite(Number(p.stepIndex)) && stepIndex === null) stepIndex = Number(p.stepIndex);
             const adapted = adaptDiffResponse(p, MAX_CLIENT_LINES);
             lines = adapted ? adapted.lines : extractPair(p, MAX_CLIENT_LINES);
             if (lines.length) source = 'step-patch';

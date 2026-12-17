@@ -1,8 +1,8 @@
 # AI Contribution Policy / AI 贡献与协作政策
 
 > **Core Principle / 核心原则**
-> EFRA CUSTOM UI & EFRA HARNESS welcomes pragmatic use of AI tools to accelerate development and triage, while keeping ownership, comprehension, and accountability strictly human. Inspired by Ghostty and LLVM policies, this document applies to all community PRs, Issues, and Discussions.
-> *EFRA CUSTOM UI & EFRA HARNESS 欢迎合理使用 AI 工具辅助研发与排障提效，但**代码所有权、可读性理解与责任边界永远归属于提交者本人**。本政策参考 Ghostty 与 LLVM 社区实践制定，适用于所有社区 Pull Request、Issue 与技术讨论。*
+> Obsidian Prism welcomes pragmatic use of AI tools to accelerate development and triage, while keeping ownership, comprehension, and accountability strictly human. Inspired by Ghostty and LLVM policies, this document applies to all community PRs, Issues, and Discussions.
+> *Obsidian Prism 欢迎合理使用 AI 工具辅助研发与排障提效，但**代码所有权、可读性理解与责任边界永远归属于提交者本人**。本政策参考 Ghostty 与 LLVM 社区实践制定，适用于所有社区 Pull Request、Issue 与技术讨论。*
 
 ---
 
@@ -42,8 +42,6 @@ To protect maintainer review bandwidth and long-term repository health, the foll
    - *绕过门禁或压扁源码*：擅自放宽门禁阈值、删除断言、往白名单塞豁免项或靠删空格/混淆凑预算。
 4. **Hallucinated APIs & unverified diffs**: Patches referencing non-existent APIs, never tested locally, or polluted with unrelated formatting churn, secrets, or local machine paths.
    - *幻觉引用与未验证改动*：包含不存在的 API、未在本地实跑验证、或混入无关格式重写与私密路径/密钥。
-5. **Brand identity or copyright tampering**: Modifying, replacing, or stripping `assets/logo.svg`, `assets/brand-mark-svg.js`, core `EFRA CUSTOM UI` / `EFRA HARNESS` identity fields, `LICENSE`, `NOTICE`, or `THIRD_PARTY_NOTICES.md` (including upstream `RMvdesi/obsidian-prism` and MIT notices).
-   - *篡改品牌标识或版权声明*：擅自修改、替换或删减核心品牌徽标、产品名称署名、`LICENSE`、`NOTICE` 及上游版权归属声明。
 
 ---
 

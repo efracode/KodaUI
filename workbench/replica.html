@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Antigravity — 1:1 Host Mirror &amp; Live EFRA CUSTOM UI Preview</title>
+  <title>Antigravity — 1:1 Host Mirror &amp; Live Prism Preview</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%23101010'/%3E%3Cpath fill='%23669DF6' d='M12 2.2c.23 0 .43.16.49.38c.19.72.44 1.43.73 2.11c1.13 2.62 3.1 4.6 5.73 5.73c.68.29 1.39.54 2.11.73c.22.06.38.26.38.49s-.16.43-.38.49a15 15 0 0 0-2.11.73c-2.63 1.13-4.6 3.11-5.73 5.73c-.29.68-.54 1.39-.73 2.11a.5.5 0 0 1-.49.38a.5.5 0 0 1-.49-.38a15 15 0 0 0-.73-2.11c-1.13-2.62-3.1-4.6-5.73-5.73a15 15 0 0 0-2.11-.73a.5.5 0 0 1-.38-.49c0-.23.16-.43.38-.49c.72-.19 1.43-.44 2.11-.73c2.63-1.13 4.6-3.11 5.73-5.73c.29-.68.54-1.39.73-2.11c.06-.22.26-.38.49-.38Z'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -34,9 +34,9 @@
 
             <!-- Minimal Centered Live Comparison Pill -->
             <div class="mx-auto flex items-center" data-ag-no-i18n="">
-              <div class="wb-sim-pill" role="group" aria-label="原生本体与实时 EFRA CUSTOM UI 注入对比">
+              <div class="wb-sim-pill" role="group" aria-label="原生本体与实时 Prism 注入对比">
                 <button type="button" class="wb-sim-btn is-native" id="sim-mode-native" data-sim-action="set-prism" data-val="0" data-active="true">原生本体</button>
-                <button type="button" class="wb-sim-btn" id="sim-mode-prism" data-sim-action="set-prism" data-val="1" data-active="false">EFRA 实时注入</button>
+                <button type="button" class="wb-sim-btn" id="sim-mode-prism" data-sim-action="set-prism" data-val="1" data-active="false">Prism 实时注入</button>
                 <button type="button" class="wb-sim-btn" id="sim-toggle-theme" data-sim-action="toggle-host-theme" title="切换宿主明/暗模式">Dark</button>
                 <button type="button" class="wb-sim-btn" id="sim-toggle-drawer" data-sim-action="toggle-drawer" data-active="false">控台</button>
               </div>
@@ -124,7 +124,7 @@
                   <div data-testid="project-header" class="flex items-center justify-between px-2 pt-1 text-xs font-medium text-foreground select-none">
                     <span class="inline-flex items-center gap-1.5 min-w-0 truncate">
                       <span data-testid="project-header-icon" data-host-icon="projectFolder" class="shrink-0 inline-flex text-secondary-foreground"></span>
-                      <span class="truncate">efra-harness</span>
+                      <span class="truncate">obsidian-prism</span>
                     </span>
                     <span class="text-muted-foreground text-xs" style="opacity:.65;">+</span>
                   </div>
@@ -169,7 +169,7 @@
                       </button>
                       <span data-testid="breadcrumb-segment" class="text-muted-foreground truncate">obsidian-prism</span>
                       <span class="text-muted-foreground/50">/</span>
-                      <span data-testid="breadcrumb-segment" id="ag-crumb-title" class="text-foreground font-medium truncate">ARCH-001 EFRA CUSTOM UI M3 重构与双宠生态</span>
+                      <span data-testid="breadcrumb-segment" id="ag-crumb-title" class="text-foreground font-medium truncate">ARCH-001 黑曜棱镜 M3 重构与双宠生态</span>
                     </div>
 
                     <div class="agy-layout-vars flex items-center justify-end shrink-0" data-testid="pane-titlebar-toolbar">
@@ -274,7 +274,7 @@
     <!-- Fastpick Modal (Ctrl+K) -->
     <div class="ag-modal-scrim" id="ag-fastpick-scrim" hidden>
       <div class="agy-fastpick surface-glass w-[560px] max-w-[calc(100vw-32px)] rounded-xl border border-border bg-card shadow-2xl p-2.5 flex flex-col gap-2" role="dialog" aria-label="Quick Open / Fastpick">
-        <input type="text" id="ag-fastpick-input" class="agy-field w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground text-sm outline-none" placeholder="Search files, commands, or /slash theaters..." autocomplete="off" />
+        <input type="text" id="ag-fastpick-input" aria-label="Search files, commands, or slash theaters" class="agy-field w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground text-sm outline-none" placeholder="Search files, commands, or /slash theaters..." autocomplete="off" />
         <div role="listbox" id="ag-fastpick-list" class="flex flex-col gap-0.5 max-h-[340px] overflow-y-auto"></div>
       </div>
     </div>
@@ -313,7 +313,7 @@
       </div>
 
       <div>
-        <div class="wb-sim-sec-title">EFRA CUSTOM UI 真实调色板与质感</div>
+        <div class="wb-sim-sec-title">Prism 真实调色板与质感</div>
         <div class="wb-sim-grid">
           <button type="button" class="wb-sim-chip" data-sim-preset="obsidian-dark" data-active="true">Obsidian 深空</button>
           <button type="button" class="wb-sim-chip" data-sim-preset="warm-dark">Warm 暖炭</button>

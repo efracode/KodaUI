@@ -25,7 +25,7 @@ import {
 
 export { isBlockedUncPath, isSensitiveFilePath, detectPreviewKind, lookupMimeType, parseRawPathInput };
 
-function readPackageVersion(fallback = '1.1.0') {
+function readPackageVersion(fallback = '1.1.0-beta.6') {
   try {
     const pkgPath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'package.json');
     const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
@@ -53,8 +53,7 @@ const VIEWER_CSP = [
   "base-uri 'none'",
 ].join('; ');
 
-export const SANDBOX_HTML_CSP =
-  "sandbox allow-scripts; default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' blob:; style-src 'self' 'unsafe-inline' data: blob:; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data: blob:; frame-src 'none'; connect-src 'none'; form-action 'none'; navigate-to 'none'";
+export const SANDBOX_HTML_CSP = "sandbox allow-scripts; connect-src 'none'; form-action 'none'; navigate-to 'none'";
 
 export class OmniServer {
   constructor(options = {}) {
@@ -288,11 +287,11 @@ export class OmniServer {
       'Access-Control-Expose-Headers': 'Accept-Ranges, Content-Range, Content-Length',
       'X-Content-Type-Options': 'nosniff',
     };
-    const isSandboxHtmlDoc = isSandbox && (ext === '.html' || ext === '.htm');
+    const isSandboxHtmlDoc = isSandbox && (ext === '.html' || ext === '.htm' || ext === '.xhtml');
     if (isSandboxHtmlDoc) {
       delete baseHeaders['X-Content-Type-Options'];
       baseHeaders['Content-Security-Policy'] = SANDBOX_HTML_CSP;
-    } else if (ext === '.html' || ext === '.htm' || ext === '.xhtml' || ext === '.svg' || ext === '.xml') {
+    } else if (ext === '.html' || ext === '.htm' || ext === '.xhtml' || ext === '.svg') {
       baseHeaders['Content-Security-Policy'] = "default-src 'none'; style-src 'unsafe-inline'; sandbox";
     }
 

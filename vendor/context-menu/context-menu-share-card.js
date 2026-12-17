@@ -375,14 +375,10 @@
   async function copyShareCardToClipboard(canvas, opts = {}) {
     const win = opts.win || G.window, nav = opts.nav || win?.navigator || G.navigator;
     if (!canvas || typeof nav?.clipboard?.write !== 'function' || typeof win?.ClipboardItem !== 'function') return { ok: false, error: 'clipboard_unavailable' };
-    try {
-      const blob = await new Promise((resolve) => {
-        try { canvas.toBlob(resolve, 'image/png'); } catch { resolve(null); }
-      });
-      if (!blob) return { ok: false, error: 'encode_failed' };
-      await nav.clipboard.write([new win.ClipboardItem({ 'image/png': blob })]);
-      return { ok: true };
-    } catch { return { ok: false, error: 'canvas_tainted' }; }
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+    if (!blob) return { ok: false, error: 'encode_failed' };
+    await nav.clipboard.write([new win.ClipboardItem({ 'image/png': blob })]);
+    return { ok: true };
   }
 
   function saveShareCardPng(canvas, doc, filename = 'obsidian-prism-share.png') {
@@ -393,20 +389,16 @@
       doc.body?.appendChild?.(a); a.click?.(); a.remove?.();
     };
     if (typeof canvas.toBlob === 'function' && typeof URL?.createObjectURL === 'function') {
-      try {
-        canvas.toBlob((blob) => {
-          if (!blob) return;
-          const url = URL.createObjectURL(blob);
-          trigger(url);
-          setTimeout(() => { try { URL.revokeObjectURL(url); } catch {} }, 1500);
-        }, 'image/png');
-        return { ok: true };
-      } catch { return { ok: false, error: 'canvas_tainted' }; }
-    }
-    try {
-      trigger(canvas.toDataURL('image/png'));
+      canvas.toBlob((blob) => {
+        if (!blob) return;
+        const url = URL.createObjectURL(blob);
+        trigger(url);
+        setTimeout(() => { try { URL.revokeObjectURL(url); } catch {} }, 1500);
+      }, 'image/png');
       return { ok: true };
-    } catch { return { ok: false, error: 'canvas_tainted' }; }
+    }
+    trigger(canvas.toDataURL('image/png'));
+    return { ok: true };
   }
 
   async function surfaceToPng(doc, srcObj, w, h) {
@@ -418,18 +410,14 @@
     return new Promise((res) => cv.toBlob((b) => res(b || null), 'image/png'));
   }
 
-  const SAFE_IMG_FETCH_RE = /^(?:blob:|data:image\/|https?:\/\/|\/static\/artifacts\/)/i;
-  const SAFE_IMG_DIRECT_RE = /^(?:blob:|data:image\/)/i;
-
   async function resolvePngBlob(imgEl, src, doc, win) {
     if (imgEl && doc?.createElement && imgEl.naturalWidth > 0 && imgEl.naturalHeight > 0) {
       try { const png = await surfaceToPng(doc, imgEl, imgEl.naturalWidth, imgEl.naturalHeight); if (png) return png; } catch {}
     }
     const fetchFn = win?.fetch || (typeof fetch === 'function' ? fetch : null);
-    const cleanSrc = typeof src === 'string' ? src.trim() : '';
-    if (!fetchFn || !cleanSrc || !SAFE_IMG_FETCH_RE.test(cleanSrc)) return null;
+    if (!fetchFn || !src) return null;
     try {
-      const resp = await fetchFn(cleanSrc, { credentials: 'omit' });
+      const resp = await fetchFn(src, { credentials: 'same-origin' });
       const rawBlob = resp?.ok ? await resp.blob() : null;
       if (!rawBlob) return null;
       if (rawBlob.type === 'image/png') return rawBlob;
@@ -462,15 +450,14 @@
     const filename = /\.(?:png|jpe?g|webp|gif|svg)$/i.test(cleanBase) ? cleanBase : `${cleanBase}.png`;
     const blob = await resolvePngBlob(imgEl, src, doc, win);
     const U = win?.URL || (typeof URL !== 'undefined' ? URL : null);
-    const safeFallback = typeof src === 'string' && SAFE_IMG_DIRECT_RE.test(src.trim()) ? src.trim() : '';
-    const href = blob && U?.createObjectURL ? U.createObjectURL(blob) : safeFallback;
+    const href = blob && U?.createObjectURL ? U.createObjectURL(blob) : src;
     if (!href) { onToast?.(t(lang, 'copyFailedToast'), 'warn'); return { ok: false }; }
     const a = markOwned(doc.createElement('a'));
     a.href = href; a.download = filename; a.style.cssText = 'position:fixed;opacity:0;pointer-events:none';
     (doc.body || doc.documentElement)?.appendChild?.(a);
     try { a.click?.(); } finally {
       try { a.remove?.(); } catch {}
-      if (blob && U?.revokeObjectURL && href !== safeFallback) setTimeout(() => { try { U.revokeObjectURL(href); } catch {} }, 4000);
+      if (blob && U?.revokeObjectURL && href !== src) setTimeout(() => { try { U.revokeObjectURL(href); } catch {} }, 4000);
     }
     onToast?.(t(lang, 'savedFileToast'), 'ok');
     return { ok: true, filename };
@@ -478,31 +465,28 @@
 
   function openImageLightboxFallback({ src, alt, doc = G.document, lang = 'en', portal = null } = {}) {
     const host = portal || ensurePortal(doc);
-    const cleanSrc = typeof src === 'string' ? src.trim() : '';
-    if (!host || !cleanSrc || !SAFE_IMG_FETCH_RE.test(cleanSrc)) return null;
+    if (!host || !src) return null;
     ensureShareStyles(doc);
-    let onKey = null;
-    const { bd, dlg, destroy: rm } = makeModalShell(doc, alt || 'Image', '', t(lang, 'close'), () => {
-      if (onKey) { try { doc.removeEventListener?.('keydown', onKey, true); } catch {} onKey = null; }
-    });
+    const { bd, dlg, destroy: rm } = makeModalShell(doc, alt || 'Image', '', t(lang, 'close'));
     dlg.style.width = 'auto';
     bd.setAttribute('role', 'dialog'); bd.setAttribute('aria-modal', 'true');
     const img = mk(doc, 'img', '');
-    img.src = cleanSrc; img.alt = alt || 'image';
+    img.src = src; img.alt = alt || 'image';
     img.style.cssText = 'max-width:88vw;max-height:78vh;object-fit:contain;border-radius:12px;display:block;';
     dlg.appendChild(mk(doc, 'div', 'ag-prism-share-preview', null, img));
-    onKey = (ev) => { if (ev?.key === 'Escape') { ev.preventDefault?.(); rm(); } };
+    const onKey = (ev) => { if (ev?.key === 'Escape') { ev.preventDefault?.(); destroy(); } };
+    const destroy = () => { rm(); try { doc.removeEventListener?.('keydown', onKey, true); } catch {} };
     doc.addEventListener?.('keydown', onKey, true);
     host.appendChild(bd);
-    return { destroy: rm };
+    return { destroy };
   }
 
-  function makeModalShell(doc, titleText, subText, closeText, onClose = null) {
+  function makeModalShell(doc, titleText, subText, closeText) {
     const bd = markOwned(mk(doc, 'div', 'ag-prism-share-backdrop'));
     const dlg = markOwned(mk(doc, 'div', 'ag-prism-share-dialog'));
     dlg.setAttribute('data-ag-cs-prism-box', '1');
     dlg.setAttribute('data-ag-cs-prism-reflect', 'bottom');
-    const destroy = () => { bd.remove?.(); try { onClose?.(); } catch {} };
+    const destroy = () => bd.remove?.();
     const closeBtn = mk(doc, 'button', 'ag-prism-share-btn', closeText);
     closeBtn.type = 'button';
     closeBtn.addEventListener('click', destroy);
@@ -596,8 +580,8 @@
     });
     const btnSave = mkBtn('ag-prism-share-btn', t(lang, 'savePngBtn'), () => {
       if (!lastCanvas) { onToast?.(t(lang, 'noTurnsToast'), 'warn'); return; }
-      const r = saveShareCardPng(lastCanvas, doc);
-      onToast?.(r.ok ? t(lang, 'savedPngToast') : t(lang, 'copyFailedToast'), r.ok ? 'info' : 'warn');
+      saveShareCardPng(lastCanvas, doc);
+      onToast?.(t(lang, 'savedPngToast'), 'info');
     });
     const btnCopy = mkBtn('ag-prism-share-btn ag-prism-share-btn-primary', t(lang, 'copyImageBtn'), async () => {
       if (!lastCanvas) { onToast?.(t(lang, 'noTurnsToast'), 'warn'); return; }

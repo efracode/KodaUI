@@ -30,7 +30,6 @@
     const getPreviewTitle = isFn(opts.getPreviewTitle) ? opts.getPreviewTitle : () => String(doc?.title || 'Preview');
 
     let active = false;
-    let sessionSeq = 0;
     let layerEl = null;
     let hudEl = null;
     let countEl = null;
@@ -58,12 +57,11 @@
         const setT = win?.setTimeout || setTimeout;
         const tid = setT(() => { if (map.has(id)) { map.delete(id); resolve(null); } }, 4500);
         map.set(id, (res) => { try { (win?.clearTimeout || clearTimeout)(tid); } catch {} resolve(res); });
-        try { rpc(JSON.stringify({ reqId: id, action: 'capture', clip: clip || null })); } catch { try { (win?.clearTimeout || clearTimeout)(tid); } catch {} map.delete(id); resolve(null); }
+        try { rpc(JSON.stringify({ reqId: id, action: 'capture', clip: clip || null })); } catch { map.delete(id); resolve(null); }
       });
     }
 
     async function captureCleanViewport() {
-      const seq = sessionSeq;
       const prevVis = layerEl?.style ? layerEl.style.visibility : '';
       const dock = doc?.querySelector?.('.ag-ab-dock');
       const prevDockVis = dock?.style ? dock.style.visibility : '';
@@ -71,11 +69,10 @@
       if (dock?.style) dock.style.visibility = 'hidden';
       try {
         await new Promise((r) => (isFn(win?.requestAnimationFrame) ? win.requestAnimationFrame(() => win.requestAnimationFrame(r)) : setTimeout(r, 32)));
-        if (!active || seq !== sessionSeq) return null;
         const res = await requestVisualCapture(null);
-        if (!active || seq !== sessionSeq) return null;
         if (res?.ok && res.base64) {
           baseShot = { base64: res.base64, viewport: { w: Number(win?.innerWidth) || 1280, h: Number(win?.innerHeight) || 800 } };
+          if (win) win.__agPrismLastVisualShot = baseShot;
           return baseShot;
         }
       } finally {
@@ -198,7 +195,7 @@
           kind: 'visual-box',
           sourceLabel,
           note,
-          meta: { rect, isPoint: Boolean(isPoint), viewport: snap.viewport, previewTitle: snap.previewTitle, hasBrowserHole: snap.hasBrowserHole, shotBase64: baseShot?.base64 || '' },
+          meta: { rect, isPoint: Boolean(isPoint), viewport: snap.viewport, previewTitle: snap.previewTitle, hasBrowserHole: snap.hasBrowserHole, shotBase64: baseShot?.base64 || win?.__agPrismLastVisualShot?.base64 || '' },
         });
       }
       const finalIdx = added?.index || idx;
@@ -414,8 +411,6 @@
     }
 
     function close() {
-      sessionSeq += 1;
-      try { if (win && '__agPrismLastVisualShot' in win) delete win.__agPrismLastVisualShot; } catch {}
       if (!active && !layerEl) return;
       active = false;
       dragStart = null;

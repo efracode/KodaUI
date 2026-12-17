@@ -1,4 +1,4 @@
-// EFRA HARNESS 显式分层有限状态机（Host FSM + Per-Window Entry FSM + Per-Channel 熔断器 + 配置 SHA-256 指纹 + 目标事件过滤）
+// Obsidian Prism 显式分层有限状态机（Host FSM + Per-Window Entry FSM + Per-Channel 熔断器 + 配置 SHA-256 指纹 + 目标事件过滤）
 import crypto from 'node:crypto';
 import { sanitizeLogLine } from '../../sidecars/daemon/redact.mjs';
 import { extractScopeKeyFromUri } from './telemetry-scope.mjs';

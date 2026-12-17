@@ -698,90 +698,60 @@ namespace AgyClaudeStyle.Installer
         {
             // 绝对红线：严禁触碰 conversations_archive、Antigravity-Spark、prism-knowledge-space
             string hostCfgDir = CdpHelper.ResolveHostGeminiConfigDir(pluginDir);
+            string geminiRoot = !string.IsNullOrEmpty(hostCfgDir) ? Path.GetDirectoryName(hostCfgDir) : null;
+            Action<string, string> delProtectedDir = (dir, stopRoot) =>
+            {
+                if (string.IsNullOrEmpty(dir) || !Directory.Exists(dir) || IsDangerousRootPath(dir)) return;
+                try { AssertNoReparsePointChain(dir, stopRoot); SafeDeleteDirectory(dir); } catch { }
+            };
             if (!string.IsNullOrEmpty(hostCfgDir) && Directory.Exists(hostCfgDir) && !IsReparsePoint(hostCfgDir))
             {
-                string[] exactFiles = new string[]
-                {
-                    "obsidian-prism-config.backup.json",
-                    "obsidian-prism-thought.json",
-                    "obsidian-prism-thought-cache.json",
-                    "obsidian-prism-usage-rollup-cache.json",
-                    "obsidian-prism-storage-guard-state.json",
-                    "obsidian-prism-sidebar.json",
-                    "obsidian-prism-sidebar.json.lock",
-                    "obsidian-prism-wallpaper.json",
-                    "obsidian-prism-suggester.json",
+                string[] exactFiles = new string[] {
+                    "obsidian-prism-config.backup.json", "obsidian-prism-thought.json", "obsidian-prism-thought-cache.json",
+                    "obsidian-prism-usage-rollup-cache.json", "obsidian-prism-storage-guard-state.json",
+                    "obsidian-prism-sidebar.json", "obsidian-prism-sidebar.json.lock", "obsidian-prism-wallpaper.json",
+                    "obsidian-prism-suggester.json", "llm-profiles.json", "project-partitions.json",
+                    "obsidian-prism-proxy.json", "obsidian-prism-network-proxy.json", "obsidian-prism-we-props.json",
                 };
-                for (int i = 0; i < exactFiles.Length; i++)
-                {
-                    SafeDeleteFileNoReparsePoint(Path.Combine(hostCfgDir, exactFiles[i]));
-                }
-                try
-                {
-                    string[] bakFiles = Directory.GetFiles(hostCfgDir, "obsidian-prism-sidebar.json.v1*.bak");
-                    for (int i = 0; i < bakFiles.Length; i++)
-                    {
-                        SafeDeleteFileNoReparsePoint(bakFiles[i]);
-                    }
-                }
-                catch { }
+                foreach (string f in exactFiles) SafeDeleteFileNoReparsePoint(Path.Combine(hostCfgDir, f));
+                try { foreach (string f in Directory.GetFiles(hostCfgDir, "obsidian-prism-sidebar.json.v1*.bak")) SafeDeleteFileNoReparsePoint(f); } catch { }
 
+                string sidecarPluginDir = !string.IsNullOrEmpty(geminiRoot) ? Path.Combine(geminiRoot, "antigravity", "sidecar_data", "obsidian-prism") : null;
                 string envTel = Environment.GetEnvironmentVariable("AG_PRISM_TELEMETRY_DIR");
-                string geminiRoot = Path.GetDirectoryName(hostCfgDir);
                 string telemetryDir = null;
                 if (!string.IsNullOrEmpty(envTel) && !string.IsNullOrEmpty(envTel.Trim()))
                 {
-                    if (IsAllowedTelemetryOverrideDir(envTel, geminiRoot))
-                    {
-                        telemetryDir = NormalizeDirPath(envTel.Trim());
-                    }
+                    if (IsAllowedTelemetryOverrideDir(envTel, geminiRoot)) telemetryDir = NormalizeDirPath(envTel.Trim());
                 }
-                else if (!string.IsNullOrEmpty(geminiRoot))
-                {
-                    telemetryDir = Path.Combine(geminiRoot, "antigravity", "sidecar_data", "obsidian-prism", "telemetry");
-                }
-                if (!string.IsNullOrEmpty(telemetryDir) && Directory.Exists(telemetryDir) && !IsDangerousRootPath(telemetryDir))
-                {
-                    try
-                    {
-                        string stopRoot = Path.GetDirectoryName(hostCfgDir);
-                        AssertNoReparsePointChain(telemetryDir, stopRoot);
-                        SafeDeleteDirectory(telemetryDir);
-                    }
-                    catch { }
-                }
+                else if (!string.IsNullOrEmpty(sidecarPluginDir)) telemetryDir = Path.Combine(sidecarPluginDir, "telemetry");
+                delProtectedDir(telemetryDir, geminiRoot);
 
                 string envAddons = Environment.GetEnvironmentVariable("AG_PRISM_ADDONS_DIR");
-                string addonsDir = null;
-                string addonsStopRoot = geminiRoot;
+                string addonsDir = null, addonsStopRoot = geminiRoot;
                 if (!string.IsNullOrEmpty(envAddons) && !string.IsNullOrEmpty(envAddons.Trim()))
                 {
                     string matchedAddonsRoot;
-                    if (IsAllowedAddonsOverrideDir(envAddons, geminiRoot, out matchedAddonsRoot))
-                    {
-                        addonsDir = NormalizeDirPath(envAddons.Trim());
-                        addonsStopRoot = matchedAddonsRoot;
-                    }
+                    if (IsAllowedAddonsOverrideDir(envAddons, geminiRoot, out matchedAddonsRoot)) { addonsDir = NormalizeDirPath(envAddons.Trim()); addonsStopRoot = matchedAddonsRoot; }
                 }
-                else if (!string.IsNullOrEmpty(geminiRoot))
-                {
-                    addonsDir = Path.Combine(geminiRoot, "antigravity", "sidecar_data", "obsidian-prism", "addons");
-                }
-                if (!string.IsNullOrEmpty(addonsDir) && Directory.Exists(addonsDir) && !IsDangerousRootPath(addonsDir))
+                else if (!string.IsNullOrEmpty(sidecarPluginDir)) addonsDir = Path.Combine(sidecarPluginDir, "addons");
+                delProtectedDir(addonsDir, addonsStopRoot);
+
+                if (!string.IsNullOrEmpty(sidecarPluginDir) && Directory.Exists(sidecarPluginDir) && !IsDangerousRootPath(sidecarPluginDir) && !IsReparsePoint(sidecarPluginDir))
                 {
                     try
                     {
-                        AssertNoReparsePointChain(addonsDir, addonsStopRoot);
-                        SafeDeleteDirectory(addonsDir);
+                        AssertNoReparsePointChain(sidecarPluginDir, geminiRoot);
+                        foreach (string f in new string[] { "obsidian-prism-wallpaper.json", "obsidian-prism-we-props.json", ".bundle-cache.json" }) SafeDeleteFileNoReparsePoint(Path.Combine(sidecarPluginDir, f));
+                        foreach (string cf in Directory.GetFiles(sidecarPluginDir, "*-cache.json")) SafeDeleteFileNoReparsePoint(cf);
+                        foreach (string d in new string[] { "dlc", "we-scene-props", ".bundle-cache" }) delProtectedDir(Path.Combine(sidecarPluginDir, d), sidecarPluginDir);
                     }
                     catch { }
                 }
             }
 
             string envUsageCache = Environment.GetEnvironmentVariable("PRISM_USAGE_CACHE_PATH");
-            string geminiRootForUsage = !string.IsNullOrEmpty(hostCfgDir) ? Path.GetDirectoryName(hostCfgDir) : null;
             string usageCacheStopRoot;
-            if (IsAllowedUsageCacheOverrideFile(envUsageCache, hostCfgDir, geminiRootForUsage, out usageCacheStopRoot))
+            if (IsAllowedUsageCacheOverrideFile(envUsageCache, hostCfgDir, geminiRoot, out usageCacheStopRoot))
             {
                 try
                 {
@@ -853,6 +823,8 @@ namespace AgyClaudeStyle.Installer
             if (cmd.Contains("--type=")) return false;
 
             bool matchesExactEntry =
+                MatchesExactCommandPath(cmd, normPlugin + "/sidecars/daemon/boot.mjs") ||
+                MatchesExactCommandPath(cmd, normPlugin + "/daemon/boot.mjs") ||
                 MatchesExactCommandPath(cmd, normPlugin + "/sidecars/daemon/main.mjs") ||
                 MatchesExactCommandPath(cmd, normPlugin + "/daemon/main.mjs") ||
                 MatchesExactCommandPath(cmd, normPlugin + "/watch.js");
@@ -1376,36 +1348,56 @@ namespace AgyClaudeStyle.Installer
             return "\"" + value + "\"";
         }
 
-        public static void CreateStartupShortcut(string installDir, string pluginDir)
+        public static void RemoveLegacyStartupShortcut(string installDir, Action<string> log)
         {
-            string lnkPath = GetStartupShortcutPath();
-            string startupDir = Path.GetDirectoryName(lnkPath);
-            if (!string.IsNullOrEmpty(startupDir) && !Directory.Exists(startupDir))
+            try
             {
-                Directory.CreateDirectory(startupDir);
-            }
-            if (File.Exists(lnkPath) && !IsReparsePoint(lnkPath))
-            {
+                string lnkPath = GetStartupShortcutPath();
+                if (!File.Exists(lnkPath) || IsReparsePoint(lnkPath)) return;
+                bool isDefaultInstall = string.IsNullOrEmpty(installDir) || string.Equals(
+                    NormalizeDirPath(installDir),
+                    NormalizeDirPath(GetDefaultInstallDir()),
+                    StringComparison.OrdinalIgnoreCase
+                );
+                string lnkWork = ReadShortcutWorkingDir(lnkPath);
+                if (!isDefaultInstall && (string.IsNullOrEmpty(lnkWork) ||
+                    !string.Equals(NormalizeDirPath(lnkWork), NormalizeDirPath(installDir), StringComparison.OrdinalIgnoreCase)))
+                {
+                    return;
+                }
                 CdpHelper.ClearReadOnlyAndHiddenAttributes(lnkPath);
+                File.Delete(lnkPath);
+                if (log != null)
+                {
+                    log(InstallerI18n.Tr(
+                        "已清理旧版开机自启快捷方式 Obsidian-Prism.lnk",
+                        "Removed legacy startup shortcut Obsidian-Prism.lnk"
+                    ));
+                }
             }
-            string targetExe = Path.Combine(installDir, WatcherExeName);
-            string shortcutArgs = "--watch";
-            if (!string.IsNullOrEmpty(pluginDir))
+            catch { }
+        }
+
+        public static bool IsWatcherRunningInDir(string dir)
+        {
+            if (string.IsNullOrEmpty(dir) || !Directory.Exists(dir)) return false;
+            string pidFile = Path.Combine(dir, ".watch.pid");
+            if (File.Exists(pidFile) && !IsReparsePoint(pidFile))
             {
-                shortcutArgs += " --plugin-dir " + QuotePathArgumentStrict(pluginDir, "--plugin-dir");
+                try
+                {
+                    int pid;
+                    if (int.TryParse(File.ReadAllText(pidFile, Encoding.UTF8).Trim(), out pid) && pid > 0)
+                    {
+                        using (Process p = Process.GetProcessById(pid))
+                        {
+                            if (!p.HasExited && CdpHelper.IsExpectedPrismDaemonProcess(p, dir)) return true;
+                        }
+                    }
+                }
+                catch { }
             }
-            string explicitLang = InstallerI18n.ExplicitLang;
-            if (!string.IsNullOrEmpty(explicitLang))
-            {
-                shortcutArgs += " --lang " + explicitLang;
-            }
-            WindowsLnkCodec.SaveNewShortcut(
-                lnkPath,
-                targetExe,
-                shortcutArgs,
-                NormalizeDirPath(installDir),
-                "EFRA HARNESS (obsidian-prism) watcher"
-            );
+            return false;
         }
 
         public static void RegisterUninstallEntry(string installDir, string version)
@@ -1417,13 +1409,13 @@ namespace AgyClaudeStyle.Installer
                 key.SetValue(
                     "DisplayName",
                     InstallerI18n.Tr(
-                        "EFRA CUSTOM UI · EFRA HARNESS (Antigravity Hacker-Green UI & Harness)",
-                        "EFRA CUSTOM UI · EFRA HARNESS (Optical UI & Runtime Harness for Antigravity)"
+                        "Obsidian Prism · 黑曜棱镜 (Optical UI & Motion Suite for Antigravity)",
+                        "Obsidian Prism (Optical UI & Motion Suite for Antigravity)"
                     ),
                     RegistryValueKind.String
                 );
-                key.SetValue("DisplayVersion", version ?? "1.1.0", RegistryValueKind.String);
-                key.SetValue("Publisher", "EFRA", RegistryValueKind.String);
+                key.SetValue("DisplayVersion", version ?? "1.1.0-beta.6", RegistryValueKind.String);
+                key.SetValue("Publisher", "Obsidian Prism Contributors", RegistryValueKind.String);
                 key.SetValue("InstallLocation", installDir, RegistryValueKind.String);
                 key.SetValue("DisplayIcon", exePath + ",0", RegistryValueKind.String);
                 key.SetValue("UninstallString", QuotePathArgumentStrict(exePath, "UninstallString") + " --uninstall", RegistryValueKind.String);
@@ -1772,37 +1764,37 @@ namespace AgyClaudeStyle.Installer
         public static string BuildHelpText()
         {
             return InstallerI18n.Tr(
-                "EFRA HARNESS Windows 安装与配置工具\r\n" +
+                "Obsidian Prism · 黑曜棱镜 Windows 安装与配置工具\r\n" +
                 "用法: obsidian-prism-installer.exe [选项]\r\n\r\n" +
                 "选项:\r\n" +
                 "  --silent, -s, /S      静默模式运行（无交互界面）\r\n" +
-                "  --uninstall           卸载 EFRA CUSTOM UI 并恢复原生界面\r\n" +
+                "  --uninstall           卸载 Obsidian Prism 并恢复原生界面\r\n" +
                 "  --purge-data          卸载时同时清理配置、思考翻译设置与遥测缓存\r\n" +
                 "  --status              输出当前安装与运行状态 JSON\r\n" +
                 "  --popup               静默模式下执行完成后弹窗提示结果\r\n" +
-                "  --no-autostart        安装时跳过开机自启与卸载注册表项\r\n" +
+                "  --no-autostart        安装时跳过卸载注册表项（已不再创建开机自启快捷方式）\r\n" +
                 "  --no-kill-legacy      安装时不终止旧版 Node 守护进程\r\n" +
                 "  --no-native-daemon    不自动拉起本地守护服务\r\n" +
                 "  --no-relaunch-prompt  不弹出 Antigravity 带参重开提示\r\n" +
-                "  --install-dir <目录>  自定义后台守护安装目录\r\n" +
+                "  --install-dir <目录>  自定义后台辅助工具安装目录\r\n" +
                 "  --plugin-dir <目录>   自定义本地插件目录\r\n" +
                 "  --cdp-port <端口>     指定 Antigravity CDP 调试端口\r\n" +
                 "  --lang <zh|en>        指定界面与日志语言（覆盖 AG_PRISM_LANG 与系统语言）\r\n" +
                 "  --out <文件>          将执行结果写入指定文件\r\n" +
                 "  --help, -h, /?        显示此帮助信息",
-                "EFRA HARNESS Installer for Windows\r\n" +
+                "Obsidian Prism Installer for Windows\r\n" +
                 "Usage: obsidian-prism-installer.exe [options]\r\n\r\n" +
                 "Options:\r\n" +
                 "  --silent, -s, /S      Run silently without the GUI window\r\n" +
-                "  --uninstall           Uninstall EFRA CUSTOM UI and restore the native UI\r\n" +
+                "  --uninstall           Uninstall Obsidian Prism and restore the native UI\r\n" +
                 "  --purge-data          Also purge saved configs, thought settings & telemetry cache on uninstall\r\n" +
                 "  --status              Print current installation and runtime status as JSON\r\n" +
                 "  --popup               Show a result dialog after silent execution\r\n" +
-                "  --no-autostart        Skip startup shortcut and Uninstall registry registration\r\n" +
+                "  --no-autostart        Skip Uninstall registry registration (startup shortcut is no longer created)\r\n" +
                 "  --no-kill-legacy      Do not stop legacy Node watcher processes during install\r\n" +
                 "  --no-native-daemon    Do not auto-start the local background daemon\r\n" +
                 "  --no-relaunch-prompt  Disable the Antigravity CDP relaunch prompt\r\n" +
-                "  --install-dir <dir>   Custom directory for background watcher files\r\n" +
+                "  --install-dir <dir>   Custom directory for on-demand helper files\r\n" +
                 "  --plugin-dir <dir>    Custom directory for the local plugin\r\n" +
                 "  --cdp-port <port>     Override the Antigravity CDP debug port\r\n" +
                 "  --lang <zh|en>        Set UI/log language (overrides AG_PRISM_LANG and OS locale)\r\n" +
@@ -2122,25 +2114,12 @@ namespace AgyClaudeStyle.Installer
                 }
 
                 currentStep = "register-autostart";
-                currentStepLabel = InstallerI18n.Tr("配置开机自启与卸载入口", "Configure autostart & uninstall entry");
+                currentStepLabel = InstallerI18n.Tr("清理旧版自启与配置卸载入口", "Clean legacy startup & configure uninstall entry");
                 currentTargetPath = GetStartupShortcutPath();
+                RemoveLegacyStartupShortcut(installDir, (m) => report(72, m));
                 if (!opts.NoAutostart)
                 {
-                    report(72, InstallerI18n.Tr("正在配置 Windows 开机自启与卸载入口...", "Configuring Windows startup shortcut & uninstall entry..."));
-                    try
-                    {
-                        CreateStartupShortcut(installDir, pluginDir);
-                    }
-                    catch (Exception startupEx)
-                    {
-                        string warn = InstallerI18n.TrFormat(
-                            "[!] 创建开机自启快捷方式被拦截（非致命，插件已正常部署）: {0}",
-                            "[!] Startup shortcut creation blocked (non-fatal, plugin deployed): {0}",
-                            startupEx.Message
-                        );
-                        result.Warnings.Add(warn);
-                        report(73, warn);
-                    }
+                    report(73, InstallerI18n.Tr("正在配置 Windows 卸载入口（无开机自启）...", "Configuring Windows uninstall entry (no startup shortcut)..."));
                     try
                     {
                         RegisterUninstallEntry(installDir, manifest.Version);
@@ -2158,7 +2137,7 @@ namespace AgyClaudeStyle.Installer
                 }
                 else
                 {
-                    report(72, InstallerI18n.Tr("已按参数跳过开机自启注册", "Skipped autostart registration per CLI option"));
+                    report(73, InstallerI18n.Tr("已按参数跳过卸载注册表注册", "Skipped uninstall registry registration per CLI option"));
                 }
 
                 currentStep = "start-native-daemon";
@@ -2170,86 +2149,10 @@ namespace AgyClaudeStyle.Installer
                     result.NativeDaemonStarted = CdpHelper.EnsureNativeDaemonRunning(pluginDir, opts.CdpPort, ag.ExePath, (m) => report(80, m));
                 }
 
-                currentStep = "start-watcher";
-                currentStepLabel = InstallerI18n.Tr("启动后台静默守护进程", "Start background watcher");
-                report(82, InstallerI18n.Tr("正在启动后台静默守护进程...", "Starting silent background watcher..."));
-                string watcherExe = Path.Combine(installDir, WatcherExeName);
-                currentTargetPath = watcherExe;
-                string watcherArgs = "--watch --dir " + QuotePathArgumentStrict(installDir, "--dir");
-                if (!string.IsNullOrEmpty(pluginDir))
-                {
-                    watcherArgs += " --plugin-dir " + QuotePathArgumentStrict(pluginDir, "--plugin-dir");
-                }
-                if (opts.NoNativeDaemon)
-                {
-                    watcherArgs += " --no-native-daemon";
-                }
-                if (opts.NoRelaunchPrompt)
-                {
-                    watcherArgs += " --no-relaunch-prompt";
-                }
-                if (opts.CdpPort.HasValue && opts.CdpPort.Value > 0)
-                {
-                    watcherArgs += " --cdp-port " + opts.CdpPort.Value;
-                }
-                string explicitWatcherLang = InstallerI18n.ExplicitLang;
-                if (!string.IsNullOrEmpty(explicitWatcherLang))
-                {
-                    watcherArgs += " --lang " + explicitWatcherLang;
-                }
-                ProcessStartInfo psi = new ProcessStartInfo();
-                psi.FileName = watcherExe;
-                psi.Arguments = watcherArgs;
-                psi.WorkingDirectory = installDir;
-                psi.UseShellExecute = false;
-                psi.CreateNoWindow = true;
-                psi.WindowStyle = ProcessWindowStyle.Hidden;
-
-                Exception watcherStartErr = null;
-                int[] startBackoffs = new int[] { 150, 300, 500 };
-                bool watcherStarted = false;
-                for (int wTry = 0; wTry <= startBackoffs.Length; wTry++)
-                {
-                    try
-                    {
-                        Process.Start(psi);
-                        watcherStarted = true;
-                        break;
-                    }
-                    catch (Exception wEx)
-                    {
-                        watcherStartErr = wEx;
-                        if (wTry < startBackoffs.Length) Thread.Sleep(startBackoffs[wTry]);
-                    }
-                }
-                if (!watcherStarted)
-                {
-                    if (result.NativeDaemonStarted)
-                    {
-                        string warn = InstallerI18n.TrFormat(
-                            "[!] 启动独立守护 obsidian-prism-watcher.exe 受阻（可能被杀毒软件拦截，但本地守护服务已运行）: {0}",
-                            "[!] Standalone watcher obsidian-prism-watcher.exe failed to start (possibly blocked by antivirus, but local background daemon is running): {0}",
-                            watcherStartErr != null ? watcherStartErr.Message : InstallerI18n.Tr("未知原因", "Unknown reason")
-                        );
-                        result.Warnings.Add(warn);
-                        report(84, warn);
-                    }
-                    else if (watcherStartErr != null)
-                    {
-                        throw new InstallerStepException(
-                            "start-watcher",
-                            InstallerI18n.Tr("启动后台守护进程", "Start background watcher"),
-                            watcherExe,
-                            BuildFailureHint(watcherStartErr, "start-watcher"),
-                            InstallerI18n.TrFormat(
-                                "无法启动后台守护进程 obsidian-prism-watcher.exe: {0}",
-                                "Failed to start background watcher obsidian-prism-watcher.exe: {0}",
-                                watcherStartErr.Message
-                            ),
-                            watcherStartErr
-                        );
-                    }
-                }
+                currentStep = "stop-watcher-resident";
+                currentStepLabel = InstallerI18n.Tr("确保无常驻 Watcher", "Ensure zero resident watcher");
+                currentTargetPath = Path.Combine(installDir, WatcherExeName);
+                report(84, InstallerI18n.Tr("已切换为按需一次性 Helper 模式（0 开机自启 / 0 后台常驻）。", "Using on-demand one-shot helper mode (no startup shortcut, no resident watcher)."));
 
                 currentStep = "verify-cdp";
                 currentStepLabel = InstallerI18n.Tr("检测 Antigravity 实时注入状态", "Verify live Antigravity injection");
@@ -2257,29 +2160,19 @@ namespace AgyClaudeStyle.Installer
                 report(90, InstallerI18n.Tr("正在检查 Antigravity Desktop 实时注入状态...", "Checking live Antigravity Desktop injection status..."));
                 int? port = CdpHelper.ReadPort(opts.CdpPort);
                 bool cdpReachable = false;
-                string watchLogPath = Path.Combine(installDir, "watch.log");
                 if (port.HasValue)
                 {
+                    bool checkLoop = result.NativeDaemonStarted || (!string.IsNullOrEmpty(pluginDir) && CdpHelper.IsNativeDaemonAlive(pluginDir));
+                    int maxAttempts = checkLoop ? 15 : 1;
                     List<CdpPageInfo> pages = null;
-                    for (int attempt = 0; attempt < 15; attempt++)
+                    for (int attempt = 0; attempt < maxAttempts; attempt++)
                     {
                         try
                         {
                             pages = CdpHelper.ListPagesAsync(port.Value).GetAwaiter().GetResult();
                             cdpReachable = true;
-                            string logContent = "";
-                            if (File.Exists(watchLogPath))
-                            {
-                                using (FileStream fs = new FileStream(watchLogPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
-                                using (StreamReader sr = new StreamReader(fs, Encoding.UTF8))
-                                {
-                                    logContent = sr.ReadToEnd();
-                                }
-                            }
-                            bool watcherInjected = logContent.IndexOf("[✓] 已注入 obsidian-prism:", StringComparison.Ordinal) >= 0 ||
-                                                   logContent.IndexOf("[✓] Injected obsidian-prism:", StringComparison.Ordinal) >= 0 ||
-                                                   (!string.IsNullOrEmpty(pluginDir) && CdpHelper.IsNativeDaemonAlive(pluginDir));
-                            if (pages != null && pages.Count > 0 && watcherInjected)
+                            bool daemonAlive = !string.IsNullOrEmpty(pluginDir) && CdpHelper.IsNativeDaemonAlive(pluginDir);
+                            if (pages != null && pages.Count > 0 && daemonAlive)
                             {
                                 bool allReady = true;
                                 List<string> titles = new List<string>();
@@ -2313,7 +2206,7 @@ namespace AgyClaudeStyle.Installer
                                 }
                             }
                         }
-                        Thread.Sleep(350);
+                        if (attempt + 1 < maxAttempts) Thread.Sleep(350);
                     }
                 }
                 result.CdpPort = cdpReachable ? port : null;
@@ -2327,8 +2220,8 @@ namespace AgyClaudeStyle.Installer
                         result.InjectedPages.Count
                     );
                     result.Detail = InstallerI18n.Tr(
-                        "已部署本地插件与后台守护服务，并配置开机自启。后续打开新窗口或更新 Antigravity 后也会自动生效。",
-                        "Local plugin, standby watcher & autostart are configured. New windows and future Antigravity updates will auto-apply."
+                        "已部署本地插件与按需辅助工具（无开机自启、无后台常驻 Watcher），由 Antigravity 本地插件服务自动生效。",
+                        "Local plugin and on-demand helper are deployed with no startup shortcut or resident watcher."
                     );
                     for (int i = 0; i < result.InjectedPages.Count; i++)
                     {
@@ -2342,12 +2235,12 @@ namespace AgyClaudeStyle.Installer
                 else if (cdpReachable && port.HasValue)
                 {
                     result.Headline = InstallerI18n.Tr(
-                        "已安装本地插件并启动守护！等待 Antigravity 窗口就绪",
-                        "Installed & watcher started! Waiting for window"
+                        "已安装本地插件！等待 Antigravity 窗口就绪",
+                        "Installed! Waiting for Antigravity window"
                     );
                     result.Detail = InstallerI18n.TrFormat(
-                        "已部署本地插件并启动后台守护。检测到调试端口 {0}，窗口就绪后将自动完成激活。",
-                        "Local plugin & watcher are running. Detected debug port {0}; activation will complete automatically once a window is ready.",
+                        "已部署本地插件与按需辅助工具（无常驻 Watcher）。检测到调试端口 {0}，窗口就绪后将自动完成激活。",
+                        "Local plugin & on-demand helper deployed (no resident watcher). Detected debug port {0}; activation will complete automatically once a window is ready.",
                         port.Value
                     );
                 }
@@ -2379,22 +2272,22 @@ namespace AgyClaudeStyle.Installer
                     else
                     {
                         result.Headline = InstallerI18n.Tr(
-                            "安装成功！本地插件与后台守护已就绪",
-                            "Installed! Local plugin & watcher are ready"
+                            "安装成功！本地插件与按需辅助工具已就绪",
+                            "Installed! Local plugin & helper are ready"
                         );
                         if (result.PatchedShortcuts == 0 && alreadySetShortcuts == 0 && skippedShortcuts > 0)
                         {
                             result.Detail = InstallerI18n.TrFormat(
-                                "核心插件与守护已就绪；但有 {0} 个系统级快捷方式需要管理员权限才能写入 --remote-debugging-port=0，请以管理员身份运行一次或手动补充启动参数。",
-                                "Core plugin & watcher are ready, but {0} system shortcut(s) need Administrator rights for --remote-debugging-port=0. Run as Administrator or add the flag manually.",
+                                "核心插件已就绪（无开机自启、无常驻 Watcher）；但有 {0} 个系统级快捷方式需要管理员权限才能写入 --remote-debugging-port=0，请以管理员身份运行一次或手动补充启动参数。",
+                                "Core plugin is ready (no startup shortcut or resident watcher), but {0} system shortcut(s) need Administrator rights for --remote-debugging-port=0. Run as Administrator or add the flag manually.",
                                 skippedShortcuts
                             );
                         }
                         else
                         {
                             result.Detail = InstallerI18n.Tr(
-                                "当前未检测到运行中的 Antigravity Desktop；快捷方式与守护进程已就绪，打开 Antigravity Desktop 后会自动立即生效。",
-                                "Antigravity Desktop is not currently running. Shortcuts and background watcher are ready and will take effect as soon as you launch it."
+                                "当前未检测到运行中的 Antigravity Desktop；本地插件与快捷方式已就绪（无开机自启、无常驻 Watcher），打开 Antigravity 后自动生效。",
+                                "Antigravity Desktop is not running. Local plugin & shortcuts are ready (no startup shortcut or resident watcher) and activate on launch."
                             );
                         }
                     }
@@ -2638,12 +2531,13 @@ namespace AgyClaudeStyle.Installer
             try
             {
                 string lnk = GetStartupShortcutPath();
-                if (File.Exists(lnk))
+                if (File.Exists(lnk) && !IsReparsePoint(lnk))
                 {
                     string lnkWork = ReadShortcutWorkingDir(lnk);
                     if (isDefaultInstall || (!string.IsNullOrEmpty(lnkWork) &&
                         string.Equals(NormalizeDirPath(lnkWork), NormalizeDirPath(installDir), StringComparison.OrdinalIgnoreCase)))
                     {
+                        CdpHelper.ClearReadOnlyAndHiddenAttributes(lnk);
                         File.Delete(lnk);
                     }
                 }
@@ -2974,7 +2868,7 @@ namespace AgyClaudeStyle.Installer
 
             SuspendLayout();
 
-            Text = InstallerI18n.Tr("EFRA CUSTOM UI · EFRA HARNESS 安装器", "EFRA HARNESS Installer");
+            Text = InstallerI18n.Tr("Obsidian Prism · 黑曜棱镜 安装与配置工具", "Obsidian Prism Installer");
             StartPosition = FormStartPosition.CenterScreen;
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
@@ -2991,7 +2885,7 @@ namespace AgyClaudeStyle.Installer
 
             _titleLabel = new Label();
             _titleLabel.UseMnemonic = false;
-            _titleLabel.Text = InstallerI18n.Tr("EFRA CUSTOM UI · EFRA HARNESS 安装器", "EFRA HARNESS Installer");
+            _titleLabel.Text = InstallerI18n.Tr("Obsidian Prism · 黑曜棱镜安装器", "Obsidian Prism Installer");
             _titleLabel.ForeColor = Color.FromArgb(248, 250, 252);
             _titleLabel.Font = new Font(uiFontFamily, 13.5f, FontStyle.Bold);
             _titleLabel.AutoSize = true;
@@ -3000,8 +2894,8 @@ namespace AgyClaudeStyle.Installer
             _subtitleLabel = new Label();
             _subtitleLabel.UseMnemonic = false;
             _subtitleLabel.Text = InstallerI18n.Tr(
-                "Antigravity 极客终端 UI、光学动效、上下文监控与思考翻译套件",
-                "Hacker-Green UI, runtime harness, telemetry & thought translation suite for Antigravity"
+                "Antigravity 主题外观、动效调节、上下文监控与思考翻译套件",
+                "Theme, motion, context telemetry & thought translation suite for Antigravity"
             );
             _subtitleLabel.ForeColor = Color.FromArgb(96, 165, 250);
             _subtitleLabel.Font = new Font(uiFontFamily, 9f, FontStyle.Regular);
@@ -3032,8 +2926,8 @@ namespace AgyClaudeStyle.Installer
             _statusDetail.UseMnemonic = false;
             _statusDetail.Text = opts.Uninstall
                 ? InstallerI18n.Tr(
-                    "请确认是否卸载 EFRA CUSTOM UI、停止后台守护并恢复原生界面。",
-                    "Confirm to uninstall EFRA CUSTOM UI, stop background watchers, and restore the native UI."
+                    "请确认是否卸载 Obsidian Prism、停止后台守护并恢复原生界面。",
+                    "Confirm to uninstall Obsidian Prism, stop background watchers, and restore the native UI."
                 )
                 : InstallerI18n.Tr(
                     "正在只读检测 Antigravity Desktop 与安装状态，等待你确认后再开始安装...",
@@ -3221,8 +3115,8 @@ namespace AgyClaudeStyle.Installer
                 DialogResult dr = MessageBox.Show(
                     this,
                     InstallerI18n.Tr(
-                        "确认要卸载 EFRA CUSTOM UI 并恢复 Antigravity Desktop 原生界面吗？",
-                        "Are you sure you want to uninstall EFRA CUSTOM UI and restore the native Antigravity Desktop UI?"
+                        "确认要卸载 Obsidian Prism 并恢复 Antigravity Desktop 原生界面吗？",
+                        "Are you sure you want to uninstall Obsidian Prism and restore the native Antigravity Desktop UI?"
                     ),
                     InstallerI18n.Tr("卸载确认", "Confirm Uninstall"),
                     MessageBoxButtons.YesNo,
@@ -3270,8 +3164,8 @@ namespace AgyClaudeStyle.Installer
                 if (alreadyInstalled)
                 {
                     _statusHeadline.Text = InstallerI18n.Tr(
-                        "已检测到本地 EFRA HARNESS · 请选择操作",
-                        "EFRA HARNESS Detected · Choose an Action"
+                        "已检测到本地 Obsidian Prism · 请选择操作",
+                        "Obsidian Prism Detected · Choose an Action"
                     );
                     _statusHeadline.ForeColor = Color.FromArgb(28, 25, 23);
                     _statusDetail.Text = InstallerI18n.Tr(
@@ -3283,13 +3177,13 @@ namespace AgyClaudeStyle.Installer
                 else
                 {
                     _statusHeadline.Text = InstallerI18n.Tr(
-                        "是否安装 EFRA CUSTOM UI & EFRA HARNESS？",
-                        "Install EFRA CUSTOM UI & EFRA HARNESS?"
+                        "是否安装 Obsidian Prism · 黑曜棱镜？",
+                        "Install Obsidian Prism?"
                     );
                     _statusHeadline.ForeColor = Color.FromArgb(28, 25, 23);
                     _statusDetail.Text = InstallerI18n.Tr(
-                        "将部署本地插件、后台热备守护与开机自启（不修改 Antigravity 核心程序文件）。请点击「立即安装」开始，或点击「取消」退出。",
-                        "Deploys the local plugin, standby watcher & autostart without modifying Antigravity binaries. Click 'Install Now' to proceed."
+                        "将部署本地插件与按需辅助工具（无开机自启、无后台常驻 Watcher，不修改 Antigravity 核心程序文件）。请点击「立即安装」开始，或点击「取消」退出。",
+                        "Deploys the local plugin & on-demand helper (no startup shortcut or resident watcher) without modifying Antigravity binaries. Click 'Install Now' to proceed."
                     );
                     _installBtn.Text = InstallerI18n.Tr("立即安装", "Install Now");
                 }
@@ -3341,7 +3235,7 @@ namespace AgyClaudeStyle.Installer
             catch (Exception ex)
             {
                 if (IsDisposed || Disposing) return;
-                _statusHeadline.Text = InstallerI18n.Tr("准备安装 EFRA HARNESS", "Ready to Install EFRA HARNESS");
+                _statusHeadline.Text = InstallerI18n.Tr("准备安装 Obsidian Prism", "Ready to Install Obsidian Prism");
                 _statusDetail.Text = InstallerI18n.TrFormat(
                     "环境预检遇到提示：{0}。你仍可点击「立即安装」继续或点击「取消」退出。",
                     "Pre-check notice: {0}. You can still click 'Install Now' to continue or 'Cancel' to exit.",
@@ -3411,12 +3305,12 @@ namespace AgyClaudeStyle.Installer
                             InstallerI18n.Tr(
                                 "检测到正在运行的 Antigravity 未开启本地光学桥接端口（v2.33.0+ 默认关闭）。\r\n" +
                                 "桌面与开始菜单快捷方式已自动补齐 --remote-debugging-port=0。\r\n\r\n" +
-                                "是否立即重新打开 Antigravity 使 EFRA CUSTOM UI 界面当场生效？",
+                                "是否立即重新打开 Antigravity 使黑曜棱镜（Obsidian Prism）界面当场生效？",
                                 "Running Antigravity does not have the local optical bridge enabled (disabled by default in v2.33.0+).\r\n" +
                                 "Desktop and Start Menu shortcuts have been updated with --remote-debugging-port=0.\r\n\r\n" +
-                                "Reopen Antigravity now to activate EFRA CUSTOM UI immediately?"
+                                "Reopen Antigravity now to activate Obsidian Prism immediately?"
                             ),
-                            InstallerI18n.Tr("立即激活 EFRA CUSTOM UI", "Activate EFRA CUSTOM UI Now"),
+                            InstallerI18n.Tr("立即激活 Obsidian Prism", "Activate Obsidian Prism Now"),
                             MessageBoxButtons.YesNo,
                             MessageBoxIcon.Question
                         );
@@ -3504,8 +3398,8 @@ namespace AgyClaudeStyle.Installer
             DialogResult dr = MessageBox.Show(
                 this,
                 InstallerI18n.Tr(
-                    "确认卸载 EFRA CUSTOM UI、停止后台守护并立即恢复 Antigravity 原生界面？",
-                    "Confirm uninstalling EFRA CUSTOM UI, stopping background watchers, and restoring the native Antigravity UI?"
+                    "确认卸载 Obsidian Prism、停止后台守护并立即恢复 Antigravity 原生界面？",
+                    "Confirm uninstalling Obsidian Prism, stopping background watchers, and restoring the native Antigravity UI?"
                 ),
                 InstallerI18n.Tr("卸载并恢复原版", "Uninstall & Reset"),
                 MessageBoxButtons.YesNo,
@@ -3520,8 +3414,8 @@ namespace AgyClaudeStyle.Installer
             if (_busy) return;
             _busy = true;
             _statusHeadline.Text = InstallerI18n.Tr(
-                "正在卸载 EFRA CUSTOM UI 并恢复原版界面...",
-                "Uninstalling EFRA CUSTOM UI & restoring UI..."
+                "正在卸载 Obsidian Prism 并恢复原版界面...",
+                "Uninstalling Obsidian Prism & restoring UI..."
             );
             _statusHeadline.ForeColor = Color.FromArgb(28, 25, 23);
             _statusDetail.Text = InstallerI18n.Tr(
@@ -3613,7 +3507,7 @@ namespace AgyClaudeStyle.Installer
                 {
                     MessageBox.Show(
                         helpText,
-                        InstallerI18n.Tr("EFRA HARNESS 安装器帮助", "EFRA HARNESS Installer Help"),
+                        InstallerI18n.Tr("Obsidian Prism 安装器帮助", "Obsidian Prism Installer Help"),
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Information
                     );
@@ -3634,6 +3528,8 @@ namespace AgyClaudeStyle.Installer
                 st["nativePluginInstalled"] = !string.IsNullOrEmpty(pluginDir) && File.Exists(Path.Combine(pluginDir, "plugin.json"));
                 st["nativeDaemonAlive"] = !string.IsNullOrEmpty(pluginDir) && CdpHelper.IsNativeDaemonAlive(pluginDir);
                 st["startupShortcut"] = File.Exists(InstallerCore.GetStartupShortcutPath());
+                st["watcherResident"] = InstallerCore.IsWatcherRunningInDir(dir);
+                st["watcherMode"] = "on-demand";
                 st["antigravityExe"] = ag.ExePath;
                 st["antigravityVersion"] = ag.Version;
                 st["antigravityRunning"] = ag.IsRunning;
@@ -3690,7 +3586,7 @@ namespace AgyClaudeStyle.Installer
                     {
                         MessageBox.Show(
                             diagText,
-                            InstallerI18n.Tr("EFRA HARNESS 操作失败", "EFRA HARNESS Operation Failed"),
+                            InstallerI18n.Tr("Obsidian Prism 操作失败", "Obsidian Prism Operation Failed"),
                             MessageBoxButtons.OK,
                             MessageBoxIcon.Error
                         );

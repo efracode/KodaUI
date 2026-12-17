@@ -19,7 +19,7 @@ const APP_DATA = IS_MAC
 const PORT_FILE = path.join(APP_DATA, 'Antigravity', 'DevToolsActivePort');
 const DEFAULT_MAX_SAFE_FILE_BYTES = 1024 * 1024;
 
-function readPkgVersionSafe(rootDir, fallback = '1.1.0') {
+function readPkgVersionSafe(rootDir, fallback = '1.1.0-beta.6') {
   try {
     const pkgPath = path.join(rootDir || path.resolve(__dirname, '..', '..'), 'package.json');
     const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
@@ -76,10 +76,11 @@ function isTrustedWindowsGeminiRootJunction(dirPath, opts = {}) {
 function assertSafeRegularFileSync(filePath, maxBytes = DEFAULT_MAX_SAFE_FILE_BYTES, opts = null) {
   const resolved = path.resolve(String(filePath || ''));
   if (!resolved) throw new Error('Empty file path');
-  const parentDir = path.dirname(resolved);
+  const rawParentDir = path.dirname(resolved);
+  const parentDir = resolveTrustedWindowsGeminiRootJunction(rawParentDir) || rawParentDir;
   const parentStat = fs.lstatSync(parentDir);
   if (parentStat.isSymbolicLink() || !parentStat.isDirectory()) {
-    throw new Error(`Refusing symbolic link or non-directory parent: ${parentDir}`);
+    throw new Error(`Refusing symbolic link or non-directory parent: ${rawParentDir}`);
   }
   const st = fs.lstatSync(resolved);
   if (st.isSymbolicLink() || !st.isFile()) {
@@ -104,8 +105,11 @@ function assertSafeRegularFileSync(filePath, maxBytes = DEFAULT_MAX_SAFE_FILE_BY
 }
 
 function writeFileAtomicNoSymlinkSync(filePath, data, opts = null) {
-  const resolved = path.resolve(String(filePath || ''));
-  const dir = path.dirname(resolved);
+  const rawResolved = path.resolve(String(filePath || ''));
+  const rawDir = path.dirname(rawResolved);
+  const trustedDir = resolveTrustedWindowsGeminiRootJunction(rawDir);
+  const dir = trustedDir || rawDir;
+  const resolved = trustedDir ? path.join(dir, path.basename(rawResolved)) : rawResolved;
   const ensureDir = Boolean(opts && opts.mkdir);
   const maxBytes = opts && opts.maxBytes !== undefined ? opts.maxBytes : DEFAULT_MAX_SAFE_FILE_BYTES;
   const mode = (opts && opts.mode) || 0o600;
@@ -124,6 +128,9 @@ function writeFileAtomicNoSymlinkSync(filePath, data, opts = null) {
     const dirStat = fs.lstatSync(dir);
     if (dirStat.isSymbolicLink() || !dirStat.isDirectory()) {
       throw new Error(`Refusing symbolic link directory: ${dir}`);
+    }
+    if (isSymlinkPathSync(resolved)) {
+      throw new Error(`Refusing symbolic link path: ${resolved}`);
     }
   }
 
@@ -172,24 +179,15 @@ function writeFileAtomicNoSymlinkSync(filePath, data, opts = null) {
         if (!IS_WIN || !['EBUSY', 'EPERM', 'EACCES', 'EEXIST'].includes(err && err.code)) {
           throw err;
         }
+        if (attempt < 2) {
+          try {
+            Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, attempt === 0 ? 15 : 40);
+          } catch {}
+        }
       }
     }
-    if (!renamed) {
-      if (IS_WIN && ['EBUSY', 'EPERM', 'EACCES', 'EEXIST'].includes(lastErr && lastErr.code)) {
-        if (isSymlinkPathSync(dir) || isSymlinkPathSync(resolved)) {
-          throw new Error(`Refusing symbolic link path: ${resolved}`);
-        }
-        if (checkExistingRegular && fs.existsSync(resolved)) {
-          assertSafeRegularFileSync(resolved, maxBytes);
-        }
-        fs.copyFileSync(tmpPath, resolved);
-        try {
-          fs.unlinkSync(tmpPath);
-        } catch {}
-      } else {
-        throw lastErr;
-      }
-    }
+    // Never copy over a live target: copyFile can truncate it before failing.
+    if (!renamed) throw lastErr;
     try {
       fs.chmodSync(resolved, mode);
     } catch {}

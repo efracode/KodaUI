@@ -14,7 +14,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>EFRA CUSTOM UI · V14 PRISM-118 Precision Hardware Desk Console (Google Official Spectrum · Dark/Light Banner · #0 Orch Dual-Core)</title>
+  <title>Obsidian Prism · V14 PRISM-118 Precision Hardware Desk Console (Google Official Spectrum · Dark/Light Banner · #0 Orch Dual-Core)</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%23161920'/%3E%3Cpath fill='%233B82F6' d='M12 2.2c.23 0 .43.16.49.38c.19.72.44 1.43.73 2.11c1.13 2.62 3.1 4.6 5.73 5.73c.68.29 1.39.54 2.11.73c.22.06.38.26.38.49s-.16.43-.38.49a15 15 0 0 0-2.11.73c-2.63 1.13-4.6 3.11-5.73 5.73c-.29.68-.54 1.39-.73 2.11a.5.5 0 0 1-.98 0a15 15 0 0 0-.73-2.11c-1.13-2.62-3.1-4.6-5.73-5.73a15 15 0 0 0-2.11-.73a.5.5 0 0 1 0-.98c.72-.19 1.43-.44 2.11-.73c2.63-1.13 4.6-3.11 5.73-5.73c.29-.68.54-1.39.73-2.11c.06-.22.26-.38.49-.38Z'/%3E%3C/svg%3E" />
   <style>
     /* V12 Antigravity In-Flow Push-Up Desk Dock Workspace Tokens (4 Dark/Light Themes) */
@@ -815,6 +815,7 @@
               id="demo-chat-input"
               class="demo-composer-textarea"
               data-testid="demo-chat-textarea"
+              aria-label="Simulated chat input"
               rows="2"
               placeholder="开着下方 3D 底坞直接在此打字测试（试着输入 f、r、空格并按 Enter 发送消息，100% 零拦截）..."
             ></textarea>
@@ -916,11 +917,6 @@
         { label: 'Gemini 4 Neon (High)', value: 'gemini-4-neon-high', modelId: 'gemini-4-neon-high' },
         { label: 'Gemini 4 Neon Extra', value: 'gemini-4-neon-xhigh', modelId: 'gemini-4-neon-xhigh' },
 
-        /* 18 Ar · Argon (3 tiers — allowed Orchestrator planner) */
-        { label: 'Gemini 4 Argon (Low)', value: 'gemini-4-argon-low', modelId: 'gemini-4-argon-low' },
-        { label: 'Gemini 4 Argon (Medium)', value: 'gemini-4-argon-medium', modelId: 'gemini-4-argon-medium' },
-        { label: 'Gemini 4 Argon (High)', value: 'gemini-4-argon-high', modelId: 'gemini-4-argon-high' },
-
         /* 5 Non-Element Host Models -> Right 2x3 Aux Macro Pad (#0 Orchestrator Latching Switch) */
         { label: 'Orchestrator', value: 'orchestrator', modelId: 'antigravity-orchestrator' },
         { label: 'Gemini 3.8 Flash (Low)', value: 'gemini-3.8-flash-low', modelId: 'gemini-3.8-flash-low' },
@@ -936,13 +932,12 @@
         { label: 'GPT-OSS 120B (High)', value: 'gpt-oss-120b-high', modelId: 'gpt-oss-120b-high' }
       ];
 
-      /* Authentic Host orchestratorPlanners Whitelist (10Ne, 6C, 18Ar, Claude Opus 5.5 ONLY) */
+      /* Authentic Host orchestratorPlanners Whitelist (10Ne, 6C, Claude Opus 5.5) */
       var MOCK_ORCH_PLANNERS = MOCK_OPTIONS.filter(function (opt) {
         var id = opt.modelId || '';
         return (
           id.indexOf('gemini-4-neon-') === 0 ||
           id.indexOf('gemini-4-carbon-') === 0 ||
-          id.indexOf('gemini-4-argon-') === 0 ||
           id.indexOf('claude-opus-') === 0
         );
       });
@@ -1384,7 +1379,6 @@
         carbonHighOption,
         findOptionByModelIdPrefix('gemini-4-hydrogen-high'),
         findOptionByModelIdPrefix('gemini-4-neon-high'),
-        findOptionByModelIdPrefix('gemini-4-argon-high'),
         orchestratorOption,
         flashOption,
         claudeOption,

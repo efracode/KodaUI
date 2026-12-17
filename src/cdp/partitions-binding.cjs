@@ -1,4 +1,4 @@
-// EFRA HARNESS - inject.js Ch17 projectPartitions 绑定鉴权与安全广播辅助（L1 CJS，零环依赖）
+// Obsidian Prism - inject.js Ch17 projectPartitions 绑定鉴权与安全广播辅助（L1 CJS，零环依赖）
 'use strict';
 
 const { serializeJsonForEval } = require('../utils/fs-safe.cjs');

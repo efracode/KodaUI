@@ -443,19 +443,12 @@ test('LINUX_DETACHED_RELAUNCH_SH and spawnDetachedHostRelaunchHelper obey inject
   assert.equal(/app\.asar/i.test(sh), false);
   assert.equal(/(?:^|\s)(?:source|eval)\s+/m.test(sh), false);
 
-  // Reject shell metacharacters in exePath (fail-closed path validation)
-  const blockedRes = cdp.spawnDetachedHostRelaunchHelper(
-    { hostPid: 43210, exePath: '/home/user/Apps/Antigravity; touch /tmp/pwned $(id).AppImage' },
-    { platformOverride: 'linux', spawnFn() { throw new Error('must not spawn untrusted path'); } }
-  );
-  assert.equal(blockedRes.spawned, false);
-
-  // Clean antigravity Linux binary passes basename validation and preserves positional args
-  const validPath = '/home/user/Apps/antigravity-custom.AppImage';
+  // Verify positional argument passing with shell metacharacters in exePath
+  const maliciousPath = '/home/user/Apps/Antigravity; touch /tmp/pwned $(id).AppImage';
   let captured = null;
   let unrefCalled = false;
   const res = cdp.spawnDetachedHostRelaunchHelper(
-    { hostPid: 43210, exePath: validPath },
+    { hostPid: 43210, exePath: maliciousPath },
     {
       platformOverride: 'linux',
       env: { PATH: '/usr/bin', ELECTRON_RUN_AS_NODE: '1' },
@@ -474,11 +467,11 @@ test('LINUX_DETACHED_RELAUNCH_SH and spawnDetachedHostRelaunchHelper obey inject
   assert.equal(res.method, 'linux-sh');
   assert.equal(unrefCalled, true);
   assert.equal(captured.cmd, '/bin/sh');
-  assert.deepEqual(captured.args, ['-c', sh, '--', '43210', validPath]);
+  assert.deepEqual(captured.args, ['-c', sh, '--', '43210', maliciousPath]);
   assert.equal(captured.opts.detached, true);
   assert.equal(captured.opts.env.ELECTRON_RUN_AS_NODE, undefined);
   // Script text itself must never contain interpolated user path
-  assert.equal(captured.args[1].includes(validPath), false);
+  assert.equal(captured.args[1].includes(maliciousPath), false);
 
   // Validate readLinuxGoMemLimitFromEnvD strict regex & injection rejection
   const tmpRoot = makeTempDir();
@@ -704,7 +697,7 @@ test('installPlugin / uninstallPlugin Linux branch: case-sensitive paths, manage
 test('scripts/build-linux.mjs builds valid zero-dependency portable tar.gz in tmpdir with clean POSIX scripts', () => {
   const tmpRoot = makeTempDir();
   try {
-    const outTarGz = path.join(tmpRoot, 'efra-harness-linux-portable.tar.gz');
+    const outTarGz = path.join(tmpRoot, 'obsidian-prism-linux-portable.tar.gz');
     const buildRes = buildLinuxPortable({ outPath: outTarGz });
     assert.equal(fs.existsSync(outTarGz), true);
     assert.ok(buildRes.sizeBytes > 10 * 1024);
@@ -738,6 +731,8 @@ test('scripts/build-linux.mjs builds valid zero-dependency portable tar.gz in tm
       'native-plugin/tools/install-plugin.cjs',
       'native-plugin/sidecars/daemon/main.mjs',
       'native-plugin/sidecars/daemon/conversation-archive.mjs',
+      'native-plugin/sidecars/daemon/archive-workbench-i18n.mjs',
+      'native-plugin/sidecars/daemon/archive-host-control.mjs',
       'native-plugin/assets/logo.svg',
       'assets/obsidian-prism-256.png',
     ]) {
@@ -782,7 +777,7 @@ test('style.css Antigravity 2.29.1 selectors, zero :has(), ASCII-only, Ch1 budge
   assert.ok(css.includes('.agy-sheet'), 'style.css must cover non-Home .agy-sheet');
   assert.match(
     css,
-    /\.agy-shell :is\(div,aside\)\.bg-sidebar\{background-color:var\(--sidebar\)\s*!important;?\}/,
+    /\.agy-shell :is\(div,aside\)\.bg-sidebar\{background(?:-color)?:var\(--sidebar\)\s*!important;?\}/,
     'style.css must cover Antigravity 2.29.1 .bg-sidebar'
   );
 

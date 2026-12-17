@@ -423,8 +423,7 @@ test('conv-aura.js dom-bus + borderBoxSize priority & docs/CONTRIBUTORS.md credi
   assert.ok(convSrc.includes('borderBoxSize') && convSrc.includes('inlineSize') && convSrc.includes('blockSize'), 'conv-aura.js ResizeObserver must prefer entry.borderBoxSize?.[0]');
 
   const contrib = fs.readFileSync(path.join(ROOT, 'docs/CONTRIBUTORS.md'), 'utf8');
-  assert.ok(
-    contrib.includes('EFRA') && contrib.includes('@efracode') && contrib.includes('RMvdesi/obsidian-prism'),
-    'docs/CONTRIBUTORS.md must credit EFRA (@efracode) and preserve upstream RMvdesi/obsidian-prism attribution'
-  );
+  for (const handle of ['@dengshu2', '@L-yifan', '@LnGXi', '@yaoguaiLYG']) {
+    assert.ok(contrib.includes(handle), `docs/CONTRIBUTORS.md must credit ${handle}`);
+  }
 });

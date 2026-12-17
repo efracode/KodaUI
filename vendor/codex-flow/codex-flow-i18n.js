@@ -5,7 +5,7 @@
   if (!G) return;
 
   const SUPPORTED_LOCALES = Object.freeze([
-    'zh-CN', 'zh-TW', 'en', 'ja', 'ko', 'es', 'fr', 'de', 'tr',
+    'zh-CN', 'zh-TW', 'en', 'ja', 'ko', 'es', 'fr', 'de', 'tr', 'vi', 'pt-BR',
   ]);
 
   const KEYS = [
@@ -27,6 +27,8 @@
     fr: '{n} fichiers lus|{n} commandes executees|{n} fichiers modifies|{n} recherches effectuees|{n} etapes terminees| · |Afficher le detail des etapes|Replier le detail des etapes|{n} images|Afficher {n} de plus|Replier la galerie|Zoom avant|Zoom arriere|Ajuster|100%|Simple|Cote a cote|Rideau|Citer et demander|Ouvrir dans la barre laterale|Fermer|Image precedente|Image suivante|Insere dans la zone de saisie|A propos de image "{name}" : |Image indisponible|Copier image|Image copiee|Afficher dans le dossier|Echec de copie|Images de processus · {n}|Afficher apercu|{n} images integrees|Voir en grand',
     de: '{n} Dateien gelesen|{n} Befehle ausgefuehrt|{n} Dateien bearbeitet|{n} Suchen ausgefuehrt|{n} Schritte abgeschlossen| · |Schrittdetails ausklappen|Schrittdetails einklappen|{n} Bilder|{n} weitere anzeigen|Galerie einklappen|Vergroessern|Verkleinern|Einpassen|100%|Einzeln|Nebeneinander|Vorhang|Zitieren & fragen|In Seitenleiste oeffnen|Schliessen|Vorheriges Bild|Naechstes Bild|In Eingabefeld eingefuegt|Zu Bild "{name}": |Bild nicht verfuegbar|Bild kopieren|Bild kopiert|Im Ordner anzeigen|Kopieren fehlgeschlagen|Prozessbilder · {n}|Vorschau anzeigen|{n} Inline-Bilder|Vollbild',
     tr: '{n} dosya okundu|{n} komut calistirildi|{n} dosya duzenlendi|{n} arama yapildi|{n} adim tamamlandi| · |Adim detaylarini genislet|Adim detaylarini daralt|{n} gorsel|{n} tane daha goster|Galeriyi daralt|Yakinlastir|Uzaklastir|Sigdir|100%|Tek|Yan yana|Perde|Alintila ve sor|Kenar cubugunda ac|Kapat|Onceki gorsel|Sonraki gorsel|Giris kutusuna eklendi|"{name}" gorseli hakkinda: |Gorsel kullanilamiyor|Gorseli kopyala|Gorsel kopyalandi|Klasorde goster|Kopyalama basarisiz|Islem gorselleri · {n}|Onizlemeyi goster|{n} satir ici gorsel|Tam boyut',
+    vi: 'Da doc {n} tep|Da chay {n} lenh|Da sua {n} tep|Da tim kiem {n} lan|Da hoan thanh {n} buoc| · |Mo rong chi tiet buoc|Thu gon chi tiet buoc|{n} hinh anh|Hien them {n} anh|Thu gon thu vien|Phong to|Thu nho|Vua khung|100%|Don|Song song|Keo man|Trich dan & hoi|Mo o thanh ben|Dong|Anh truoc|Anh tiep|Da chen vao o nhap|Ve hinh anh "{name}": |Khong the tai anh|Sao chep anh|Da sao chep anh|Hien thi trong thu muc|Loi sao chep|Anh qua trinh · {n}|Hien xem truoc|{n} anh noi tuyen|Xem lon',
+    'pt-BR': '{n} arquivos lidos|{n} comandos executados|{n} arquivos editados|{n} buscas executadas|{n} etapas concluidas| · |Expandir detalhes das etapas|Recolher detalhes das etapas|{n} imagens|Mostrar mais {n}|Recolher galeria|Ampliar|Reduzir|Ajustar|100%|Unica|Lado a lado|Cortina|Citar e perguntar|Abrir na barra lateral|Fechar|Imagem anterior|Proxima imagem|Inserido na caixa de entrada|Sobre a imagem "{name}": |Imagem indisponivel|Copiar imagem|Imagem copiada|Mostrar na pasta|Falha ao copiar|Imagens de processo · {n}|Mostrar previa|{n} imagens integradas|Ver maior',
   };
 
   const DICT = {};
@@ -55,6 +57,8 @@
     if (/^fr|^french$/.test(s)) return 'fr';
     if (/^de|^german$/.test(s)) return 'de';
     if (/^tr|^(turkish|türkçe|turkce)$/.test(s)) return 'tr';
+    if (/^vi|^vietnamese$/.test(s)) return 'vi';
+    if (/^pt|^portuguese$/.test(s)) return 'pt-BR';
     return 'en';
   }
 

@@ -1,4 +1,4 @@
-// EFRA HARNESS — Effort Slider Settings 9-Locale Dictionary (UMD, 0 CJK in non-CJK locales)
+// Obsidian Prism — Effort Slider Settings 9-Locale Dictionary (UMD, 0 CJK in non-CJK locales)
 (function (root, factory) {
   var api = factory();
   if (typeof module === 'object' && module && typeof module.exports === 'object') module.exports = api;
@@ -119,6 +119,28 @@
       'Soluk', 'Tüm noktaları yumuşak tonda tut',
       'Gizli', 'Tüm kademe noktalarını gizle',
       'Tanı Kopyala', 'Kopyalandı', 'Sıfırla', 'Kapat',
+    ]),
+    vi: pack([
+      'Hiệu ứng',
+      'Nhanh', 'Tự khớp sau 1/3 hành trình (~70ms)',
+      'Tức thì', 'Không chuyển cảnh, nhảy mức ngay',
+      'Đầy đủ', 'Vật lý mượt mà + bụi sao lấp lánh',
+      'Điểm đánh dấu đã đạt',
+      'Sáng rõ', 'Mặc định: làm nổi các mốc đã qua',
+      'Dịu nhẹ', 'Giữ mọi mốc mờ dịu đồng đều',
+      'Ẩn', 'Ẩn toàn bộ điểm đánh dấu',
+      'Chép chẩn đoán', 'Đã chép', 'Đặt lại', 'Đóng',
+    ]),
+    'pt-BR': pack([
+      'Animação',
+      'Rápida', 'Encaixa após 1/3 do trajeto (~70 ms)',
+      'Instantânea', 'Sem transição, salto imediato',
+      'Completa', 'Física suave + brilho estelar',
+      'Marcas Alcançadas',
+      'Brilhantes', 'Padrão: destacar marcas alcançadas',
+      'Suaves', 'Manter todas as marcas discretas',
+      'Ocultas', 'Ocultar todas as marcas',
+      'Copiar Diag.', 'Copiado', 'Redefinir', 'Fechar',
     ]),
   });
 

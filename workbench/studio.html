@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>EFRA CUSTOM UI · Bipolar Studio Preview</title>
+  <title>Obsidian Prism · Bipolar Studio Preview</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%23111216'/%3E%3Cpath fill='%23669DF6' d='M12 2.2c.23 0 .43.16.49.38c.19.72.44 1.43.73 2.11c1.13 2.62 3.1 4.6 5.73 5.73c.68.29 1.39.54 2.11.73c.22.06.38.26.38.49s-.16.43-.38.49a15 15 0 0 0-2.11.73c-2.63 1.13-4.6 3.11-5.73 5.73c-.29.68-.54 1.39-.73 2.11a.55.55 0 0 1-.49.38a.55.55 0 0 1-.49-.38a15 15 0 0 0-.73-2.11c-1.13-2.62-3.1-4.6-5.73-5.73a15 15 0 0 0-2.11-.73a.55.55 0 0 1-.38-.49c0-.23.16-.43.38-.49c.72-.19 1.43-.44 2.11-.73c2.63-1.13 4.6-3.11 5.73-5.73c.29-.68.54-1.39.73-2.11c.06-.22.26-.38.49-.38Z'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -13,7 +13,7 @@
     media="print"
     onload="this.media='all'"
   />
-  <!-- 100% 复用现役 EFRA CUSTOM UI 原版全套样式体系 -->
+  <!-- 100% 复用现役 Obsidian Prism 原版全套样式体系 -->
   <link rel="stylesheet" href="/styles/v2-tokens.css" />
   <link rel="stylesheet" href="/styles/v2-components.css" />
   <link rel="stylesheet" href="/styles/workbench-shell.css" />
@@ -30,7 +30,7 @@
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <path d="M12 1.2c.25 0 .47.17.53.41c.21.79.48 1.56.8 2.31c1.23 2.86 3.39 5.02 6.25 6.25c.75.32 1.52.59 2.31.8c.24.06.41.28.41.53s-.17.47-.41.53a16 16 0 0 0-2.31.8c-2.86 1.23-5.02 3.39-6.25 6.25c-.32.75-.59 1.52-.8 2.31a.55.55 0 0 1-.53.41a.55.55 0 0 1-.53-.41a16 16 0 0 0-.8-2.31c-1.23-2.86-3.39-5.02-6.25-6.25a15 15 0 0 0-2.31-.8A.55.55 0 0 1 1.2 12c0-.25.17-.47.41-.53c.79-.21 1.56-.48 2.31-.8c2.86-1.23 5.02-3.39 6.25-6.25c.32-.75.59-1.52.8-2.31c.06-.24.28-.41.53-.41Z" fill="#669DF6"/>
           </svg>
-          <span>EFRA Studio</span>
+          <span>Prism Studio</span>
         </div>
         <span class="st-sandbox-chip" id="st-sandbox-chip" data-testid="studio-sandbox-chip" title="隔离沙盒实例">SANDBOX</span>
       </div>
@@ -43,7 +43,7 @@
           <button type="button" class="st-pill-btn" data-st-preset="warm-alabaster">暖白</button>
         </div>
 
-        <select class="st-dev-select" id="sel-studio-locale" data-testid="studio-locale-select" aria-label="语言切换" title="9 语问候与界面切换">
+        <select class="st-dev-select" id="sel-studio-locale" data-testid="studio-locale-select" aria-label="语言切换" title="11 语问候与界面切换">
           <option value="zh-CN" selected>简中</option>
           <option value="zh-TW">繁體</option>
           <option value="en">EN</option>
@@ -53,6 +53,8 @@
           <option value="fr">FR</option>
           <option value="de">DE</option>
           <option value="tr">TR</option>
+          <option value="vi">VI</option>
+          <option value="pt-BR">PT-BR</option>
         </select>
 
         <button
@@ -93,7 +95,7 @@
       </div>
     </header>
 
-    <!-- 主工作区：左 1:1 现役 EFRA CUSTOM UI 双极舞台 + 右侧可收起权限审计抽屉 -->
+    <!-- 主工作区：左 1:1 现役 Obsidian Prism 双极舞台 + 右侧可收起权限审计抽屉 -->
     <div class="st-workspace-grid" id="st-workspace-grid" data-audit-open="1">
       <div
         class="ag-v2-stage st-prism-stage"
@@ -111,7 +113,7 @@
           <div class="st-sidebar-height-guard" id="st-sidebar-mount"></div>
         </div>
 
-        <!-- 现役 EFRA CUSTOM UI 原版主画布（Code 专属字符海 / Chat 专属增强版彩色环境氛围光） -->
+        <!-- 现役 Obsidian Prism 原版主画布（Code 专属字符海 / Chat 专属增强版彩色环境氛围光） -->
         <div class="ag-v2-main st-prism-main" id="st-main-shell">
           <!-- Code 专属字符海波浪背景（Chat 模式隐藏） -->
           <div class="ag-v2-ripple-backdrop" id="st-ripple-backdrop" data-dormant="false">
@@ -159,7 +161,7 @@
     </div>
   </div>
 
-  <!-- 原版 EFRA CUSTOM UI 共享视觉内核脚本 -->
+  <!-- 原版 Obsidian Prism 共享视觉内核脚本 -->
   <script src="/shared/ripple-core.js"></script>
   <script src="/shared/motion-engine.js"></script>
   <script src="/shared/animated-icons.js"></script>

@@ -9,8 +9,11 @@ struct InstallManifestInfo {
 enum InstallManifestHelper {
     static let defaultProtectedUserPaths: [String] = [
         "config.json",
+        "project-partitions.json",
+        "llm-profiles.json",
         "custom.css",
         ".bundle-cache.json",
+        ".bundle-cache/",
         ".daemon.pid",
         ".watch.pid",
         ".relaunch-prompt-state.json",
@@ -18,6 +21,7 @@ enum InstallManifestHelper {
         "repo-meta.json",
         "wallpapers/",
         "backups/",
+        "dlc/",
     ]
 
     static let userOwnedAssetPaths: [String] = [
@@ -29,7 +33,7 @@ enum InstallManifestHelper {
     private static let skippedNativeNames: Set<String> = [
         ".git", ".DS_Store", "__pycache__", ".daemon.pid", ".watch.pid", ".watch.lock",
         "node_modules", "installer", "scripts", "test", "tools",
-        "EFRA CUSTOM UI.app", "EFRA-HARNESS-macOS-universal.dmg", "Obsidian Prism.app", "Obsidian-Prism-macOS-universal.dmg", "installer.exe",
+        "Obsidian Prism.app", "Obsidian-Prism-macOS-universal.dmg", "installer.exe",
     ]
 
     static func shouldSkipNativeAsset(_ name: String, relPath: String) -> Bool {

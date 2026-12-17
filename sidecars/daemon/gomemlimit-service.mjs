@@ -1,5 +1,5 @@
 /**
- * EFRA HARNESS — Optional Go Native GOMEMLIMIT User Environment Helper
+ * Obsidian Prism — Optional Go Native GOMEMLIMIT User Environment Helper
  *
  * 设计与风控红线（100% 零 Google 风控）：
  *   1. 仅读写操作系统标准「用户级」环境变量 GOMEMLIMIT（Go 1.19+ 运行时原生支持的软内存上限）；
@@ -265,7 +265,7 @@ export async function setGoMemLimit(rawValue, opts = {}) {
       writeAtomicPrivateFile(plistPath, buildMacLaunchAgentPlist(value), 0o600);
     } else if (platform === 'linux') {
       const envFile = opts.linuxEnvFile || getLinuxEnvDFilePath(homeDir, env);
-      writeAtomicPrivateFile(envFile, `# Managed by EFRA HARNESS (optional Go soft memory limit)\nGOMEMLIMIT=${value}\n`, 0o600);
+      writeAtomicPrivateFile(envFile, `# Managed by Obsidian Prism (optional Go soft memory limit)\nGOMEMLIMIT=${value}\n`, 0o600);
     } else {
       return { ok: false, code: 'UNSUPPORTED_PLATFORM', error: `Unsupported platform: ${platform}` };
     }

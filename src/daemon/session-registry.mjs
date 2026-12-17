@@ -1,4 +1,4 @@
-// EFRA HARNESS 窗口会话注册表子系统（SessionRegistry：窗口会话 Map、主帧/上下文追踪、Per-Window Entry FSM、事件订阅与目标发现）
+// Obsidian Prism 窗口会话注册表子系统（SessionRegistry：窗口会话 Map、主帧/上下文追踪、Per-Window Entry FSM、事件订阅与目标发现）
 import { OMNI_BINDING } from '../../vendor/omni-viewer/omni-server.mjs';
 import {
   METRICS_BINDING,
@@ -7,6 +7,7 @@ import {
   USAGE_BINDING,
   INLINE_DIFF_BINDING,
   SIDEBAR_BINDING,
+  PRISM_DOCK_BINDING,
   isEligibleTarget,
 } from './constants.mjs';
 import {
@@ -45,6 +46,7 @@ export class SessionRegistry {
   constructor(deps = {}) {
     this._deps = deps;
     this.sessions = new Map();
+    this._attachingTargets = new Map();
     this.ignoredTargets = new Map();
     this.browserSession = null;
     this.browserPort = null;
@@ -237,10 +239,24 @@ export class SessionRegistry {
   async attachTarget(target) {
     const wsUrl = target.webSocketDebuggerUrl;
     if (this.isTargetIgnored(target)) return null;
+    const inFlight = this._attachingTargets.get(wsUrl);
+    if (inFlight) return inFlight;
     if (this.sessions.has(wsUrl)) return this.sessions.get(wsUrl);
 
+    const task = this._attachTargetInner(target, wsUrl);
+    this._attachingTargets.set(wsUrl, task);
+    try {
+      return await task;
+    } finally {
+      if (this._attachingTargets.get(wsUrl) === task) {
+        this._attachingTargets.delete(wsUrl);
+      }
+    }
+  }
+
+  async _attachTargetInner(target, wsUrl) {
     const cdp = this._deps.getCdp();
-    const session = await cdp.CdpSession.connect(wsUrl, 3500);
+    const session = await cdp.CdpSession.connect(wsUrl, 5000);
     const entry = ensureEntryFsm(
       initRegistryChannelEntryFields(
         {
@@ -259,9 +275,12 @@ export class SessionRegistry {
           isolatedHostI18nNoExtCtxs: new Set(),
           _isoPauseTimers: new Set(),
           sidebarHostVerified: false,
+          _coldBootUntilMs: Date.now() + 12000,
           sidebarVerifiedDocument: -1,
           sidebarHostContextId: null,
           sidebarDocument: 0,
+          wallpaperRuntimeMounted: false,
+          wallpaperHudMounted: false,
           _rendererRpcInstalledDocGen: -1,
           lastOmniExpr: '',
           lastVerifyAt: 0,
@@ -310,6 +329,8 @@ export class SessionRegistry {
         entry._rendererRpcInstalledDocGen = -1;
         entry.inlineDiffSkipped = false;
         entry.wallpaperSkipped = false;
+        entry.wallpaperRuntimeMounted = false;
+        entry.wallpaperHudMounted = false;
         entry.suggesterSkipped = false;
         entry.projectPartitionsSkipped = false;
         entry.prismDockSkipped = false;
@@ -325,7 +346,10 @@ export class SessionRegistry {
         const type = typeof aux.type === 'string' && aux.type ? aux.type : isDefault ? 'default' : '';
         const isMainDefault = Boolean(entry.mainFrameId && frameId === entry.mainFrameId && isDefault && type === 'default');
         if (isMainDefault) {
-          if (entry.sidebarHostVerified || (typeof entry.sidebarHostContextId === 'number' && entry.sidebarHostContextId !== ctx.id)) {
+          if (
+            (entry.sidebarHostVerified && entry.sidebarHostContextId !== ctx.id) ||
+            (typeof entry.sidebarHostContextId === 'number' && entry.sidebarHostContextId !== ctx.id)
+          ) {
             revokeSidebarHost();
             entry.verifyDirty = true;
             entry.healthyStreak = 0;
@@ -336,12 +360,12 @@ export class SessionRegistry {
         if (isMainIsolated) {
           const liveCdp = this._deps.getCdp();
           const cfgOnCtx = typeof liveCdp?.readConfig === 'function' ? liveCdp.readConfig() : null;
-          if (cfgOnCtx?.hostLocalization === 'off' && this._deps.isRunning() && !entry.session.closed) {
+          if (cfgOnCtx?.hostLocalization === 'off' && cfgOnCtx?.compatSeeded !== true && this._deps.isRunning() && !entry.session.closed) {
             const targetCtxId = ctx.id;
             const pauseIsoCtx = () => {
               if (!this._deps.isRunning() || entry.session.closed || !entry.contextFrames.has(targetCtxId)) return;
               const liveCfgNow = typeof this._deps.getCdp()?.readConfig === 'function' ? this._deps.getCdp().readConfig() : null;
-              if (liveCfgNow?.hostLocalization !== 'off') return;
+              if (liveCfgNow?.hostLocalization !== 'off' || liveCfgNow?.compatSeeded === true) return;
               void this._deps
                 .onSyncIsolatedHostI18n(entry, true, { contextIds: [targetCtxId] })
                 .then((r) => {
@@ -453,6 +477,7 @@ export class SessionRegistry {
       const liveCdp = this._deps.getCdp();
       const omniEnabled = Boolean(this._deps.isOmniEnabled?.());
       const sidebarEnabled = Boolean(this._deps.isSidebarStudioEnabled?.());
+      const inlineDiffEnabled = this._deps.isInlineDiffEnabled ? Boolean(this._deps.isInlineDiffEnabled()) : true;
       const seenBindings = new Set();
       const addUniqueBinding = (bindingName, swallowErr = false) => {
         if (!bindingName || seenBindings.has(bindingName)) return null;
@@ -472,13 +497,15 @@ export class SessionRegistry {
         addUniqueBinding(REPO_BINDING),
         addUniqueBinding(THOUGHT_BINDING),
         addUniqueBinding(USAGE_BINDING),
-        addUniqueBinding(INLINE_DIFF_BINDING),
+        inlineDiffEnabled ? addUniqueBinding(INLINE_DIFF_BINDING) : null,
+        addUniqueBinding(PRISM_DOCK_BINDING),
         omniEnabled ? addUniqueBinding(OMNI_BINDING) : null,
         sidebarEnabled ? addUniqueBinding(SIDEBAR_BINDING) : null,
       ].filter(Boolean);
       await Promise.all(handshakeTasks);
       entry.thoughtBindingAdded = true;
-      entry.inlineDiffBindingAdded = true;
+      if (inlineDiffEnabled) entry.inlineDiffBindingAdded = true;
+      entry.prismDockBindingAdded = true;
       if (omniEnabled) entry.omniBindingAdded = true;
       if (sidebarEnabled) entry.sidebarBindingAdded = true;
 
@@ -517,7 +544,7 @@ export class SessionRegistry {
         return null;
       }
       this._deps.log(
-        `[✓] Attached & injected EFRA CUSTOM UI v${this._deps.getCdp().PLUGIN_VERSION}: ${this._deps.redact(entry.title)} (${res?.status || 'ok'})`
+        `[✓] Attached & injected Obsidian Prism v${this._deps.getCdp().PLUGIN_VERSION}: ${this._deps.redact(entry.title)} (${res?.status || 'ok'})`
       );
       return entry;
     } catch (err) {

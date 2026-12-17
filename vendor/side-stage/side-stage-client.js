@@ -591,7 +591,7 @@
       startCapture, openCapture: startCapture, closeCapture,
       toggleMainTab, isMainTabActive, setMainTabActive,
       getDebugState: () => ({
-        enabled, dead, destroyed: dead, maximized: isMaximized(), browserHole: hasBrowserHole(),
+        enabled, dead, maximized: isMaximized(), browserHole: hasBrowserHole(),
         visualSurface: isVisualCaptureSurface(), hasStripBtn: Boolean(capBtnEl?.isConnected),
         hasMainTabBtn: Boolean(mainTabBtnEl?.isConnected), mainTabActive: isMainTabActive(),
         captureOpen: Boolean(captureCtl?.isOpen?.()),

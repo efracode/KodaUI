@@ -47,7 +47,7 @@ export function createWorkbenchDataStage({ el, tr, copyPlainText, formatBytes, o
       if (ch === '/' && next === '*') { mode = 2; i += 1; continue; }
       out += ch;
     }
-    return out.replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|,\s*([}\]])/g, (m, closing) => (closing ? closing : m));
+    return out.replace(/,\s*([}\]])/g, '$1');
   }
 
   function parseScalar(raw) {
