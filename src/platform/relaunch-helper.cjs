@@ -14,7 +14,7 @@ const {
 } = require('../utils/fs-safe.cjs');
 const { isEligibleTarget, isSwarmSidecarUrl } = require('../cdp/transport.cjs');
 const { parseWindowsTasklistCsv } = require('./process-probe.cjs');
-const { CDP_OPT_IN_SWITCH, isAntigravityShortcutTarget, isAntigravityLinuxTarget } = require('./shortcut-flags.cjs');
+const { CDP_OPT_IN_SWITCH, isAntigravityShortcutTarget } = require('./shortcut-flags.cjs');
 const {
   resolveWindowsDetachedNodeRuntime,
   normalizeLoopbackPort,
@@ -352,13 +352,10 @@ function createRelaunchHelper({ rootDir = path.resolve(__dirname, '..', '..'), c
   async function runWindowsDetachedRelaunchTask(task = {}, hooks = {}) {
     const hostPid = Number(task && task.hostPid) || 0;
     const exePath = String((task && task.exePath) || '').trim() || resolveInstalledAntigravityExeWin();
-    if (!exePath || !isAntigravityShortcutTarget(exePath)) {
-      return { ok: false, relaunched: false, reason: 'untrusted-exe-path' };
-    }
-    const safeArgs = Array.isArray(task && task.args)
-      ? task.args.map((a) => String(a)).filter((a) => a === CDP_OPT_IN_SWITCH || /^--remote-debugging-port=\d{1,5}$/.test(a))
-      : [];
-    const launchArgs = safeArgs.length > 0 ? safeArgs : [CDP_OPT_IN_SWITCH];
+    const launchArgs =
+      Array.isArray(task && task.args) && task.args.length > 0
+        ? task.args.map((a) => String(a))
+        : [CDP_OPT_IN_SWITCH];
     const maxWaitMs = Math.max(200, Math.min(180000, Number(task && task.maxWaitMs) || 25000));
     const pollMs = Math.max(20, Math.min(2000, Number(task && task.pollMs) || 250));
     const settleMs = Math.max(0, Math.min(10000, Number((task && task.settleMs) ?? 350)));
@@ -484,6 +481,24 @@ function createRelaunchHelper({ rootDir = path.resolve(__dirname, '..', '..'), c
     }
   }
 
+  function isWindowsHostSidecarJobObject(opts = {}) {
+    if (opts && typeof opts.inHostJobObject === 'boolean') return opts.inHostJobObject;
+    const argv = Array.isArray(opts && opts.execArgv) ? opts.execArgv : process.execArgv || [];
+    if (argv.some((a) => /sidecar_sdk/i.test(String(a || '')))) return true;
+    const ep = String((opts && opts.execPath) || process.execPath || '');
+    return /^(?:antigravity|agy)\.exe$/i.test(path.win32.basename(ep));
+  }
+
+  function resolveWindowsWatcherExePath(opts = {}) {
+    if (opts && typeof opts.watcherExePath === 'string') return opts.watcherExePath.trim();
+    const env = (opts && opts.env) || process.env;
+    const localAppData =
+      typeof env.LOCALAPPDATA === 'string' && env.LOCALAPPDATA.trim()
+        ? env.LOCALAPPDATA.trim()
+        : path.join(os.homedir(), 'AppData', 'Local');
+    return path.join(localAppData, 'obsidian-prism', 'obsidian-prism-watcher.exe');
+  }
+
   // 派生物理脱离宿主进程树与 Job Object 的独立微进程执行「温和退出 -> 等单实例锁释放 -> 带参重开」
   function spawnDetachedHostRelaunchHelper(task, opts = {}) {
     const hostPid = Number(task && task.hostPid);
@@ -529,6 +544,58 @@ function createRelaunchHelper({ rootDir = path.resolve(__dirname, '..', '..'), c
         maxBytes: RELAUNCH_TASK_MAX_BYTES,
         mode: 0o600,
       });
+
+      if (isWindowsHostSidecarJobObject(opts)) {
+        const watcherExe = resolveWindowsWatcherExePath(opts);
+        let watcherUsable = false;
+        if (watcherExe) {
+          if (opts.watcherExeExists === true) {
+            watcherUsable = true;
+          } else {
+            try {
+              const st = fs.existsSync(watcherExe) ? assertSafeRegularFileSync(watcherExe, 50 * 1024 * 1024) : null;
+              watcherUsable = Boolean(st && st.resolved);
+            } catch {
+              watcherUsable = false;
+            }
+          }
+        }
+        if (watcherUsable) {
+          const cleanWatcherEnv = { ...(opts.env || process.env) };
+          delete cleanWatcherEnv.ELECTRON_RUN_AS_NODE;
+          try {
+            const wChild = spawnFn(watcherExe, ['--once-relaunch', '--task-file', privateTaskFile], {
+              cwd: path.dirname(watcherExe),
+              detached: true,
+              stdio: 'ignore',
+              windowsHide: true,
+              env: cleanWatcherEnv,
+            });
+            if (wChild) {
+              if (typeof wChild.on === 'function') wChild.on('error', () => {});
+              if (typeof wChild.unref === 'function') wChild.unref();
+              return {
+                spawned: true,
+                pid: wChild.pid || null,
+                method: 'watcher-oneshot-relaunch',
+                taskFile: privateTaskFile,
+                watcherExe,
+              };
+            }
+          } catch {}
+        }
+        try {
+          if (fs.existsSync(privateTaskFile)) fs.unlinkSync(privateTaskFile);
+        } catch {}
+        return {
+          spawned: false,
+          code: 'WATCHER_REQUIRED_WIN32_SIDECAR',
+          method: 'watcher-required',
+          watcherRequired: true,
+          watcherExe: watcherExe || null,
+          error: 'Missing or unusable obsidian-prism-watcher.exe inside Windows host Job Object',
+        };
+      }
 
       const runtime = resolveWindowsDetachedNodeRuntime(opts);
       const helperPath = path.resolve(opts.helperPath || defaultHelperPath);
@@ -581,10 +648,6 @@ function createRelaunchHelper({ rootDir = path.resolve(__dirname, '..', '..'), c
 
     if (effectivePlatform === 'linux') {
       const exePath = String(task.exePath || '').trim();
-      const base = path.posix.basename(exePath.replace(/\\/g, '/'));
-      if (!exePath || !/^antigravity(?:[-_.a-z0-9]*)?$/i.test(base)) {
-        return { spawned: false, reason: 'untrusted-exe-path' };
-      }
       const cleanEnv = { ...(opts.env || process.env) };
       delete cleanEnv.ELECTRON_RUN_AS_NODE;
       const child = spawnFn('/bin/sh', ['-c', LINUX_DETACHED_RELAUNCH_SH, '--', String(hostPid), exePath], {

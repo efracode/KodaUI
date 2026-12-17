@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Build an AGY Dock external plugin package ZIP (efra.efra-custom-ui-v<version>.zip).
+// Build an AGY Dock external plugin package ZIP (rmvdesi.obsidian-prism-v<version>.zip).
 // Zero external npm dependencies: reuses pure Node zlib ZIP builder from scripts/build-common.mjs
 // and authoritative manifest helpers from src/utils/sync-manifest.cjs.
 // Supports both live working-tree packaging (default, for CI/release) and historical git-tag
@@ -15,12 +15,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import vm from 'node:vm';
 import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { ROOT_DIR, cdp, buildZip } from './build-common.mjs';
 
 const require = createRequire(import.meta.url);
+const { createFreshInstallConfig } = require('../src/config/schema.cjs');
 const {
   DEFAULT_SYNC_SUBDIRS,
   isSafeManagedRelPath,
@@ -30,12 +32,12 @@ const {
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-export const AGY_DOCK_PLUGIN_ID = 'efra.koda-ui';
-export const AGY_DOCK_PLUGIN_NAME = 'EFRA CUSTOM UI';
-export const AGY_DOCK_AUTHOR = 'EFRA';
-export const AGY_DOCK_HOMEPAGE = 'https://github.com/efracode/EFRA-HARNESS';
+export const AGY_DOCK_PLUGIN_ID = 'rmvdesi.obsidian-prism';
+export const AGY_DOCK_PLUGIN_NAME = 'Obsidian Prism';
+export const AGY_DOCK_AUTHOR = 'RMvdesi';
+export const AGY_DOCK_HOMEPAGE = 'https://github.com/RMvdesi/obsidian-prism';
 export const AGY_DOCK_DESCRIPTION =
-  'EFRA CUSTOM UI & EFRA HARNESS — Hacker-Green Optical UI, Terminal Overlay & Runtime Harness for Antigravity by EFRA.';
+  'Optical UI & Motion Suite for Antigravity — themes, 512K context vial, effort slider, thought translator & workbench tools.';
 
 const BANNED_EXTS = new Set([
   '.exe', '.dll', '.msi', '.scr', '.com', '.pif', '.sys', '.drv',
@@ -375,29 +377,6 @@ export function adaptPlatformModuleForAgyDock(normRel, sourceText) {
     );
     return text;
   }
-  if (normRel === 'src/platform/win-watcher-bootstrap.cjs') {
-    text = replaceFunctionDeclaration(
-      text,
-      'buildAndInstallWindowsWatcherSync',
-      "function buildAndInstallWindowsWatcherSync() {\n  return { ok: false, built: false, disabled: 'agy-dock' };\n}"
-    );
-    text = replaceFunctionDeclaration(
-      text,
-      'wakeWindowsWatcherOutOfJobAsync',
-      "async function wakeWindowsWatcherOutOfJobAsync() {\n  return { ok: false, alive: false, woken: false, disabled: 'agy-dock' };\n}"
-    );
-    text = replaceFunctionDeclaration(
-      text,
-      'ensureWindowsOutOfJobWatcherAsync',
-      "async function ensureWindowsOutOfJobWatcherAsync() {\n  return { ok: false, alive: false, built: false, woken: false, disabled: 'agy-dock' };\n}"
-    );
-    text = replaceFunctionDeclaration(
-      text,
-      'spawnExplorerOutOfJobArchiveTaskAsync',
-      "async function spawnExplorerOutOfJobArchiveTaskAsync() {\n  return { spawned: false, disabled: 'agy-dock' };\n}"
-    );
-    return text;
-  }
   return text;
 }
 
@@ -407,9 +386,9 @@ export function adaptPlatformModuleForAgyDock(normRel, sourceText) {
 export function createManagedUpdateServiceSource(version = '1.0.8') {
   const cleanVer = String(version || '1.0.8').replace(/^v/i, '');
   return [
-    '// EFRA HARNESS — Managed No-Op UpdateService for AGY Dock',
+    '// Obsidian Prism — Managed No-Op UpdateService for AGY Dock',
     '// Updates and lifecycle are managed exclusively by AGY Dock.',
-    "export const RELEASES_PAGE_URL = 'https://github.com/efracode/EFRA-HARNESS/releases';",
+    "export const RELEASES_PAGE_URL = 'https://github.com/RMvdesi/obsidian-prism/releases';",
     '',
     'export class UpdateService {',
     `  constructor({ currentVersion = ${JSON.stringify(cleanVer)}, channel = 'stable' } = {}) {`,
@@ -455,48 +434,16 @@ export function createManagedUpdateServiceSource(version = '1.0.8') {
  * 并在前端桥接调用处短路拦截更新与卸载动作，同时保留对话库体检归档、致谢与协议信息。
  */
 export function adaptSettingsPanelForAgyDock(sourceText) {
-  let text = String(sourceText || '');
-
-  // 1. 前端 invokePrismRepoAction 短路拦截托管禁止动作（保留 storage-* / gomemlimit-* 等工具能力）
-  text = text.replace(
-    /const\s+invokePrismRepoAction\s*=\s*\(([^)]*)\)\s*=>\s*\{/,
-    "const invokePrismRepoAction = ($1) => {\n    if (action === 'uninstall' || action === 'check-update' || action === 'apply-update' || action === 'update-status' || action === 'pull' || action === 'sync' || action === 'status') return Promise.resolve({ ok: action === 'update-status' || action === 'status', action, managedBy: 'agy-dock', isGitRepo: false, hasRemote: false, noRemote: true, hasUpdate: false, hasUpdates: false });"
-  );
-
-  // 2. 不向 aboutBox 挂载 Git 同步行、检查更新行、自动更新/通道卡片与一键卸载行
-  text = text.replace(
-    /ap\(aboutBox,\s*ap\(mkEl\('div',\s*'ag-cs-about-repo-row'\),\s*repoInfo,\s*syncBtn\)\);/g,
-    '/* managed by AGY Dock: git sync hidden */'
-  );
-  text = text.replace(
-    /ap\(aboutBox,\s*ap\(updRow,\s*ap\(mkEl\('div',\s*'ag-cs-about-repo-info'\),\s*updChip,\s*updLinkSlot\),\s*ap\(mkEl\('div',\s*'ag-cs-thought-btn-group'\),\s*checkUpdBtn,\s*applyUpdBtn\)\)\);/g,
-    '/* managed by AGY Dock: built-in updater hidden */'
-  );
-  text = text.replace(
-    /ap\(aboutBox,\s*updNote,\s*ap\(mkEl\('div',\s*CARD_CLS\),\s*buildRow\(rowDefs\.autoUpdate\),\s*buildRow\(rowDefs\.updateChannel\)\)\);/g,
-    '/* managed by AGY Dock: autoUpdate & updateChannel hidden */'
-  );
-  text = text.replace(
-    /ap\(aboutBox,\s*ap\(mkEl\('div',\s*'ag-cs-about-repo-row'\),\s*ap\(mkEl\('div',\s*'ag-cs-about-repo-info'\),\s*uChip\),\s*uBtn\)\);/g,
-    '/* managed by AGY Dock: built-in uninstall button hidden */'
-  );
-  text = text.replace(
-    /ap\(\s*aboutBox,\s*ap\(\s*uBox,[\s\S]*?\),\s*(mkEl\('p',\s*'ag-cs-about-disclaimer'[\s\S]*?\))\s*\);/,
-    'ap(aboutBox, $1);'
-  );
-
-  // 3. 静默探测仅保留 storage 体检，不发起 git repo status 探测
-  text = text.replace(
-    /void\s+invokePrismRepoAction\('status',\s*version\)\.then\(\(st\)\s*=>\s*st\s*&&\s*applyRepoStatusView\(st,\s*false\)\);/g,
-    '/* managed by AGY Dock: repo status probe skipped */'
-  );
-
-  return text;
+  const text = String(sourceText || '');
+  if (!text.trim()) return '';
+  // Wave 0b 轻量引导桥已清退内置自更新/卸载与 Git 同步面板，加注 AGY Dock 托管标记透传
+  if (text.includes('managed by agy-dock')) return text;
+  return `/* managed by agy-dock */\n${text}`;
 }
 
-const AGY_DOCK_MANAGED_HIDE_CSS =
+export const AGY_DOCK_MANAGED_HIDE_CSS =
   '\n/* AGY Dock managed mode: hide built-in updater & uninstall controls */\n' +
-  '[data-ag-cs-update-row],[data-ag-cs-update-note],[data-ag-cs-update-badge],[data-ag-cs-uninstall],[data-ag-cs-uninstall-box]{display:none!important}\n';
+  '[data-ag-cs-update-row],[data-ag-cs-update-note],[data-ag-cs-update-badge],[data-ag-cs-uninstall],[data-ag-cs-uninstall-box],[data-ag-prism-managed-hide=update],[data-ag-prism-managed-hide=uninstall]{display:none!important}\n';
 
 export function buildAgyPluginManifest({ version, description = AGY_DOCK_DESCRIPTION } = {}) {
   const cleanVer = String(version || '1.0.0').trim().replace(/^v/i, '');
@@ -543,7 +490,6 @@ const PLATFORM_ADAPT_TARGETS = new Set([
   'src/platform/host-relaunch.cjs',
   'src/platform/locale-dialog.cjs',
   'src/platform/relaunch-helper.cjs',
-  'src/platform/win-watcher-bootstrap.cjs',
 ]);
 
 function transformArchiveFile(normRel, rawBuf, cleanVer) {
@@ -558,6 +504,12 @@ function transformArchiveFile(normRel, rawBuf, cleanVer) {
   }
   if (normRel === 'style.css') {
     return Buffer.from(rawBuf.toString('utf8') + AGY_DOCK_MANAGED_HIDE_CSS, 'utf8');
+  }
+  if (normRel === 'vendor/prism-dock/dock-components.css') {
+    return Buffer.from(rawBuf.toString('utf8') + '\n[data-ag-prism-managed-hide="update"],[data-ag-prism-managed-hide="uninstall"]{display:none!important}\n', 'utf8');
+  }
+  if (normRel === 'vendor/prism-dock/dock-shell.js') {
+    return Buffer.from('globalThis.__agPrismAgyDockManaged=true;\n' + rawBuf.toString('utf8'), 'utf8');
   }
   if (normRel === 'sidecars/daemon/update-service.mjs') {
     return Buffer.from(createManagedUpdateServiceSource(cleanVer), 'utf8');
@@ -609,10 +561,7 @@ function collectRuntimeFilesFromWorktree(repoDir, cleanVer) {
     } catch {}
   }
 
-  const cfgExample = path.join(resolvedRepo, 'config.example.json');
-  if (fs.existsSync(cfgExample)) {
-    push('config.json', fs.readFileSync(cfgExample));
-  }
+  push('config.json', Buffer.from(JSON.stringify(createFreshInstallConfig(), null, 2) + '\n', 'utf8'));
 
   const walk = (subRel) => {
     const absDir = path.join(resolvedRepo, subRel);
@@ -698,9 +647,15 @@ function collectRuntimeFilesFromGitRef(repoDir, gitRef, versionOverride = null) 
     if (trackedSet.has(extraDoc)) push(extraDoc, readGitFile(extraDoc));
   }
 
-  if (trackedSet.has('config.example.json')) {
-    push('config.json', readGitFile('config.example.json'));
+  let gitFreshCfg = null;
+  if (trackedSet.has('src/config/schema.cjs')) {
+    try {
+      const mod = { exports: {} };
+      vm.runInNewContext(readGitFile('src/config/schema.cjs').toString('utf8'), { module: mod, exports: mod.exports });
+      if (typeof mod.exports?.createFreshInstallConfig === 'function') gitFreshCfg = mod.exports.createFreshInstallConfig();
+    } catch {}
   }
+  push('config.json', Buffer.from(JSON.stringify(gitFreshCfg || createFreshInstallConfig(), null, 2) + '\n', 'utf8'));
 
   for (const rel of tracked) {
     if (!DEFAULT_SYNC_SUBDIRS.some((sub) => rel.startsWith(`${sub}/`))) {

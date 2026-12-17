@@ -5,7 +5,6 @@ const fs = require('fs');
 const path = require('path');
 const {
   getFileSig,
-  sha256Text,
   computeHash,
   serializeJsonForEval,
 } = require('../utils/fs-safe.cjs');
@@ -13,7 +12,7 @@ const { reconcileConfigAliases } = require('../config/schema.cjs');
 const { minifySingleSource } = require('../compiler/js-string-pool.cjs');
 const { resolveBundleCachePathOption } = require('../compiler/cache-validate.cjs');
 const { CHANNEL_MAIN_FRAME_HOST_GUARD } = require('./host-guard.cjs');
-const tagChannelExpressionHash = (expr) => expr;
+const { tagChannelExpressionHash } = require('./channel-spec.cjs');
 
 const DEFAULT_ROOT_DIR = path.resolve(__dirname, '..', '..');
 
@@ -142,13 +141,6 @@ function createMascotBondBuilder({ rootDir = DEFAULT_ROOT_DIR, readConfig = null
       fileEntries,
       opts: o,
       compileFn,
-      toCacheEntry: (assets, sourceHash) => ({
-        sourceHash,
-        codeHash: assets.codeHash,
-        minRuntime: assets.minRuntime,
-        payloadSha256: sha256Text(`${assets.codeHash}\0${assets.minRuntime}`),
-        updatedAt: Date.now(),
-      }),
       fromCacheEntry: (entry) => ({
         minRuntime: entry.minRuntime,
         codeHash: entry.codeHash,

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   EFRA CUSTOM UI v1.0.2 — Bipolar Studio (/studio) Google 官方级美学与 M3 Expressive 视觉层
+   Obsidian Prism v1.0.2 — Bipolar Studio (/studio) Google 官方级美学与 M3 Expressive 视觉层
    - 对标：Google Material 3 Expressive (2025–2026) × Gemini Web Neural Expressive × antigravity.google
    - 表面：四套全局主题 M3 Tonal Surface 明度阶梯（去硬边框，明度与微光塑形）
    - 动效：Spatial Spring 空间微弹 + Effect Spring 丝滑过渡 + Shape Morphing 按压微形变
@@ -228,7 +228,7 @@ body {
   display: none;
 }
 
-/* ── 1:1 现役 EFRA CUSTOM UI 舞台 + Google M3 Tonal Surface 四主题色阶矩阵 ── */
+/* ── 1:1 现役 Obsidian Prism 舞台 + Google M3 Tonal Surface 四主题色阶矩阵 ── */
 .st-prism-stage {
   /* M3 Expressive 物理曲线 & 本地零外网可变几何无衬线字体栈 */
   --st-font-display: 'Google Sans Flex', 'Google Sans', 'SF Pro Display', 'Segoe UI Variable Display', 'PingFang SC', 'Microsoft YaHei UI', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;

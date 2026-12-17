@@ -1,4 +1,4 @@
-// EFRA HARNESS 仓库运行时热同步与插件原子同步模块（纯 CJS，兼容 Node 22.0+）
+// Obsidian Prism 仓库运行时热同步与插件原子同步模块（纯 CJS，兼容 Node 22.0+）
 // 统一经由 install-manifest.cjs 的 applyManifestAtomicUpgrade 执行同卷 staging + SHA-256 校验 + 回滚保护与用户数据隔离。
 'use strict';
 
@@ -391,6 +391,27 @@ function copyUpdatedRuntimeFromRepo(repoDir, pluginDir, syncFilesList, opts = nu
       stagedMap,
       strictSymlinkThrow: false,
     });
+  }
+
+  // A successful Git pull can precede a failed deployment. A manual retry at
+  // the same SHA must compare the managed files, not the repository HEAD.
+  if (opts?.verifyRuntime) {
+    for (const rel of ['cdp.js', 'ui-runtime.js', 'style.css', 'package.json', 'plugin.json']) {
+      if (!stagedMap.get(rel)?.length) throw new Error('Incomplete runtime: ' + rel);
+    }
+    if (opts.onlyIfChanged) {
+      let identical = true;
+      for (const [rel, data] of stagedMap) {
+        try {
+          if (data.equals(fs.readFileSync(path.join(pluginRoot, rel)))) continue;
+        } catch (err) {
+          if (err.code !== 'ENOENT') throw err;
+        }
+        identical = false;
+        break;
+      }
+      if (identical) return 0;
+    }
   }
 
   const obsoleteList = [

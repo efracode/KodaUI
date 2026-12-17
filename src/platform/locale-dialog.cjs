@@ -115,20 +115,20 @@ function createLocaleDialog() {
     const isZh = low.startsWith('zh') || low === 'yue';
     if (isZh) {
       return {
-        title: 'EFRA CUSTOM UI · EFRA HARNESS',
+        title: 'Obsidian Prism',
         body:
-          '检测到 Antigravity 已启动或完成更新，但未开启本地调试桥接参数（--remote-debugging-port=0），导致 EFRA CUSTOM UI 界面无法挂载。\n\n' +
-          '是否立即重新打开 Antigravity 以恢复 EFRA HARNESS 界面？\n' +
+          '检测到 Antigravity 已启动或完成更新，但未开启本地调试桥接参数（--remote-debugging-port=0），导致 Obsidian Prism 界面无法挂载。\n\n' +
+          '是否立即重新打开 Antigravity 以恢复 Obsidian Prism 界面？\n' +
           '（若当前正在进行对话或有未保存内容，请选择“否 / 稍后”，下次通过快捷方式启动将自动生效。）',
         laterBtn: '稍后',
         relaunchBtn: '立即重开',
       };
     }
     return {
-      title: 'EFRA CUSTOM UI · EFRA HARNESS',
+      title: 'Obsidian Prism',
       body:
-        'Antigravity started or updated without --remote-debugging-port=0, so EFRA HARNESS cannot attach.\n\n' +
-        'Relaunch Antigravity now to restore EFRA CUSTOM UI?\n' +
+        'Antigravity started or updated without --remote-debugging-port=0, so Obsidian Prism cannot attach.\n\n' +
+        'Relaunch Antigravity now to restore Obsidian Prism?\n' +
         '(Choose "No / Later" if a task is running; shortcuts have been updated for next launch.)',
       laterBtn: 'Later',
       relaunchBtn: 'Relaunch Now',

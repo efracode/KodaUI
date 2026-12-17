@@ -310,18 +310,11 @@ export function isSensitiveFilePath(filePath) {
   let normalized = filePath.replace(/\\/g, '/');
   while (normalized.endsWith('/')) normalized = normalized.slice(0, -1);
   if (!normalized) return false;
-  let lower = normalized.toLowerCase();
-  // Strip NT extended/device prefixes, WSL/loopback UNC prefixes so OS blacklist applies uniformly
-  lower = lower.replace(/^\/\/[?.]\/(?:global\/)*unc\//, '//');
-  lower = lower.replace(/^\/\/[?.]\/(?=[a-z]:\/)/, '');
-  const unprefixed = lower
-    .replace(/^\/\/(?:wsl\.localhost|wsl\$)\/[^/]+/, '')
-    .replace(/^\/\/(?:localhost|127\.0\.0\.1)\/([a-z])\$(?=\/|$)/, '$1:');
-  const base = path.posix.basename(unprefixed);
+  const lower = normalized.toLowerCase();
+  const base = path.posix.basename(lower);
   if (!base) return false;
-  // Defend against Windows trailing dots/spaces and NTFS ADS suffixes (e.g. secrets.json::$DATA / .env.)
-  const stripAds = (seg) => seg.replace(/:[^/]+$/, '').replace(/[. ]+$/, '');
-  const cleanBase = stripAds(base);
+  // 防 Windows 末尾点/空格归一化绕过（例如 secrets.json. / .env ）
+  const cleanBase = base.replace(/[. ]+$/, '');
   const basesToCheck = cleanBase && cleanBase !== base ? [base, cleanBase] : [base];
   for (const b of basesToCheck) {
     if (b.startsWith('.env')) return true;
@@ -339,23 +332,21 @@ export function isSensitiveFilePath(filePath) {
     const ext = path.posix.extname(b);
     if (ext && SENSITIVE_EXTS.has(ext)) return true;
   }
-  const cleanLower = stripAds(unprefixed);
+  const cleanLower = lower.replace(/[. ]+$/, '');
   if (
     SENSITIVE_SYS_PREFIX_RE.test(lower) ||
-    SENSITIVE_SYS_PREFIX_RE.test(unprefixed) ||
     SENSITIVE_SYS_PREFIX_RE.test(cleanLower) ||
     SENSITIVE_SUBPATH_RE.test(lower) ||
-    SENSITIVE_SUBPATH_RE.test(unprefixed) ||
     SENSITIVE_SUBPATH_RE.test(cleanLower)
   ) {
     return true;
   }
-  const rawSegs = unprefixed.split('/').filter(Boolean);
+  const rawSegs = lower.split('/').filter(Boolean);
   const segPairs = rawSegs
-    .map((raw) => ({ raw, clean: stripAds(raw) }))
+    .map((raw) => ({ raw, clean: raw.replace(/[. ]+$/, '') }))
     .filter((p) => p.clean);
   const segs = segPairs.map((p) => p.clean);
-  const cleanRelPath = (unprefixed.startsWith('/') ? '/' : '') + segs.join('/');
+  const cleanRelPath = (lower.startsWith('/') ? '/' : '') + segs.join('/');
   if (
     cleanRelPath !== lower &&
     (SENSITIVE_SYS_PREFIX_RE.test(cleanRelPath) || SENSITIVE_SUBPATH_RE.test(cleanRelPath))

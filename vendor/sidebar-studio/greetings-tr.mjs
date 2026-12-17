@@ -1,4 +1,4 @@
-// EFRA HARNESS — Turkish (tr) greeting pools for Sidebar Studio (vendor/sidebar-studio/state-machine.mjs)
+// Obsidian Prism — Turkish (tr) greeting pools for Sidebar Studio (vendor/sidebar-studio/state-machine.mjs)
 // Extracted standalone ESM module to keep legacy monolith state-machine.mjs within Constitution Law 2 size ratchet.
 export const TR_GREETING_POOL = Object.freeze({
   withUser: Object.freeze([

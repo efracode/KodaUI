@@ -1,4 +1,4 @@
-// EFRA HARNESS v1.0.2 — Sidebar Studio v2 后端持久化、单写者事务与宿主权限服务
+// Obsidian Prism v1.0.2 — Sidebar Studio v2 后端持久化、单写者事务与宿主权限服务
 // - 唯一纯状态机逻辑源：./state-machine.mjs（SCHEMA_VERSION = 2，Code / Chat 双极工作台）
 // - 持久化路径：~/.gemini/config/obsidian-prism-sidebar.json（独占写锁 + 0600 原子提交 + v1 原始备份与无损迁移）
 // - 沙盒模式（sandboxMode: true）：供 Workbench /studio 预览台使用，严格隔离临时目录与假宿主，绝不触碰真实配置

@@ -14,7 +14,7 @@
     'html[data-ag-cs-style]{',
     '& .ag-ss-icon-btn{',
     'appearance:none;display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;padding:0;margin:0 2px;',
-    'border:0;border-radius:6px;background:transparent;color:var(--ag-prism-text-secondary);opacity:.72;cursor:pointer;flex:none;-webkit-app-region:no-drag;app-region:no-drag;',
+    'border:0;border-radius:6px;background:transparent;color:var(--ag-prism-text-secondary);opacity:.72;cursor:pointer;flex:none;',
     'transition:background-color .11s cubic-bezier(.16,1,.3,1),color .11s cubic-bezier(.16,1,.3,1),opacity .11s cubic-bezier(.16,1,.3,1),transform .08s cubic-bezier(.4,0,1,1);',
     '&:hover,&[aria-pressed="true"]{background:var(--ag-prism-bg-hover);color:var(--ag-prism-text-primary);opacity:1;}',
     '&:active{transform:scale(.95);}',

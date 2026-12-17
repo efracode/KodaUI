@@ -1,4 +1,4 @@
-// EFRA HARNESS 历史兼容属性访问器基类（纯薄转发至 4 大真组合子系统，零原型 Mixin）
+// Obsidian Prism 历史兼容属性访问器基类（纯薄转发至 4 大真组合子系统，零原型 Mixin）
 export class PrismDaemonCompatBase {
   _s() {
     if (!this._subsystemsReady) this._initSubsystems({});

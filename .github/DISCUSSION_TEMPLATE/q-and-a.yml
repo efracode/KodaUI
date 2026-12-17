@@ -35,8 +35,8 @@ body:
   - type: input
     id: versions
     attributes:
-      label: EFRA CUSTOM UI & Antigravity Versions / 版本信息
-      placeholder: "e.g. EFRA CUSTOM UI v1.0.9-beta.2 / Antigravity 2.35.2"
+      label: Obsidian Prism & Antigravity Versions / 版本信息
+      placeholder: "e.g. Obsidian Prism v1.0.8-beta.6 / Antigravity 2.35.2"
     validations:
       required: true
 

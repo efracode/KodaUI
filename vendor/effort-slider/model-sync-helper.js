@@ -393,10 +393,7 @@
       if (valid(byId)) return byId;
       const trigId = getAttr(trig, 'id');
       if (trigId) {
-        const escId = typeof CSS !== 'undefined' && isFn(CSS.escape) ? CSS.escape(trigId) : String(trigId).replace(/["\\]/g, '\\$&');
-        let matches = [];
-        try { matches = doc.querySelectorAll?.(`[aria-labelledby="${escId}"]`) || []; } catch {}
-        for (const q of matches) {
+        for (const q of doc.querySelectorAll?.(`[aria-labelledby="${trigId}"]`) || []) {
           if (valid(q)) return q;
         }
       }

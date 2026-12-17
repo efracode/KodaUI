@@ -5,7 +5,7 @@ body:
       value: |
         > **Ideas & `Ch18+` Channel Pre-Alignment / 想法提案与 `Ch18+` 通道预对齐**
         > Welcome to share early concepts, workflow ideas, or `Ch18+` on-demand channel proposals before writing code. / 欢迎在动工前先在此讨论早期想法、体验建议或 `Ch18+` 通道构想。
-        > - Please review [`docs/ROADMAP.md`](https://github.com/efracode/EFRA-HARNESS/blob/main/docs/ROADMAP.md) (especially **Non-Goals** and current **17 channels `Ch2–Ch17`**). / 提问前请先浏览 [`docs/ROADMAP.md`](https://github.com/efracode/EFRA-HARNESS/blob/main/docs/ROADMAP.md) 中的 Non-Goals 与已占用通道表。
+        > - Please review [`docs/ROADMAP.md`](https://github.com/RMvdesi/obsidian-prism/blob/main/docs/ROADMAP.md) (especially **Non-Goals** and current **17 channels `Ch2–Ch17`**). / 提问前请先浏览 [`docs/ROADMAP.md`](https://github.com/RMvdesi/obsidian-prism/blob/main/docs/ROADMAP.md) 中的 Non-Goals 与已占用通道表。
         > - Once an idea is aligned and ready for slot reservation, it can be promoted to a Feature Request Issue. / 方向对齐后可转为 Feature Request Issue 正式领号排期。
 
   - type: dropdown
@@ -42,5 +42,5 @@ body:
     attributes:
       label: Alignment Check / 边界确认
       options:
-        - label: I checked `docs/ROADMAP.md` and confirmed this idea aligns with EFRA CUSTOM UI & EFRA HARNESS scope and Non-Goals. / 我已查阅 `docs/ROADMAP.md`，确认该想法符合项目定位与 Non-Goals 边界。
+        - label: I checked `docs/ROADMAP.md` and confirmed this idea aligns with Obsidian Prism's scope and Non-Goals. / 我已查阅 `docs/ROADMAP.md`，确认该想法符合项目定位与 Non-Goals 边界。
           required: true

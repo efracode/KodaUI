@@ -2,13 +2,13 @@
 
 ## 17-Channel Defense-in-Depth Security Architecture / 17 条按需通道纵深安全边界
 
-**EFRA CUSTOM UI & EFRA HARNESS** (by **EFRA**) is engineered with strict local-first, zero-host-tampering, and fail-closed security boundaries across core entry `Ch1`, all 17 on-demand channels (`Ch2`–`Ch17`), and native installers:
+**Obsidian Prism** is engineered with strict local-first, zero-host-tampering, and fail-closed security boundaries across core entry `Ch1`, all 17 on-demand channels (`Ch2`–`Ch17`), and native installers:
 
 1. **Read-Only CDP Domain Permanent Allowlist (只读 CDP 永久白名单)**:
    - All DevTools Protocol traffic is permanently restricted to `Page.*`, `Runtime.*`, `Target.*`, and `Browser.close`.
    - High-risk / invasive CDP domains (`Network.*`, `Fetch.*`, `Debugger.*`, `Input.*`, `Emulation.*`, `DOM.*`, `Storage.*`, etc.) are strictly forbidden and enforced by automated red-team gates (`test/gates/security-redteam.test.mjs`).
 2. **Physical Isolation from Host Binaries & Databases (宿主二进制与数据库物理绝缘)**:
-   - **Never touches `app.asar` or host executables**: EFRA HARNESS operates purely via opt-in local optical bridge (`--remote-debugging-port=0`) without binary patching.
+   - **Never touches `app.asar` or host executables**: Obsidian Prism operates purely via opt-in local optical bridge (`--remote-debugging-port=0`) without binary patching.
    - **Never opens host SQLite databases**: Strictly prohibited from opening Antigravity's `state.vscdb` or live `conversations/*.db` files via SQLite handles.
    - **Zero Host Process Tampering**: Never invokes `EmptyWorkingSet`, non-read-only `OpenProcess`, `taskkill`, `Stop-Process`, or `SIGKILL` against `Antigravity` or `language_server`.
 3. **Loopback-Only Local HTTP, CSRF & DNS Rebinding Defense (本地回环与 CSRF/DNS 重绑定防护)**:
@@ -30,11 +30,11 @@
 
 ## Reporting a Vulnerability / 漏洞披露渠道
 
-Please report security issues **privately** via **GitHub Security Advisories** (`Security` tab -> `Report a vulnerability`) on the `efracode/EFRA-HARNESS` repository rather than opening a public issue.
+Please report security issues **privately** via **GitHub Security Advisories** (`Security` tab -> `Report a vulnerability`) on the `RMvdesi/obsidian-prism` repository rather than opening a public issue.
 
 请通过仓库的 **GitHub Security Advisories** 私密提交安全漏洞，请勿在公开 Issue 中披露未修复的漏洞细节。提交时请尽可能附上：
 
-- Affected EFRA CUSTOM UI / EFRA HARNESS version, OS, and Node.js / Antigravity version;
+- Affected Obsidian Prism version, OS, and Node.js / Antigravity version;
 - Minimal reproduction steps or proof-of-concept;
 - Potential security impact assessment.
 

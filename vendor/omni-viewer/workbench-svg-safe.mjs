@@ -255,13 +255,7 @@ export function createWorkbenchSvgTools({ triggerBlobDownload, showToast, tr }) 
       }
       const cleanBody = sanitizeSvgStyleDeclarations(rawBody);
       if (cleanBody) {
-        const scopedSel = cleanSel
-          .split(',')
-          .map((s) => s.trim())
-          .filter(Boolean)
-          .map((s) => (/^svg\b/i.test(s) ? s.replace(/^svg\b/i, 'svg[data-wb-svg-scope="1"]') : `svg[data-wb-svg-scope="1"] ${s}`))
-          .join(', ');
-        if (scopedSel) safeRules.push(`${scopedSel} { ${cleanBody}; }`);
+        safeRules.push(`${cleanSel} { ${cleanBody}; }`);
       }
     }
     return safeRules.join('\n');
@@ -630,9 +624,8 @@ export function createWorkbenchSvgTools({ triggerBlobDownload, showToast, tr }) 
       for (let a = 0; a < parsedAttrs.length; a++) {
         applySafeSvgAttribute(node, canonicalTag, parsedAttrs[a][0], parsedAttrs[a][1]);
       }
-      if (canonicalTag === 'svg') {
-        if (!node.getAttribute('xmlns')) node.setAttribute('xmlns', SVG_NS);
-        if (!rootSvg) node.setAttribute('data-wb-svg-scope', '1');
+      if (canonicalTag === 'svg' && !node.getAttribute('xmlns')) {
+        node.setAttribute('xmlns', SVG_NS);
       }
 
       if (!rootSvg) {

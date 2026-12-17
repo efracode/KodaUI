@@ -1,5 +1,7 @@
 // Obsidian Prism — Omni Streaming Workbench Frontend (workbench-page.mjs)
 import { WORKBENCH_I18N_TR } from './workbench-i18n-tr.mjs';
+import { WORKBENCH_I18N_VI } from './workbench-i18n-vi.mjs';
+import { WORKBENCH_I18N_PT_BR } from './workbench-i18n-pt-br.mjs';
 import { WORKBENCH_CSS } from './workbench-styles.mjs';
 import { createWorkbenchSvgTools } from './workbench-svg-safe.mjs';
 import { createWorkbenchMdStage } from './workbench-md-stage.mjs';
@@ -253,7 +255,7 @@ export const WORKBENCH_I18N = {
   consoleErrors: ['控制台报错', '主控台錯誤', 'Console Errors', 'コンソールエラー', '콘솔 오류', 'Errores de consola', 'Erreurs console', 'Konsolenfehler'],
   clearErrors: ['清空', '清空', 'Clear', 'クリア', '지우기', 'Limpiar', 'Effacer', 'Leeren'],
 };
-for (const [k, v] of Object.entries(WORKBENCH_I18N_TR)) if (WORKBENCH_I18N[k]) WORKBENCH_I18N[k].push(v);
+for (const extra of [WORKBENCH_I18N_TR, WORKBENCH_I18N_VI, WORKBENCH_I18N_PT_BR]) for (const [k, v] of Object.entries(extra)) if (WORKBENCH_I18N[k]) WORKBENCH_I18N[k].push(v);
 
 function escapeHtml(str) {
   return String(str ?? '')
@@ -1507,7 +1509,7 @@ function bootPrismWorkbench(INIT_STATE, I18N_TABLE) {
   // ── Master Loader & Dispatcher ────────────────────────────────────────────
   let loadSeq = 0;
 
-  async function mountCurrentResource({ reuseBuffer = false } = {}) {
+  async function mountCurrentResource() {
     const seq = ++loadSeq;
     state.onThemeRefresh = null;
     if (typeof state.cleanupFn === 'function') {
@@ -1522,7 +1524,7 @@ function bootPrismWorkbench(INIT_STATE, I18N_TABLE) {
     if (typeof document !== 'undefined') document.title = displayTitle;
 
     // Fetch /meta when path is given and not pure in-memory payload
-    if (state.path && !state.rawContent && !reuseBuffer) {
+    if (state.path && !state.rawContent) {
       stageEl.replaceChildren(el('div', 'wb-empty', tr('loading')));
       try {
         const res = await fetch(buildApiUrl('/meta', { headBytes: 262144, offset: 0 }));
@@ -1613,7 +1615,7 @@ function bootPrismWorkbench(INIT_STATE, I18N_TABLE) {
             state.textBuffer += nextMeta.textSlice;
             state.truncated = Boolean(nextMeta.truncated);
             state.nextOffset = Number(nextMeta.nextOffset || 0);
-            void mountCurrentResource({ reuseBuffer: true });
+            void mountCurrentResource();
           }
         } catch {} finally {
           if (loadSeq === mountSeq) btnMore.disabled = false;

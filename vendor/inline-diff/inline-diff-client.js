@@ -305,12 +305,11 @@
       return ga(doc.documentElement, 'data-ag-cs-ignore-rm') === '1' || !win.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
     }
 
-    function clearBoxTimers(b, opts = null) {
+    function clearBoxTimers(b) {
       if (!b) return;
       for (const k of ['_agCloseTimer', '_agSettleTimer']) if (b[k]) { clearTimeout(b[k]); animTimers.delete(b[k]); b[k] = 0; }
       if (b._agFocusRaf) { try { win?.cancelAnimationFrame?.(b._agFocusRaf); } catch {} focusRafs.delete(b._agFocusRaf); b._agFocusRaf = 0; }
       if (b._agOverflowRaf) { try { win?.cancelAnimationFrame?.(b._agOverflowRaf); } catch {} focusRafs.delete(b._agOverflowRaf); b._agOverflowRaf = 0; }
-      if (opts && opts.keepBindings) return;
       if (b._agRo) { try { b._agRo.disconnect?.(); } catch {} b._agRo = null; }
       try { b._agDiffBody?._agDragCleanup?.(); } catch {}
       try { b.querySelector?.('.' + P + 'body')?._agDragCleanup?.(); } catch {}
@@ -330,20 +329,18 @@
       if (nextSib?.classList?.contains(BC) && nextSib._agDiffBadge === badgeEl) {
         if ((ga(nextSib, AS) || 'open') === 'closing') {
           if (opts?.closeOnly) return true;
-          clearBoxTimers(nextSib, { keepBindings: true });
-          openBoxes.add(nextSib);
+          clearBoxTimers(nextSib);
           mut(() => { if (allowAnim) sa(nextSib, AA, '1'); sa(nextSib, AS, 'open'); sa(badgeEl, AO, '1'); if (chipEl) sa(chipEl, AO, '1'); sa(rowEl, AH, '1'); });
           if (allowAnim) schedSettle(nextSib, false);
           stats.inlineDiffToggleCount++; return true;
         }
         if (opts?.openOnly) return true;
-        nextSib._agDiffReqId = 0; openBoxes.delete(nextSib);
+        clearBoxTimers(nextSib); nextSib._agDiffReqId = 0; openBoxes.delete(nextSib);
         if (allowAnim) {
-          clearBoxTimers(nextSib, { keepBindings: true });
           mut(() => { ra(badgeEl, AO); if (chipEl) ra(chipEl, AO); sa(nextSib, AA, '1'); sa(nextSib, AS, 'closing'); });
-          const tid = setTimeout(() => { animTimers.delete(tid); nextSib._agCloseTimer = 0; clearBoxTimers(nextSib); if (!isDead()) mut(() => { if (nextSib.parentNode) nextSib.remove(); if (!rowEl.nextElementSibling?.classList?.contains(BC)) ra(rowEl, AH); }); }, 130);
+          const tid = setTimeout(() => { animTimers.delete(tid); nextSib._agCloseTimer = 0; if (!isDead()) mut(() => { if (nextSib.parentNode) nextSib.remove(); if (!rowEl.nextElementSibling?.classList?.contains(BC)) ra(rowEl, AH); }); }, 130);
           nextSib._agCloseTimer = tid; animTimers.add(tid);
-        } else { clearBoxTimers(nextSib); mut(() => { nextSib.remove(); ra(badgeEl, AO); if (chipEl) ra(chipEl, AO); ra(rowEl, AH); }); }
+        } else mut(() => { nextSib.remove(); ra(badgeEl, AO); if (chipEl) ra(chipEl, AO); ra(rowEl, AH); });
         stats.inlineDiffToggleCount++; return true;
       }
       if (opts?.closeOnly) return false;
@@ -543,7 +540,7 @@
         if (isFn(hooks.runGuardedMut)) hookMut = hooks.runGuardedMut; if (isFn(hooks.setAttrIfChanged)) hookSetA = hooks.setAttrIfChanged;
       }
       ensureStyle(); syncChips(hooks?.scope || hooks?.scopes || null);
-      try { getBasket()?.refreshUI?.({ lang: getLang() }); } catch {}
+      try { getBasket()?.refreshUI?.({ lang: hookGetLang() }); } catch {}
     }
 
     function destroy() {

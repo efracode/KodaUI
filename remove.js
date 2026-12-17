@@ -1,4 +1,4 @@
-// Stop watch/daemon processes and remove EFRA CUSTOM UI & EFRA HARNESS from every open Antigravity window.
+// Stop watch/daemon processes and remove Obsidian Prism from every open Antigravity window.
 // Passing --purge-data additionally removes Prism user configs, caches (including usage rollup cache), and telemetry safely.
 const fs = require('fs');
 const os = require('os');
@@ -39,6 +39,12 @@ const PURGE_EXACT_FILES = sharedPurgeDataFiles || [
   'obsidian-prism-sidebar.json.lock',
   'obsidian-prism-wallpaper.json',
   'obsidian-prism-suggester.json',
+  'llm-profiles.json',
+  'project-partitions.json',
+  'obsidian-prism-proxy.json',
+  'obsidian-prism-network-proxy.json',
+  'obsidian-prism-we-props.json',
+  'obsidian-prism-drafts.json',
 ];
 
 function parseCliArgs(argv = process.argv.slice(2)) {
@@ -141,12 +147,12 @@ function resolveSafeTelemetryDir(hostConfigDir, geminiRoot, envTelemetryDir) {
     );
     if (!matchedRoot) return null;
     const segs = candidate.split(/[\\/]+/).filter(Boolean);
-    const owned = segs.some((s) => s.toLowerCase() === 'telemetry' || s.toLowerCase() === 'efra-custom-ui' || s.toLowerCase() === 'obsidian-prism');
+    const owned = segs.some((s) => s.toLowerCase() === 'telemetry' || s.toLowerCase() === 'obsidian-prism');
     if (!owned || hasSymlinkInChain(candidate, matchedRoot)) return null;
     return candidate;
   }
   if (!geminiRoot) return null;
-  const defaultDir = path.join(geminiRoot, 'antigravity', 'sidecar_data', 'efra-custom-ui', 'telemetry');
+  const defaultDir = path.join(geminiRoot, 'antigravity', 'sidecar_data', 'obsidian-prism', 'telemetry');
   if (hasRedlineSegment(defaultDir) || hasSymlinkInChain(defaultDir, geminiRoot)) return null;
   return defaultDir;
 }
@@ -166,12 +172,12 @@ function resolveSafeAddonsDir(hostConfigDir, geminiRoot, envAddonsDir) {
     );
     if (!matchedRoot) return null;
     const segs = candidate.split(/[\\/]+/).filter(Boolean);
-    const owned = segs.some((s) => s.toLowerCase() === 'addons' || s.toLowerCase() === 'efra-custom-ui' || s.toLowerCase() === 'obsidian-prism');
+    const owned = segs.some((s) => s.toLowerCase() === 'addons' || s.toLowerCase() === 'obsidian-prism');
     if (!owned || hasSymlinkInChain(candidate, matchedRoot)) return null;
     return candidate;
   }
   if (!geminiRoot) return null;
-  const defaultDir = path.join(geminiRoot, 'antigravity', 'sidecar_data', 'efra-custom-ui', 'addons');
+  const defaultDir = path.join(geminiRoot, 'antigravity', 'sidecar_data', 'obsidian-prism', 'addons');
   if (hasRedlineSegment(defaultDir) || hasSymlinkInChain(defaultDir, geminiRoot)) return null;
   return defaultDir;
 }
@@ -227,6 +233,38 @@ function purgeUserPluginData(opts = {}) {
       if (!addonsStat.isSymbolicLink() && addonsStat.isDirectory()) {
         fs.rmSync(addonsDir, { recursive: true, force: true });
         purgedPaths.push(addonsDir);
+      }
+    } catch {}
+  }
+
+  const sidecarPluginDir = geminiRoot ? path.join(geminiRoot, 'antigravity', 'sidecar_data', 'obsidian-prism') : null;
+  if (sidecarPluginDir && !hasRedlineSegment(sidecarPluginDir) && !hasSymlinkInChain(sidecarPluginDir, geminiRoot) && fs.existsSync(sidecarPluginDir)) {
+    try {
+      const spStat = fs.lstatSync(sidecarPluginDir);
+      if (!spStat.isSymbolicLink() && spStat.isDirectory()) {
+        for (const f of ['obsidian-prism-wallpaper.json', 'obsidian-prism-we-props.json', '.bundle-cache.json']) {
+          const fp = path.join(sidecarPluginDir, f);
+          if (safeUnlinkNoSymlink(fp)) purgedPaths.push(fp);
+        }
+        for (const entry of fs.readdirSync(sidecarPluginDir, { withFileTypes: true })) {
+          if (entry.isSymbolicLink()) continue;
+          if (entry.isFile() && /-cache\.json$/i.test(entry.name)) {
+            const fp = path.join(sidecarPluginDir, entry.name);
+            if (safeUnlinkNoSymlink(fp)) purgedPaths.push(fp);
+          }
+        }
+        for (const d of ['dlc', 'we-scene-props', '.bundle-cache']) {
+          const dp = path.join(sidecarPluginDir, d);
+          if (!hasRedlineSegment(dp) && !hasSymlinkInChain(dp, sidecarPluginDir) && fs.existsSync(dp)) {
+            try {
+              const dStat = fs.lstatSync(dp);
+              if (!dStat.isSymbolicLink() && dStat.isDirectory()) {
+                fs.rmSync(dp, { recursive: true, force: true });
+                purgedPaths.push(dp);
+              }
+            } catch {}
+          }
+        }
       }
     } catch {}
   }

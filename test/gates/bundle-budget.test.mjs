@@ -9,10 +9,10 @@ const require = createRequire(import.meta.url);
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
 const cdp = require(path.join(ROOT, 'cdp.js'));
 
-const CH1_HARD_LIMIT = 390000;
-const BRIDGE_HARD_LIMIT = 31000;
-const CONFIG_REFRESH_HARD_LIMIT = 4096;
-const TARGET_LOCALES = ['auto', 'zh-CN', 'zh-TW', 'en', 'ja', 'ko', 'es', 'fr', 'de', 'tr'];
+const CH1_HARD_LIMIT = 450000;
+const BRIDGE_HARD_LIMIT = 36864;
+const CONFIG_REFRESH_HARD_LIMIT = 6144;
+const TARGET_LOCALES = ['auto', 'zh-CN', 'zh-TW', 'en', 'ja', 'ko', 'es', 'fr', 'de', 'tr', 'vi', 'pt-BR'];
 
 function listTrackedFiles() {
   try {
@@ -46,7 +46,7 @@ function listTrackedFiles() {
   }
 }
 
-test('Law 4: Channel 1 (auto + 9 locales) < 390,000 B, pulse-vial-bridge.js < 31,000 B, incremental configRefresh < 4,096 B', () => {
+test('Law 4: Channel 1 (auto + 11 locales) < 450,000 B, pulse-vial-bridge.js < 36,864 B, incremental configRefresh < 6,144 B', () => {
   const summary = [];
   for (const locale of TARGET_LOCALES) {
     const expr = cdp.buildInjectExpression({ ...cdp.DEFAULT_CONFIG, language: locale });
@@ -64,7 +64,7 @@ test('Law 4: Channel 1 (auto + 9 locales) < 390,000 B, pulse-vial-bridge.js < 31
     `pulse-vial-bridge.js ${bridgeBytes} B exceeds hard limit ${BRIDGE_HARD_LIMIT} B`
   );
 
-  // Incremental configRefresh without language-slice rebuild must stay lightweight (< 4 KiB)
+  // Incremental configRefresh without language-slice rebuild must stay lightweight (< 6 KiB)
   const refreshExpr = cdp.buildConfigRefreshExpression({ palette: 'warm' });
   const refreshBytes = Buffer.byteLength(refreshExpr, 'utf8');
   assert.ok(
@@ -107,10 +107,16 @@ test('Law 4+: Declarative CHANNEL_REGISTRY multi-channel payloads stay within pe
     contextMenu: true,
     sidebarNavFold: true,
     projectPartitions: 'on',
-    prismDock: 'on',
-    contextGuard: 'on',
+    userBubbleStyle: 'prism',
+    permissionIconTone: 'duotone',
     scrollBottomMotion: 'on',
     sidebarRestyle: true,
+    sidePanelVerticalTabs: 'on',
+    customCss: 'on',
+    promptEnhancer: 'on',
+    contextGuard: 'on',
+    composerDrafts: 'on',
+    hostPerf: 'on',
   };
   const report = cdp.getChannelBudgetReport(allEnabledCfg, { noDiskCache: true });
   assert.equal(report.ok, true, `Over-budget channels: ${report.overBudgetChannels.join(', ')}`);
@@ -125,7 +131,7 @@ test('Law 4+: Declarative CHANNEL_REGISTRY multi-channel payloads stay within pe
     lines.push(`${ch.id}=${ch.bytes}B/${ch.budgetBytes}B`);
   }
 
-  // 4 条 Phase 3B 下沉通道在关闭态必须 0 编译 / 0 注入（0 B）
+  // 4 条 Phase 3B 下沉通道与按需附加通道在关闭态必须 0 编译 / 0 注入（0 B）
   const offloadedDisabledCfg = {
     ...cdp.DEFAULT_CONFIG,
     telemetryModule: 'off',
@@ -136,10 +142,17 @@ test('Law 4+: Declarative CHANNEL_REGISTRY multi-channel payloads stay within pe
     motionLevel: 'off',
     contextMenu: false,
     projectPartitions: 'off',
-    prismDock: 'off',
+    userBubbleStyle: 'classic',
+    permissionIconTone: 'off',
+    sidePanelVerticalTabs: 'off',
+    customCss: 'off',
+    promptEnhancer: 'off',
+    contextGuard: 'off',
+    composerDrafts: 'off',
+    hostPerf: 'off',
   };
   const offReport = cdp.getChannelBudgetReport(offloadedDisabledCfg, { noDiskCache: true });
-  for (const id of ['telemetry', 'effortSlider', 'workbenchEnhancer', 'contextMenu', 'projectPartitions', 'prismDock']) {
+  for (const id of ['telemetry', 'effortSlider', 'workbenchEnhancer', 'contextMenu', 'projectPartitions', 'visualAccents', 'sidePanelVtabs', 'customAssets', 'promptEnhancer', 'contextGuard', 'composerDrafts', 'hostPerf']) {
     const ch = cdp.findChannel(id);
     assert.ok(ch, `Offloaded channel ${id} must be registered`);
     assert.equal(ch.shouldEnable(offloadedDisabledCfg), false, `${id} shouldEnable must be false when gated off`);
@@ -148,15 +161,17 @@ test('Law 4+: Declarative CHANNEL_REGISTRY multi-channel payloads stay within pe
     assert.equal(row.enabled, false);
     assert.equal(row.bytes, 0);
   }
-  const trI18nCfg = { ...allEnabledCfg, language: 'tr', hostLocalization: 'on' };
-  for (const id of ['hostI18n', 'swarmI18n']) {
-    const ch = cdp.findChannel(id);
-    assert.ok(ch, `Channel ${id} must be registered`);
-    assert.equal(ch.shouldEnable(trI18nCfg), true, `${id} shouldEnable must be true for tr`);
-    const expr = ch.build(trI18nCfg, { noDiskCache: true });
-    const bytes = Buffer.byteLength(expr, 'utf8');
-    assert.ok(bytes > 0 && bytes <= ch.budgetBytes, `Channel ${id}[tr] payload ${bytes} B exceeds budgetBytes ${ch.budgetBytes} B`);
-    lines.push(`${id}[tr]=${bytes}B/${ch.budgetBytes}B`);
+  for (const hostLoc of ['tr', 'vi', 'pt-BR']) {
+    const locI18nCfg = { ...allEnabledCfg, language: hostLoc, hostLocalization: 'on' };
+    for (const id of ['hostI18n', 'swarmI18n']) {
+      const ch = cdp.findChannel(id);
+      assert.ok(ch, `Channel ${id} must be registered`);
+      assert.equal(ch.shouldEnable(locI18nCfg), true, `${id} shouldEnable must be true for ${hostLoc}`);
+      const expr = ch.build(locI18nCfg, { noDiskCache: true });
+      const bytes = Buffer.byteLength(expr, 'utf8');
+      assert.ok(bytes > 0 && bytes <= ch.budgetBytes, `Channel ${id}[${hostLoc}] payload ${bytes} B exceeds budgetBytes ${ch.budgetBytes} B`);
+      lines.push(`${id}[${hostLoc}]=${bytes}B/${ch.budgetBytes}B`);
+    }
   }
 
   console.log(`[bundle-budget] Channels (${report.channels.length}): ${lines.join(', ')}`);

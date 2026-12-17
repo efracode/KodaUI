@@ -6,7 +6,7 @@
   if (!G) return;
 
   const SUPPORTED_LOCALES = Object.freeze([
-    'zh-CN', 'zh-TW', 'en', 'ja', 'ko', 'es', 'fr', 'de', 'tr',
+    'zh-CN', 'zh-TW', 'en', 'ja', 'ko', 'es', 'fr', 'de', 'tr', 'vi', 'pt-BR',
   ]);
 
   const DICT = Object.freeze({
@@ -199,6 +199,48 @@
       capCount: '{n} isaretli',
       noComposer: 'Ana giris kutusu bulunamadi',
     },
+    vi: {
+      mainChatFallback: 'Hoi thoai chinh',
+      backToMain: 'Quay lai hoi thoai chinh',
+      annotateBtn: 'Yeu cau chinh sua',
+      miniPodToggle: 'Hop chat mini',
+      exitFullscreen: 'Thoat toan man hinh',
+      podPlaceholder: 'Hoi tiep nhanh hoac chi dan sua doi...',
+      podSend: 'Gui',
+      podRunning: 'Agent dang chay',
+      podStop: 'Dung',
+      podCollapse: 'Thu gon thanh',
+      podExpand: 'Mo rong hop chat mini',
+      capHint: 'Chon vung',
+      capDone: 'Xong',
+      capCancel: 'Huy',
+      capNotePlaceholder: 'Mo ta chinh sua cho vung nay...',
+      capSave: 'Them vao danh sach',
+      capRegionLabel: 'Vung hinh #{n}',
+      capCount: 'Da danh dau {n}',
+      noComposer: 'Khong tim thay o nhap chinh',
+    },
+    'pt-BR': {
+      mainChatFallback: 'Chat principal',
+      backToMain: 'Voltar ao chat principal',
+      annotateBtn: 'Pedir alteracoes',
+      miniPodToggle: 'Mini chat',
+      exitFullscreen: 'Sair da tela cheia',
+      podPlaceholder: 'Pergunta rapida ou instrucao de ajuste...',
+      podSend: 'Enviar',
+      podRunning: 'Agente em execucao',
+      podStop: 'Parar',
+      podCollapse: 'Recolher barra',
+      podExpand: 'Expandir mini chat',
+      capHint: 'Selecionar area',
+      capDone: 'Concluir',
+      capCancel: 'Cancelar',
+      capNotePlaceholder: 'Descreva a alteracao para esta area...',
+      capSave: 'Adicionar a lista',
+      capRegionLabel: 'Area visual #{n}',
+      capCount: '{n} marcadas',
+      noComposer: 'Campo de entrada principal nao encontrado',
+    },
   });
 
   function normalizeLang(raw, win) {
@@ -212,6 +254,8 @@
     if (s.startsWith('fr')) return 'fr';
     if (s.startsWith('de')) return 'de';
     if (s.startsWith('tr')) return 'tr';
+    if (s.startsWith('vi')) return 'vi';
+    if (s.startsWith('pt')) return 'pt-BR';
     return 'en';
   }
 

@@ -210,7 +210,7 @@ function hasRecentlyVisitedOpenWindow(tel, now) {
 }
 
 export function releaseIdleTelemetry(tel, force = false) {
-  const hasAny = tel._entryStores.size || tel._lazyStore || tel._lazyUsage || tel._lazyLsClient || tel._backendSummariesCache || tel._scopedTrajCache?.size || tel._scopedSummariesCache?.size || tel._usageDiskCache || tel._liveUsagePending?.size;
+  const hasAny = tel._entryStores.size || tel._lazyStore || tel._lazyUsage || tel._lazyLsClient || tel._backendSummariesCache || tel._scopedTrajCache?.size || tel._usageDiskCache || tel._liveUsagePending?.size;
   if (!hasAny) return false;
   if ((tel._telemetryInFlight || 0) > 0 || tel._lazyUsage?.syncing || tel._lazyUsage?.ledger?.diskWrites > 0 || tel._lazyUsage?.ledger?.diskSummaryPending || tel._lazyStore?.background?.active) {
     return false;
@@ -237,10 +237,6 @@ export function releaseIdleTelemetry(tel, force = false) {
   tel._backendSummariesAt = 0;
   tel._scopedTrajCache?.clear?.();
   tel._scopedTrajInFlight?.clear?.();
-  tel._scopedSummariesCache?.clear?.();
-  tel._scopedSummariesInFlight?.clear?.();
-  tel._rendererEvalInFlight?.clear?.();
-  tel._rendererModelEnums?.clear?.();
   flushUsageDiskCache(tel);
   // 无论内存缓存是否已为空，均再次确保飞行中异步刷盘代数失效并解除引用，杜绝释后晚到覆盖
   if (tel._usageCacheFlushPromise || tel._usageCacheTimer) {

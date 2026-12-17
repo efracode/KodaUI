@@ -35,22 +35,26 @@
     custom: 'optFontCustom',
   });
 
-  const L = 'html[data-ag-cs-theme="light"] ';
   const EXT_CSS = [
-    '.ag-cs-font-select{min-width:148px;max-width:210px;height:28px;padding:0 8px;border-radius:var(--ag-cs-r-sm,6px);border:1px solid var(--ag-cs-border-1,rgba(148,163,184,.26));background-color:var(--ag-cs-tonal-2,#13161E);color:var(--foreground,#F2F2F5);font-size:12px;font-weight:500;outline:0;cursor:pointer}',
-    `.ag-cs-font-select option{background-color:var(--ag-cs-tonal-2,#13161E);color:var(--foreground,#F2F2F5)}${L}.ag-cs-font-select,${L}.ag-cs-font-select option{background-color:#FFF;color:#0F172A;border-color:rgba(15,23,42,.18)}`,
-    '.ag-cs-font-custom-box{margin:0 0 10px;padding:8px 10px;border-radius:8px;border:1px solid var(--ag-cs-border-1,rgba(148,163,184,.22));background:var(--ag-cs-tonal-1,rgba(148,163,184,.06));display:flex;flex-direction:column;gap:6px}.ag-cs-font-custom-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}',
-    `.ag-cs-font-input{flex:1 1 200px;min-width:140px;height:28px;padding:0 9px;border-radius:6px;border:1px solid var(--ag-cs-border-1,rgba(148,163,184,.28));background:var(--ag-cs-tonal-0,rgba(0,0,0,.22));color:var(--foreground,#F2F2F5);font-size:12px;outline:0}${L}.ag-cs-font-input{background:#FFF;color:#0F172A;border-color:rgba(15,23,42,.18)}.ag-cs-font-input:focus{border-color:var(--primary,#669DF6)}`,
-    `.ag-cs-font-act-btn{height:28px;padding:0 9px;border-radius:6px;border:1px solid var(--ag-cs-border-1,rgba(148,163,184,.28));background:var(--ag-cs-tonal-3,rgba(148,163,184,.12));color:var(--foreground,#F2F2F5);font-size:11.5px;font-weight:500;cursor:pointer;white-space:nowrap}${L}.ag-cs-font-act-btn{background:#F1F5F9;color:#0F172A;border-color:rgba(15,23,42,.16)}.ag-cs-font-act-btn:hover{border-color:var(--primary,#669DF6)}`,
-    '.ag-cs-font-hint{font-size:11px;line-height:1.4;color:var(--muted-foreground,#94A3B8)}.ag-cs-font-hint[data-tone="warn"]{color:var(--warning,#F2B84B)}',
-  ].join('');
+    '.ag-cs-font-select{min-width:148px;max-width:210px;height:28px;padding:0 8px;border-radius:var(--ag-cs-r-sm,6px);border:1px solid var(--ag-cs-border-1,rgba(148,163,184,.26));background-color:var(--ag-cs-tonal-2,#13161E);color:var(--foreground,#F2F2F5);font-size:12px;font-weight:500;outline:0;cursor:pointer;}',
+    '.ag-cs-font-select option{background-color:var(--ag-cs-tonal-2,#13161E);color:var(--foreground,#F2F2F5);}',
+    'html[data-ag-cs-theme="light"] .ag-cs-font-select,html[data-ag-cs-theme="light"] .ag-cs-font-select option{background-color:#FFFFFF;color:#0F172A;border-color:rgba(15,23,42,.18);}',
+    '.ag-cs-font-custom-box{margin:0 0 10px;padding:8px 10px;border-radius:8px;border:1px solid var(--ag-cs-border-1,rgba(148,163,184,.22));background:var(--ag-cs-tonal-1,rgba(148,163,184,.06));display:flex;flex-direction:column;gap:6px;}',
+    '.ag-cs-font-custom-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}',
+    '.ag-cs-font-input{flex:1 1 200px;min-width:140px;height:28px;padding:0 9px;border-radius:6px;border:1px solid var(--ag-cs-border-1,rgba(148,163,184,.28));background:var(--ag-cs-tonal-0,rgba(0,0,0,.22));color:var(--foreground,#F2F2F5);font-size:12px;outline:0;}',
+    'html[data-ag-cs-theme="light"] .ag-cs-font-input{background:#FFFFFF;color:#0F172A;border-color:rgba(15,23,42,.18);}',
+    '.ag-cs-font-input:focus{border-color:var(--primary,#669DF6);}',
+    '.ag-cs-font-act-btn{height:28px;padding:0 9px;border-radius:6px;border:1px solid var(--ag-cs-border-1,rgba(148,163,184,.28));background:var(--ag-cs-tonal-3,rgba(148,163,184,.12));color:var(--foreground,#F2F2F5);font-size:11.5px;font-weight:500;cursor:pointer;white-space:nowrap;}',
+    'html[data-ag-cs-theme="light"] .ag-cs-font-act-btn{background:#F1F5F9;color:#0F172A;border-color:rgba(15,23,42,.16);}',
+    '.ag-cs-font-act-btn:hover{border-color:var(--primary,#669DF6);}',
+    '.ag-cs-font-hint{font-size:11px;line-height:1.4;color:var(--muted-foreground,#94A3B8);}',
+    '.ag-cs-font-hint[data-tone="warn"]{color:var(--warning,#F2B84B);}',
+  ].join('\n');
 
   const sa = (el, k, v = '') => el && el.setAttribute && el.setAttribute(k, String(v));
   const ga = (el, k) => (el && el.getAttribute ? el.getAttribute(k) : null);
   const ra = (el, k) => el && el.removeAttribute && el.removeAttribute(k);
   const qs = (el, s) => (el && el.querySelector ? el.querySelector(s) : null);
-  const setBtnAct = (b, act) => { sa(b, 'aria-pressed', act ? 'true' : 'false'); if (act) sa(b, 'data-pressed'); else ra(b, 'data-pressed'); };
-  const setDim = (row, dim) => { if (row.style) row.style.opacity = dim ? '0.55' : ''; if (dim) sa(row, 'data-ag-cs-dimmed', '1'); else ra(row, 'data-ag-cs-dimmed'); };
   const mk = (doc, tag, cls, txt) => {
     const el = doc.createElement(tag);
     if (cls) el.className = cls;
@@ -342,35 +346,6 @@
     return row;
   }
 
-  function ensureHomePromptRow(rootEl, doc, ctx) {
-    let row = qs(rootEl, '[data-ag-cs-row="homePromptPrefix"]');
-    if (row) return row;
-    const anchorRow = qs(rootEl, '[data-ag-cs-row="homeLayout"]');
-    if (!anchorRow || !anchorRow.parentElement) return null;
-    const wrap = mk(doc, 'div', 'ag-cs-font-custom-row'), inp = mk(doc, 'input', 'ag-cs-font-input'), rst = mk(doc, 'button', 'ag-cs-font-act-btn');
-    inp.type = 'text'; sa(inp, 'type', 'text'); sa(inp, 'maxlength', '160'); sa(inp, 'data-ag-cs-ext-input', 'homePromptPrefix'); sa(inp, 'placeholder', 'efra@harness:~$ ');
-    rst.type = 'button'; sa(rst, 'type', 'button'); sa(rst, 'data-ag-cs-ext-reset', 'homePromptPrefix');
-    let tm = null;
-    const commit = (imm) => {
-      const v = String(inp.value ?? '').replace(/[\0\r\n]/g, '').slice(0, 160);
-      if (inp.value !== v) inp.value = v;
-      if (tm) { clearTimeout(tm); tm = null; }
-      const push = () => { if (typeof ctx.saveSetting === 'function') ctx.saveSetting('homePromptPrefix', v); };
-      if (imm) push(); else tm = setTimeout(push, 220);
-    };
-    inp.addEventListener('input', () => commit(false));
-    inp.addEventListener('change', () => commit(true));
-    rst.addEventListener('click', (ev) => {
-      ev?.stopPropagation?.(); if (tm) { clearTimeout(tm); tm = null; } inp.value = '';
-      if (typeof ctx.saveSetting === 'function') ctx.saveSetting('homePromptPrefix', '');
-      if (typeof row.__extResync === 'function') row.__extResync();
-    });
-    wrap.appendChild(inp); wrap.appendChild(rst);
-    row = createExtRowShell(doc, 'homePromptPrefix', anchorRow, false, wrap);
-    row.__extInp = inp; row.__extRst = rst;
-    return row;
-  }
-
   function ensureIgnoreRmRow(rootEl, doc, ctx) {
     return ensureSwitchRow(rootEl, doc, 'ignoreReducedMotion', 'motionLevel', (val, row) => {
       applyIgnoreRm(ctx.win, doc, val);
@@ -393,20 +368,14 @@
     }, [['on', 'on'], ['off', 'off']]);
   }
 
-  function ensurePrismDockRow(rootEl, doc, ctx) {
-    return ensureSwitchRow(rootEl, doc, 'prismDock', 'contextMenu', (val, row) => {
-      if (typeof ctx.saveSetting === 'function') ctx.saveSetting('prismDock', val);
-      if (typeof row.__extResync === 'function') row.__extResync();
-    }, [['on', 'on'], ['off', 'off']]);
-  }
-
   function syncSwitchRow(row, key, val, dimmed, titleText, descText, extUi, resyncNow) {
     if (!row) return;
     row.__extResync = resyncNow;
     const tEl = qs(row, '[data-k="t"]'), dEl = qs(row, '[data-k="d"]');
     if (tEl && tEl.textContent !== titleText) tEl.textContent = titleText;
     if (dEl && dEl.textContent !== descText) dEl.textContent = descText;
-    setDim(row, dimmed);
+    if (row.style) row.style.opacity = dimmed ? '0.55' : '';
+    if (dimmed) sa(row, 'data-ag-cs-dimmed', '1'); else ra(row, 'data-ag-cs-dimmed');
     const grp = qs(row, '.ag-cs-seg-group');
     if (!grp) return;
     sa(grp, 'data-switch-on', val ? '1' : '0');
@@ -416,7 +385,8 @@
       const lbl = isOnBtn ? (extUi.onLabel || 'On') : (extUi.offLabel || 'Off');
       if (b.textContent !== lbl) b.textContent = lbl;
       const act = isOnBtn === val;
-      setBtnAct(b, act);
+      sa(b, 'aria-pressed', act ? 'true' : 'false');
+      if (act) sa(b, 'data-pressed'); else ra(b, 'data-pressed');
       b.tabIndex = act ? -1 : 0; sa(b, 'tabindex', act ? '-1' : '0');
     }
   }
@@ -468,7 +438,9 @@
         for (let i = 0; i < sibs.length; i++) {
           const isCur = sibs[i] === customBtn;
           sibs[i].__agOn = isCur;
-          setBtnAct(sibs[i], isCur);
+          sa(sibs[i], 'aria-pressed', isCur ? 'true' : 'false');
+          if (isCur) sa(sibs[i], 'data-pressed');
+          else ra(sibs[i], 'data-pressed');
         }
         const curCustom = String(codeRow.__extCustomUi?.inp?.value || '');
         applyLiveFontPreview(ctx.win, doc, { codeFont: 'custom', codeFontCustom: curCustom });
@@ -486,31 +458,6 @@
       codeRow.__extCustomUi = customUi;
     }
     return { codeRow, customBtn, customUi };
-  }
-
-  function ensurePaletteSakuraExtension(rootEl, doc, ctx) {
-    const paletteRow = qs(rootEl, '[data-ag-cs-row="palette"]');
-    if (!paletteRow) return null;
-    const grp = qs(paletteRow, '.ag-cs-seg-group');
-    let sakuraBtn = grp ? qs(grp, 'button[data-ag-cs-palette-sakura="1"]') : null;
-    if (grp && !sakuraBtn) {
-      sakuraBtn = mk(doc, 'button', SEG_BTN_CLS);
-      sakuraBtn.type = 'button'; sa(sakuraBtn, 'type', 'button');
-      sa(sakuraBtn, 'data-ag-cs-key', 'palette'); sa(sakuraBtn, 'data-ag-cs-val', '"sakura"');
-      sa(sakuraBtn, 'data-ag-cs-palette-sakura', '1'); sa(sakuraBtn, 'data-ag-cs-ext-owned', '1'); sa(sakuraBtn, 'aria-pressed', 'false');
-      sakuraBtn.addEventListener('click', (ev) => {
-        ev?.stopPropagation?.();
-        const sibs = grp.querySelectorAll ? grp.querySelectorAll('button[data-ag-cs-key="palette"]') : [];
-        for (let i = 0; i < sibs.length; i++) {
-          const isCur = sibs[i] === sakuraBtn; sibs[i].__agOn = isCur;
-          setBtnAct(sibs[i], isCur);
-        }
-        if (typeof ctx.saveSetting === 'function') ctx.saveSetting('palette', 'sakura');
-        if (typeof paletteRow.__extResync === 'function') paletteRow.__extResync();
-      });
-      grp.appendChild(sakuraBtn);
-    }
-    return { paletteRow, sakuraBtn };
   }
 
   function ensureTelemetryQuotaModeRow(rootEl, doc, ctx) {
@@ -549,50 +496,32 @@
     const ctx = Object.assign({}, rawCtx || {}, { doc, win, lang, ui: extUi });
     const runMut = typeof ctx.runGuardedMut === 'function' ? ctx.runGuardedMut : (fn) => fn();
 
-    const rc = (k, d) => readLiveCfg(ctx, k, d);
-    const rawPalette = String(rc('palette', 'obsidian') || 'obsidian');
-    const palette = rawPalette === 'claude' ? 'warm' : rawPalette;
-    const perfMode = normPerfMode(rc('performanceMode', 'balanced'));
-    const rawIgRm = rc('ignoreReducedMotion', false);
+    const perfMode = normPerfMode(readLiveCfg(ctx, 'performanceMode', 'balanced'));
+    const rawIgRm = readLiveCfg(ctx, 'ignoreReducedMotion', false);
     const ignoreRm = rawIgRm === true || rawIgRm === 'on' || rawIgRm === 'true';
-    const motionOff = rc('motionLevel', 'ultra') === 'off';
-    const homeLayoutVal = rc('homeLayout', 'studio');
-    const homeLayoutOff = homeLayoutVal === 'off';
-    const homePromptNonStudio = homeLayoutVal !== 'studio';
-    const homePromptPrefix = String(rc('homePromptPrefix', '') || '');
-    const homeGlow = rc('homeGlow', true) !== false;
-    const chatFont = String(rc('chatFont', 'default') || 'default');
-    const chatFontCustom = String(rc('chatFontCustom', '') || '');
-    const codeFont = String(rc('codeFont', 'default') || 'default');
-    const codeFontCustom = String(rc('codeFontCustom', '') || '');
-    const telOff = rc('telemetryModule', 'auto') === 'off';
-    const telQuotaMode = rc('telemetryQuotaMode', 'compact') === 'both' ? 'both' : 'compact';
-    const rawPart = rc('projectPartitions', 'off');
+    const motionOff = readLiveCfg(ctx, 'motionLevel', 'ultra') === 'off';
+    const homeLayoutOff = readLiveCfg(ctx, 'homeLayout', 'studio') === 'off';
+    const homeGlow = readLiveCfg(ctx, 'homeGlow', true) !== false;
+    const chatFont = String(readLiveCfg(ctx, 'chatFont', 'default') || 'default');
+    const chatFontCustom = String(readLiveCfg(ctx, 'chatFontCustom', '') || '');
+    const codeFont = String(readLiveCfg(ctx, 'codeFont', 'default') || 'default');
+    const codeFontCustom = String(readLiveCfg(ctx, 'codeFontCustom', '') || '');
+    const telOff = readLiveCfg(ctx, 'telemetryModule', 'auto') === 'off';
+    const telQuotaMode = readLiveCfg(ctx, 'telemetryQuotaMode', 'compact') === 'both' ? 'both' : 'compact';
+    const rawPart = readLiveCfg(ctx, 'projectPartitions', 'off');
     const partOn = rawPart === 'on' || rawPart === true;
-    const rawDock = rc('prismDock', 'on');
-    const dockOn = rawDock !== 'off' && rawDock !== false;
 
-    const sumEl = qs(rootEl, '[data-ag-cs-fold-summary]');
-    const sumCur = sumEl ? String(sumEl.textContent || '') : '';
-    const sakLbl = extUi.optSakura || 'Sakura';
-    const sumNeedsFix = palette === 'sakura' && sakLbl !== 'Sakura' && (sumCur === 'Sakura' || sumCur.startsWith('Sakura · '));
-    const syncFoldSummary = () => { if (sumNeedsFix && sumEl) sumEl.textContent = sakLbl + sumCur.slice(6); };
-
-    const extSig = `${lang}|${palette}|${perfMode}|${ignoreRm ? 1 : 0}|${motionOff ? 1 : 0}|${homeLayoutVal}|${homePromptPrefix}|${homeGlow ? 1 : 0}|${chatFont}|${chatFontCustom}|${codeFont}|${codeFontCustom}|${telOff ? 1 : 0}|${telQuotaMode}|${partOn ? 1 : 0}|${dockOn ? 1 : 0}`;
+    const extSig = `${lang}|${perfMode}|${ignoreRm ? 1 : 0}|${motionOff ? 1 : 0}|${homeLayoutOff ? 1 : 0}|${homeGlow ? 1 : 0}|${chatFont}|${chatFontCustom}|${codeFont}|${codeFontCustom}|${telOff ? 1 : 0}|${telQuotaMode}|${partOn ? 1 : 0}`;
     if (
       rootEl.__extBeta4Sig === extSig &&
-      (!qs(rootEl, '[data-ag-cs-row="palette"]') || qs(rootEl, 'button[data-ag-cs-palette-sakura="1"]')) &&
-      (!qs(rootEl, '[data-ag-cs-row="homeLayout"]') || qs(rootEl, '[data-ag-cs-row="homePromptPrefix"]')) &&
       qs(rootEl, '[data-ag-cs-row="performanceMode"]') &&
       qs(rootEl, '[data-ag-cs-row="ignoreReducedMotion"]') &&
       (!qs(rootEl, '[data-ag-cs-row="homeRipple"]') || qs(rootEl, '[data-ag-cs-row="homeGlow"]')) &&
       qs(rootEl, '[data-ag-cs-row="chatFont"]') &&
       qs(rootEl, 'button[data-ag-cs-code-custom="1"]') &&
       (!qs(rootEl, '[data-ag-cs-row="telemetryModule"]') || qs(rootEl, '[data-ag-cs-row="telemetryQuotaMode"]')) &&
-      (!qs(rootEl, '[data-ag-cs-row="sidebarNavFold"]') || qs(rootEl, '[data-ag-cs-row="projectPartitions"]')) &&
-      (!qs(rootEl, '[data-ag-cs-row="contextMenu"]') || qs(rootEl, '[data-ag-cs-row="prismDock"]'))
+      (!qs(rootEl, '[data-ag-cs-row="sidebarNavFold"]') || qs(rootEl, '[data-ag-cs-row="projectPartitions"]'))
     ) {
-      if (sumNeedsFix) runMut(syncFoldSummary);
       return true;
     }
 
@@ -601,20 +530,6 @@
     runMut(() => {
       ensureStyle(doc);
       ensureLocalFontDatalist(doc, rootEl);
-      syncFoldSummary();
-
-      // 0a. 配色方案扩展「樱花」选项按钮（不挤占 settings-panel.js 棘轮）
-      const palExt = ensurePaletteSakuraExtension(rootEl, doc, ctx);
-      if (palExt) {
-        palExt.paletteRow.__extResync = resyncNow;
-        if (palExt.sakuraBtn) {
-          const lbl = extUi.optSakura || 'Sakura';
-          if (palExt.sakuraBtn.textContent !== lbl) palExt.sakuraBtn.textContent = lbl;
-          const act = palette === 'sakura';
-          palExt.sakuraBtn.__agOn = act;
-          setBtnAct(palExt.sakuraBtn, act);
-        }
-      }
 
       // 0. 无损性能模式分段选择器（动效区顶部，不改写动效/波纹/宠物设置）
       const perfRow = ensurePerformanceModeRow(rootEl, doc, ctx);
@@ -634,26 +549,44 @@
             const lbl = (optKey && extUi[optKey]) || val;
             if (b.textContent !== lbl) b.textContent = lbl;
             const act = val === perfMode;
-            setBtnAct(b, act);
+            sa(b, 'aria-pressed', act ? 'true' : 'false');
+            if (act) sa(b, 'data-pressed');
+            else ra(b, 'data-pressed');
           }
         }
       }
 
       // 1. 忽略系统减弱动效开关（动效区）与首页底部光晕独立开关（紧随 homeRipple）
-      syncSwitchRow(ensureIgnoreRmRow(rootEl, doc, ctx), 'ignoreReducedMotion', ignoreRm, motionOff, extUi.setIgnoreReducedMotionTitle || 'Ignore System Reduced Motion', extUi.setIgnoreReducedMotionDesc || '', extUi, resyncNow);
-      syncSwitchRow(ensureHomeGlowRow(rootEl, doc, ctx), 'homeGlow', homeGlow, motionOff || homeLayoutOff, extUi.setHomeGlowTitle || 'Home Horizon Glow', extUi.setHomeGlowDesc || '', extUi, resyncNow);
-      syncSwitchRow(ensureProjectPartitionsRow(rootEl, doc, ctx), 'projectPartitions', partOn, false, extUi.setProjectPartitionsLabel || 'Project Partitions', extUi.setProjectPartitionsDesc || '', extUi, resyncNow);
-      syncSwitchRow(ensurePrismDockRow(rootEl, doc, ctx), 'prismDock', dockOn, false, extUi.setPrismDockTitle || 'Right-Hand Prism Dock', extUi.setPrismDockDesc || '', extUi, resyncNow);
-      const hpRow = ensureHomePromptRow(rootEl, doc, ctx);
-      if (hpRow) {
-        hpRow.__extResync = resyncNow;
-        const tE = qs(hpRow, '[data-k="t"]'), dE = qs(hpRow, '[data-k="d"]');
-        if (tE && tE.textContent !== extUi.setHomePromptPrefixTitle) tE.textContent = extUi.setHomePromptPrefixTitle || 'Home Prompt Prefix';
-        if (dE && dE.textContent !== extUi.setHomePromptPrefixDesc) dE.textContent = extUi.setHomePromptPrefixDesc || '';
-        setDim(hpRow, homePromptNonStudio);
-        if (hpRow.__extInp && doc.activeElement !== hpRow.__extInp && hpRow.__extInp.value !== homePromptPrefix) hpRow.__extInp.value = homePromptPrefix;
-        if (hpRow.__extRst) hpRow.__extRst.textContent = extUi.btnResetFontDefault || 'Reset Default';
-      }
+      syncSwitchRow(
+        ensureIgnoreRmRow(rootEl, doc, ctx),
+        'ignoreReducedMotion',
+        ignoreRm,
+        motionOff,
+        extUi.setIgnoreReducedMotionTitle || 'Ignore System Reduced Motion',
+        extUi.setIgnoreReducedMotionDesc || '',
+        extUi,
+        resyncNow
+      );
+      syncSwitchRow(
+        ensureHomeGlowRow(rootEl, doc, ctx),
+        'homeGlow',
+        homeGlow,
+        motionOff || homeLayoutOff,
+        extUi.setHomeGlowTitle || 'Home Horizon Glow',
+        extUi.setHomeGlowDesc || '',
+        extUi,
+        resyncNow
+      );
+      syncSwitchRow(
+        ensureProjectPartitionsRow(rootEl, doc, ctx),
+        'projectPartitions',
+        partOn,
+        false,
+        extUi.setProjectPartitionsLabel || 'Project Partitions',
+        extUi.setProjectPartitionsDesc || '',
+        extUi,
+        resyncNow
+      );
 
       // 2. 会话正文字体（字体/排版区）
       const chatRow = ensureChatFontRow(rootEl, doc, ctx);
@@ -703,7 +636,9 @@
           const lbl = extUi.optFontCustom || 'Custom';
           if (codeExt.customBtn.textContent !== lbl) codeExt.customBtn.textContent = lbl;
           const act = codeFont === 'custom';
-          setBtnAct(codeExt.customBtn, act);
+          sa(codeExt.customBtn, 'aria-pressed', act ? 'true' : 'false');
+          if (act) sa(codeExt.customBtn, 'data-pressed');
+          else ra(codeExt.customBtn, 'data-pressed');
         }
         const cUi = codeExt.customUi;
         if (cUi) {
@@ -731,7 +666,9 @@
         const dEl = qs(qmRow, '[data-k="d"]');
         if (tEl && tEl.textContent !== extUi.setTelemetryQuotaModeTitle) tEl.textContent = extUi.setTelemetryQuotaModeTitle || 'Footer Quota Display';
         if (dEl && dEl.textContent !== extUi.setTelemetryQuotaModeDesc) dEl.textContent = extUi.setTelemetryQuotaModeDesc || '';
-        setDim(qmRow, telOff);
+        if (qmRow.style) qmRow.style.opacity = telOff ? '0.55' : '';
+        if (telOff) sa(qmRow, 'data-ag-cs-dimmed', '1');
+        else ra(qmRow, 'data-ag-cs-dimmed');
         const grp = qs(qmRow, '.ag-cs-seg-group');
         if (grp) {
           const btns = grp.querySelectorAll ? grp.querySelectorAll('button[data-ag-cs-ext-key="telemetryQuotaMode"]') : [];
@@ -741,7 +678,10 @@
             const optKey = QUOTA_MODE_OPT_KEYS[val];
             const lbl = (optKey && extUi[optKey]) || val;
             if (b.textContent !== lbl) b.textContent = lbl;
-            setBtnAct(b, val === telQuotaMode);
+            const act = val === telQuotaMode;
+            sa(b, 'aria-pressed', act ? 'true' : 'false');
+            if (act) sa(b, 'data-pressed');
+            else ra(b, 'data-pressed');
           }
         }
       }
@@ -758,8 +698,26 @@
     }
 
     rootEl.__extBeta4Sig = extSig;
-    rootEl.__extBeta4Vals = { palette, perfMode, ignoreRm, chatFont, chatFontCustom, codeFont, codeFontCustom, telQuotaMode };
+    rootEl.__extBeta4Vals = { perfMode, ignoreRm, chatFont, chatFontCustom, codeFont, codeFontCustom, telQuotaMode };
     return true;
+  }
+
+  function formatSettingsSummary(pal, lightPreset, motLvl, ui = {}) {
+    const palLbl = ({ host: ui.optHost || 'Host', warm: ui.optWarm || 'Alabaster' })[pal] || ui.optObsidian || 'Obsidian';
+    const lightLbl = lightPreset === 'alabaster' ? (ui.optLightAlabaster || 'Warm Alabaster') : (ui.optLightCrystal || 'Daylight Crystal');
+    const motLbl = ({ off: ui.optMotionOff || 'Off', subtle: ui.optMotionSubtle || 'Subtle', standard: ui.optMotionStandard || 'Standard' })[motLvl] || ui.optMotionUltra || 'Ultra';
+    return `${palLbl} · ${lightLbl} · ${motLbl}`;
+  }
+
+  function resolveSettingRowActiveValue(key, lang, rawCfg, normCfgFn) {
+    if (key === 'language') return lang;
+    if (key === 'mascot' && rawCfg?.mascot === 'dual') return 'crab';
+    const nc = typeof normCfgFn === 'function' ? normCfgFn(rawCfg) : rawCfg;
+    return nc?.[key];
+  }
+
+  function isSettingButtonMatch(key, btnValJson, curVal) {
+    return JSON.stringify(curVal) === btnValJson || (key === 'palette' && (curVal === 'warm' || curVal === 'claude') && (btnValJson === '"warm"' || btnValJson === '"claude"'));
   }
 
   function dispose(docOverride) {
@@ -770,24 +728,16 @@
     try { doc.querySelectorAll?.('[data-ag-cs-ext-owned="1"], [data-ag-cs-ext-custom]')?.forEach?.((n) => n.remove?.()); } catch {}
   }
 
-  function hookSettingsPanelSummary(api) {
-    const orig = api && api.mountOrSyncSettingsSection;
-    if (typeof orig !== 'function' || orig.__agExtSakuraWrapped) return;
-    const wrapped = (ctx) => {
-      if (!ctx || typeof ctx.uiText !== 'function') return orig(ctx);
-      const origUiText = ctx.uiText;
-      const uiText = (l) => {
-        const base = origUiText(l);
-        if (!base || typeof base !== 'object' || base.optSakura) return base;
-        const s = getExtStrings(l, null).optSakura;
-        return s ? Object.assign({}, base, { optSakura: s }) : base;
-      };
-      return orig(Object.assign({}, ctx, { uiText }));
-    };
-    wrapped.__agExtSakuraWrapped = true;
-    api.mountOrSyncSettingsSection = wrapped;
-  }
-  hookSettingsPanelSummary(G.__agPrismSettingsPanel || (typeof window !== 'undefined' ? window.__agPrismSettingsPanel : null));
-
-  return { STYLE_ID, DATALIST_ID, PERF_MODES, QUOTA_MODES, CHAT_FONT_MODES, sync, dispose };
+  return {
+    STYLE_ID,
+    DATALIST_ID,
+    PERF_MODES,
+    QUOTA_MODES,
+    CHAT_FONT_MODES,
+    sync,
+    formatSettingsSummary,
+    resolveSettingRowActiveValue,
+    isSettingButtonMatch,
+    dispose,
+  };
 });
